@@ -453,7 +453,7 @@ class NingunCaminoInformaASiisTests(AltaDeOficioBase):
                 estado=EnvioSIIS.Estado.ERROR,
                 codigo_error="SIN_COPIA_CATALOGO",
             )
-        casos, _agotados = Command()._casos(None)
+        casos, _agotados, _afuera = Command()._casos(None, filtrar_materias=False)
         pks = {caso.pk for caso in casos}
         self.assertIn(comun.pk, pks)
         self.assertNotIn(oficio.pk, pks)
@@ -495,6 +495,7 @@ class NingunCaminoInformaASiisTests(AltaDeOficioBase):
             "reintentar_rechazados": False,
             "sin_filtro_materias": True,
         }
-        pks = {fila[0] for fila in Command()._casos(opciones, [Formulario.Estado.APROBADO])}
+        casos, _afuera = Command()._casos(opciones, [Formulario.Estado.APROBADO])
+        pks = {fila[0] for fila in casos}
         self.assertIn(comun.pk, pks)
         self.assertNotIn(oficio.pk, pks)

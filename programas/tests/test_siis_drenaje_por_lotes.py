@@ -186,7 +186,11 @@ class DrenajePorLotesTests(_BaseExclusionTest):
         self._altas(3)
 
         with patch(SIIS, side_effect=_incierto) as api:
-            sincronizar_tabla_intermedia(self.user, cortar_si=lambda envio: envio.estado == EnvioSIIS.Estado.INCIERTO)
+            sincronizar_tabla_intermedia(
+                self.user,
+                cortar_si=lambda envio: envio.estado == EnvioSIIS.Estado.INCIERTO,
+                filtrar_materias=False,
+            )
 
         self.assertEqual(api.call_count, 1)
 
@@ -194,7 +198,7 @@ class DrenajePorLotesTests(_BaseExclusionTest):
         self._altas(3)
 
         with patch(SIIS, side_effect=_incierto) as api:
-            sincronizar_tabla_intermedia(self.user)
+            sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.assertEqual(api.call_count, 3)
 
@@ -216,7 +220,7 @@ class DrenajePorLotesTests(_BaseExclusionTest):
         )
 
         with patch(SIIS, _incierto):
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.assertEqual(cuenta["vigentes"], 1)
         self.assertEqual(cuenta["inciertos"], 1)

@@ -1399,8 +1399,8 @@ def payload_de(alta):
 PAGINA_DRENAJE = 200
 
 
-def _pendientes_por_paginas(modelo, limite=None, pagina=PAGINA_DRENAJE):
-    """Las altas sin sincronizar, de a páginas por rango de pk.
+def _pendientes_por_paginas(altas, limite=None, pagina=PAGINA_DRENAJE):
+    """Las filas de ``altas`` (sin sincronizar), de a páginas por rango de pk.
 
     Se relee en cada vuelta en vez de materializar todo: las filas que el bucle
     ya marcó salen solas del filtro, y las que quedaron pendientes --excluidas,
@@ -1413,10 +1413,13 @@ def _pendientes_por_paginas(modelo, limite=None, pagina=PAGINA_DRENAJE):
         if limite and entregadas >= limite:
             return
         cuantas = min(pagina, limite - entregadas) if limite else pagina
+        # Los ids primero y los casos después: con los filtros de ``altas_guardadas`` y
+        # los JSON del caso en la misma consulta, MariaDB tarda diez veces más.
+        ids = list(altas.filter(pk__gt=ultimo).order_by("pk").values_list("pk", flat=True)[:cuantas])
         tramo = list(
-            modelo.objects.filter(sincronizado=False, pk__gt=ultimo)
+            altas.model.objects.filter(pk__in=ids)
             .select_related("formulario__ciudadano", "formulario__relevamiento__convocatoria__segmento__programa")
-            .order_by("pk")[:cuantas]
+            .order_by("pk")
         )
         if not tramo:
             return
@@ -1426,7 +1429,7 @@ def _pendientes_por_paginas(modelo, limite=None, pagina=PAGINA_DRENAJE):
         ultimo = tramo[-1].pk
 
 
-def sincronizar_tabla_intermedia(solicitado_por, limite=None, al_terminar=None, cortar_si=None):
+def sincronizar_tabla_intermedia(solicitado_por, limite=None, al_terminar=None, cortar_si=None, filtrar_materias=True):
     """Manda a SIIS lo que quedó pendiente en la tabla intermedia local.
 
     Es lo que evita que un alta se quede guardada acá para siempre: una corrida
@@ -1440,6 +1443,11 @@ def sincronizar_tabla_intermedia(solicitado_por, limite=None, al_terminar=None, 
     ``siis_enviar``: alguien pudo entrar a la lista **después** de quedar
     guardado acá, y el punto de la lista es que esa persona no llegue a SIIS.
     Esas filas se cuentan como ``excluidas`` y quedan pendientes, sin tocar.
+
+    Tampoco salen las de una cadena pausada, un programa que no valida con SIIS o,
+    con ``filtrar_materias`` (el default), un DNI que no figura en
+    ``aprobados_materias``: ver ``proceso_masivo.altas_guardadas``. Ni se recorren
+    ni entran en la cuenta. Sin la tabla lanza ``TablaAprobadosMateriasFaltante``.
 
     Devuelve ``{"altas": n, "rechazadas": n, "errores": n, "no_aprobables": n,
     "excluidas": n, "inciertos": n, "vigentes": n}``. ``inciertos`` son los envíos
@@ -1457,8 +1465,7 @@ def sincronizar_tabla_intermedia(solicitado_por, limite=None, al_terminar=None, 
     BAJA, y el payload guardado no lo sabe. Esos casos se cuentan aparte y la
     fila queda pendiente: que una persona decida si se regenera o se descarta.
     """
-    from programas.models import AltaIntermediaSIIS
-    from programas.services.proceso_masivo import dnis_a_no_enviar
+    from programas.services.proceso_masivo import altas_guardadas, dnis_a_no_enviar
 
     cuenta = {
         "altas": 0,
@@ -1470,7 +1477,8 @@ def sincronizar_tabla_intermedia(solicitado_por, limite=None, al_terminar=None, 
         "vigentes": 0,
     }
     no_enviar = dnis_a_no_enviar()
-    for alta in _pendientes_por_paginas(AltaIntermediaSIIS, limite):
+    altas, _ = altas_guardadas(filtrar_materias=filtrar_materias)
+    for alta in _pendientes_por_paginas(altas, limite):
         formulario = alta.formulario
         if no_enviar and _digitos(alta.dni) in no_enviar:
             cuenta["excluidas"] += 1

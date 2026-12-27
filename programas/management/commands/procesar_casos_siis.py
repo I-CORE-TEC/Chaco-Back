@@ -156,7 +156,10 @@ class Command(ComandoSiisBase):
         el drenaje gastó el ``--total``); ``mando`` es ``True`` si llamó a SIIS al
         menos una vez, para que el primer lote nuevo espere la ``--pausa``.
         """
-        pendientes = AltaIntermediaSIIS.objects.filter(sincronizado=False).count()
+        filtrar_materias = not options["sin_filtro_materias"]
+        a_informar, retenidas = proceso_masivo.altas_guardadas(filtrar_materias=filtrar_materias)
+        self._informar_retenidas(retenidas)
+        pendientes = a_informar.count()
         if not pendientes:
             return True, False
         total = max(1, options["total"])
@@ -179,7 +182,12 @@ class Command(ComandoSiisBase):
             if numero > 1 and options["pausa"]:
                 time.sleep(options["pausa"])
             limite = min(tamano, total - mandadas)
-            cuenta = sincronizar_tabla_intermedia(responsable, limite=limite, cortar_si=self._envio_que_corta)
+            cuenta = sincronizar_tabla_intermedia(
+                responsable,
+                limite=limite,
+                cortar_si=self._envio_que_corta,
+                filtrar_materias=filtrar_materias,
+            )
             mandadas += sum(cuenta.values())
             self._log(
                 f"   lote {numero:>3}/{lotes} · informadas {cuenta['altas']} · rechazadas {cuenta['rechazadas']} · "
@@ -206,6 +214,20 @@ class Command(ComandoSiisBase):
             )
             return False, True
         return True, True
+
+    def _informar_retenidas(self, retenidas):
+        """Las filas guardadas que el drenaje no manda ni toca, por motivo."""
+        motivos = {
+            "sin_siis": "su programa no valida con SIIS",
+            "pausadas": "están pausadas o su programa está inactivo en SIIS",
+            "sin_materias": f"su DNI no figura en {proceso_masivo.TABLA_APROBADOS_MATERIAS}",
+        }
+        for clave, motivo in motivos.items():
+            if retenidas[clave]:
+                self._log(
+                    f"Tabla intermedia: {retenidas[clave]} alta(s) siguen guardadas y no se mandan: {motivo}.",
+                    self.style.WARNING,
+                )
 
     @staticmethod
     def _envio_que_corta(envio):
@@ -257,20 +279,18 @@ class Command(ComandoSiisBase):
         """``(guardadas, tope_nuevos)``: lo que puede salir a SIIS en esta corrida.
 
         Las guardadas son las filas de la tabla intermedia que el drenaje va a
-        mandar: las pendientes menos las que frena la lista de exclusión. Ese
-        número es exacto y es el que más importa, porque el drenaje es lo
-        primero que sale.
+        mandar: las que deja pasar ``proceso_masivo.altas_guardadas`` menos las
+        que frena la lista de exclusión. Ese número es exacto y es el que más
+        importa, porque el drenaje es lo primero que sale.
 
         El de los casos nuevos es un **tope**, no una cuenta: cuántos hay de
         verdad se sabe recién después de armar cada payload, y para entonces el
         drenaje ya habría salido. Mejor preguntar antes con una cota que después
         con un número exacto y el daño hecho.
         """
-        from programas.models import AltaIntermediaSIIS
-
         no_enviar = proceso_masivo.dnis_a_no_enviar()
-        pendientes = AltaIntermediaSIIS.objects.filter(sincronizado=False).values_list("dni", flat=True)
-        guardadas = sum(1 for dni in pendientes if not no_enviar or str(dni) not in no_enviar)
+        altas, _ = proceso_masivo.altas_guardadas(filtrar_materias=not options["sin_filtro_materias"])
+        guardadas = sum(1 for dni in altas.values_list("dni", flat=True) if not no_enviar or str(dni) not in no_enviar)
         return guardadas, max(1, options["total"])
 
     def _confirmar(self, cuantos, sin_preguntar):

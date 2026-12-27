@@ -220,6 +220,56 @@ def sin_los_que_no_se_envian(casos, no_enviar=None):
     return casos.exclude(ciudadano__dni__in=no_enviar) if no_enviar else casos
 
 
+def con_las_reglas_del_masivo(casos, *, filtrar_materias=True):
+    """``(casos, afuera)``: las reglas de :func:`candidatos` sobre la tanda de un comando.
+
+    La usan ``enviar_casos_siis`` y ``reenviar_siis_pendientes``, que eligen por el
+    último envío y no por :func:`candidatos`: la lista de exclusión, la pausa vigente
+    y, salvo que se pida lo contrario, ``aprobados_materias`` (B-ERR-01). ``afuera``
+    trae ``{"pausados": n, "sin_materias": n}`` para que el comando lo diga; un caso
+    pausado y sin materias cuenta una vez, como pausado.
+
+    Lanza :class:`TablaAprobadosMateriasFaltante` si hay que filtrar y no está la tabla.
+    """
+    habilitados = dnis_aprobados_materias() if filtrar_materias else None
+    casos = sin_los_que_no_se_envian(casos)
+    afuera = {"pausados": casos.filter(_Q_PAUSADO | _Q_SIIS_BLOQUEADO).count(), "sin_materias": 0}
+    casos = sin_pausa_vigente(casos)
+    if filtrar_materias:
+        afuera["sin_materias"] = casos.exclude(ciudadano__dni__in=habilitados).count()
+        casos = casos.filter(ciudadano__dni__in=habilitados)
+    return casos, afuera
+
+
+def altas_guardadas(*, filtrar_materias=True):
+    """``(altas, retenidas)``: lo que el vaciado de la tabla intermedia puede mandar.
+
+    ``altas`` es el queryset de las filas sin sincronizar que hoy corresponde
+    informar. Las demás **no se tocan**: siguen guardadas y salen solas cuando se
+    levanta la pausa o el DNI entra a ``aprobados_materias``. Se sacan en la consulta
+    y no fila por fila para que no gasten el lote ni frenen a las demás.
+
+    Las materias se cruzan con el DNI **de la fila**, que es el que se manda.
+    ``retenidas`` trae ``{"sin_siis": n, "pausadas": n, "sin_materias": n}``,
+    contando cada fila una sola vez, en ese orden.
+    """
+    habilitados = dnis_aprobados_materias() if filtrar_materias else None
+    caso = Formulario.objects.filter(pk=OuterRef("formulario_id"))
+    altas = AltaIntermediaSIIS.objects.filter(sincronizado=False)
+    con_siis = altas.filter(Exists(caso.filter(Q_PROGRAMA_VALIDA_SIIS)))
+    sin_pausa = con_siis.filter(Exists(sin_pausa_vigente(caso)))
+    a_mandar = sin_pausa
+    if filtrar_materias:
+        # La columna es entera: las variantes con ceros colapsan en un solo número.
+        a_mandar = sin_pausa.filter(dni__in={int(dni) for dni in habilitados})
+    total, validan, vigentes = altas.count(), con_siis.count(), sin_pausa.count()
+    return a_mandar, {
+        "sin_siis": total - validan,
+        "pausadas": validan - vigentes,
+        "sin_materias": vigentes - a_mandar.count() if filtrar_materias else 0,
+    }
+
+
 # Contadores que viajan de ``Cuenta`` a ``CorridaSiis`` con el mismo nombre.
 CONTADORES = (
     "mirados",
@@ -428,7 +478,7 @@ Q_PROGRAMA_VALIDA_SIIS = Q(relevamiento__convocatoria__segmento__programa__siis_
 Q_CONVOCATORIA_CON_BENEFICIO = Q(relevamiento__convocatoria__ocupa_cupo=True)
 
 
-def _sin_pausa_vigente(casos):
+def sin_pausa_vigente(casos):
     """Saca los casos cuya cadena está pausada o cuyo programa está bloqueado en SIIS.
 
     Pausar frena la carga en campo y la operación de la pantalla, pero el masivo
@@ -581,7 +631,7 @@ def conteos_de_la_pantalla(programa, insumos=None):
 
 
 def excluidos_por_pausa(*, programa, insumos=None):
-    """Casos que serían candidatos salvo por :func:`_sin_pausa_vigente`, partidos por motivo.
+    """Casos que serían candidatos salvo por :func:`sin_pausa_vigente`, partidos por motivo.
 
     Devuelve ``{"siis": N, "pausados": M}``. Es el mismo universo que
     :func:`candidatos` (``sin_pausa=False`` apaga solo esa exclusión), así que lo que
@@ -644,7 +694,7 @@ def candidatos(
     tapa los que sí pueden salir (A2-15).
 
     Ni los que no se van a poder aprobar ni los que están pausados (BEC-21): ver
-    :func:`_solo_los_aprobables` y :func:`_sin_pausa_vigente`. Ni los que SIIS ya
+    :func:`_solo_los_aprobables` y :func:`sin_pausa_vigente`. Ni los que SIIS ya
     declaró incompatibles (BEC-11): ver :func:`_por_incompatibilidad`, que con
     ``solo_incompatibles=True`` devuelve justamente esos, para contarlos.
 
@@ -708,7 +758,7 @@ def candidatos(
     )
     casos = _solo_los_aprobables(casos)
     if sin_pausa:
-        casos = _sin_pausa_vigente(casos)
+        casos = sin_pausa_vigente(casos)
     casos = _por_incompatibilidad(casos, solo_incompatibles=solo_incompatibles)
     # Solo el ENVIADO: un APROBADO con una fila de espera colgando (datos previos
     # a la regla) igual tiene que informarse a SIIS.

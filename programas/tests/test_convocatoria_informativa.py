@@ -200,16 +200,15 @@ class SiisYMasivoTests(_BaseProcesoTest):
     def test_enviar_casos_siis_no_los_toma_aunque_se_pidan_los_enviados(self):
         comando = EnviarCasosSiis(stdout=StringIO())
         opciones = vars(comando.create_parser("manage.py", "enviar_casos_siis").parse_args(["--sin-filtro-materias"]))
-        casos = comando._casos(opciones, [E.APROBADO, E.ENVIADO])
-        self.assertEqual(list(casos), [])
+        casos, _afuera = comando._casos(opciones, [E.APROBADO, E.ENVIADO])
+        self.assertEqual(casos, [])
 
     def test_con_beneficio_el_comando_si_los_toma(self):
         Convocatoria.objects.filter(pk=self.convocatoria.pk).update(ocupa_cupo=True)
         comando = EnviarCasosSiis(stdout=StringIO())
         opciones = vars(comando.create_parser("manage.py", "enviar_casos_siis").parse_args(["--sin-filtro-materias"]))
-        self.assertEqual(
-            {c[0] for c in comando._casos(opciones, [E.APROBADO, E.ENVIADO])}, {self.enviado.pk, self.aprobado.pk}
-        )
+        casos, _afuera = comando._casos(opciones, [E.APROBADO, E.ENVIADO])
+        self.assertEqual({c[0] for c in casos}, {self.enviado.pk, self.aprobado.pk})
 
 
 class CheckDeLaConvocatoriaTests(TestCase):
