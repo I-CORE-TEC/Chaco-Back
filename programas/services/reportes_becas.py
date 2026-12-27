@@ -382,7 +382,8 @@ def reporte_embudo(user, *, convocatoria_id=None, desde=None, hasta=None):
         ("Aprobados", aprobados),
         ("Validación SIIS OK", ultimas.filter(estado=ValidacionSIS.Estado.OK).count()),
         ("Beneficiarios", aprobados),
-        ("Lista de espera", qs.filter(lista_espera__promovido=False).distinct().count()),
+        # Por id: el ``DISTINCT`` sobre el caso entero compara sus columnas JSON (1,4 s con 5.000 en espera).
+        ("Lista de espera", qs.filter(lista_espera__promovido=False).values("pk").distinct().count()),
         ("Rechazados", conteos["rechazados"] or 0),
         ("Dados de baja", conteos["baja"] or 0),
     )

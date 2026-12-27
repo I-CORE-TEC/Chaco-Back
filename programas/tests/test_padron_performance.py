@@ -15,16 +15,17 @@ Dos cosas se fijan acá:
 """
 
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db import connection
-from django.test import TestCase
+from django.db import OperationalError, connection
+from django.test import TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from legajos.models import Ciudadano
-from programas.models import Convocatoria, Formulario, PadronHabilitado, Relevamiento, Segmento
+from programas.models import Convocatoria, Formulario, PadronHabilitado, Relevamiento, Segmento, TracaFormulario
 from programas.services.becas import registrar_traza
 from programas.services.padron import (
     _es_relevamiento,
@@ -111,7 +112,7 @@ def _cruce_por_caso_referencia(objetivo, usuario=None):
     return len(validados)
 
 
-class _BaseCruce(TestCase):
+class _DatosDelCruce:
     """Una convocatoria con un relevamiento y casos pendientes a pedido."""
 
     def setUp(self):
@@ -187,6 +188,10 @@ class _BaseCruce(TestCase):
             )
             for e in entradas
         )
+
+
+class _BaseCruce(_DatosDelCruce, TestCase):
+    pass
 
 
 class ConsultasConstantesTests(_BaseCruce):
@@ -378,3 +383,77 @@ class InvalidacionDeCacheTests(_BaseCruce):
             self.assertIsNone(cache.get(f"ciudadano_{pk}"), "el legajo de un ciudadano tocado quedó cacheado viejo")
         # El cruce no crea ni borra ciudadanos: el total de la home no cambió.
         self.assertEqual(cache.get("contar_ciudadanos"), 99)
+
+
+class CruceFueraDelCandadoTests(_DatosDelCruce, TransactionTestCase):
+    """B-PERF-01: el link público espera el candado de la convocatoria, así que el cruce no puede correr adentro.
+
+    ``TransactionTestCase``: con ``TestCase`` todo el test ya está en una transacción y no se vería la diferencia.
+    """
+
+    def test_el_cruce_empieza_con_el_candado_ya_liberado(self):
+        convocatoria, relevamiento = self._convocatoria("candado")
+        entradas = self._poblar(relevamiento, 5, 34_000_000)
+        en_transaccion = []
+
+        def anotar(*args):
+            en_transaccion.append(connection.in_atomic_block)
+            return validar_casos_pendientes(*args)
+
+        with patch("programas.services.padron.validar_casos_pendientes", side_effect=anotar):
+            resumen = cargar_padron(convocatoria, None, entradas)
+
+        self.assertEqual(en_transaccion, [False])
+        self.assertEqual(resumen.casos_validados, 5)
+
+    def test_un_corte_a_mitad_del_cruce_conserva_lo_hecho_y_repetir_la_carga_lo_completa(self):
+        convocatoria, relevamiento = self._convocatoria("corte")
+        entradas = self._poblar(relevamiento, 5, 34_100_000)
+        casos = Formulario.objects.filter(relevamiento=relevamiento)
+        original = TracaFormulario.objects.bulk_create
+        llamadas = []
+
+        def falla_en_la_segunda(*args, **kwargs):
+            llamadas.append(1)
+            if len(llamadas) == 2:
+                raise OperationalError("se cortó la conexión")
+            return original(*args, **kwargs)
+
+        with patch("programas.services.padron.TANDA_CRUCE", 2):
+            with patch.object(TracaFormulario.objects, "bulk_create", side_effect=falla_en_la_segunda):
+                with self.assertLogs("programas.services.padron", "ERROR"):
+                    cortado = cargar_padron(convocatoria, None, entradas)
+            self.assertTrue(cortado.cruce_incompleto)
+            self.assertIn("Volvé a subir el Excel", cortado.mensaje())
+            self.assertEqual(PadronHabilitado.objects.filter(convocatoria=convocatoria).count(), 5)
+            self.assertEqual(casos.filter(validado_renaper=True).count(), 2)
+
+            completo = cargar_padron(convocatoria, None, entradas)
+            self.assertEqual((completo.casos_validados, completo.cruce_incompleto), (3, False))
+
+        self.assertFalse(casos.filter(validado_renaper=False).exists())
+        validaciones = TracaFormulario.objects.filter(formulario__in=casos, campo="Validación de identidad")
+        self.assertEqual(validaciones.count(), 5, "ningún caso se valida dos veces")
+
+    def test_un_caso_resuelto_mientras_corre_el_cruce_no_se_pisa(self):
+        """Entre elegir los pendientes y escribir su tanda, un revisor puede forzar la identidad."""
+
+        convocatoria, relevamiento = self._convocatoria("carrera")
+        self._sembrar_padron(convocatoria, self._poblar(relevamiento, 3, 34_200_000))
+        forzado = Formulario.objects.filter(relevamiento=relevamiento).latest("pk")
+        original = TracaFormulario.objects.bulk_create
+
+        def forzar_y_seguir(*args, **kwargs):
+            Formulario.objects.filter(pk=forzado.pk, validado_renaper=False).update(
+                validado_renaper=True, identidad_forzada=True, origen_validacion="forzada"
+            )
+            return original(*args, **kwargs)
+
+        with (
+            patch("programas.services.padron.TANDA_CRUCE", 2),
+            patch.object(TracaFormulario.objects, "bulk_create", side_effect=forzar_y_seguir),
+        ):
+            self.assertEqual(validar_casos_pendientes(convocatoria), 2)
+
+        forzado.refresh_from_db()
+        self.assertEqual(forzado.origen_validacion, "forzada")

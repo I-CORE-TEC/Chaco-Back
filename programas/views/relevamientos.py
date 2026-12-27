@@ -642,9 +642,17 @@ def convocatoria_export_lista_espera(request, pk):
             prefijo="formulario__",
         )
         .select_related("formulario__ciudadano", "segmento")
-        # El CSV no abre las respuestas del formulario; traerlas es ancho de fila
-        # y un json.loads por entrada.
-        .defer("formulario__data")
+        # Solo lo que va al CSV: con las otras columnas JSON del caso (la definición sola son ~7 KB)
+        # la lectura de 5.000 filas pasaba de 0,06 a 2,9 s (Cambio 688).
+        .only(
+            "posicion",
+            "fecha_ingreso",
+            "segmento__nombre",
+            "formulario__datos_identificacion",
+            "formulario__ciudadano__nombre",
+            "formulario__ciudadano__apellido",
+            "formulario__ciudadano__dni",
+        )
         .order_by("posicion")
     )
     for entrada in entradas:
@@ -1045,7 +1053,9 @@ def _clave_resumen_padron(clave):
 def _informar_carga_padron(request, clave, resumen, prefijo=""):
     """Un solo aviso por carga, con el nivel del peor resultado, y el resumen
     fijo en sesión (reemplaza al de la carga anterior del mismo objeto)."""
-    hay_problemas = bool(resumen.rechazadas or resumen.fechas_invalidas or resumen.localidades_no_reconocidas)
+    hay_problemas = bool(
+        resumen.rechazadas or resumen.fechas_invalidas or resumen.localidades_no_reconocidas or resumen.cruce_incompleto
+    )
     nivel = messages.WARNING if hay_problemas else messages.SUCCESS
     messages.add_message(request, nivel, prefijo + resumen.mensaje())
     request.session[_clave_resumen_padron(clave)] = {
@@ -1054,6 +1064,7 @@ def _informar_carga_padron(request, clave, resumen, prefijo=""):
         "rechazadas": resumen.rechazadas,
         "fechas_invalidas": resumen.fechas_invalidas,
         "casos_validados": resumen.casos_validados,
+        "cruce_incompleto": resumen.cruce_incompleto,
         "localidades_total": len(resumen.localidades_no_reconocidas),
         "localidades": list(resumen.localidades_no_reconocidas[:PADRON_LOCALIDADES_MAX]),
     }
@@ -1065,6 +1076,8 @@ def _resumen_fijo_padron(request, clave):
     datos = sesion.get(_clave_resumen_padron(clave)) if sesion is not None else None
     if not datos:
         return None
+    from programas.services.padron import AVISO_CRUCE_INCOMPLETO
+
     partes = [f"{datos['validas']} habilitados", f"{datos['con_identidad']} con identidad completa"]
     if datos["rechazadas"]:
         partes.append(f"{datos['rechazadas']} filas ignoradas")
@@ -1081,7 +1094,13 @@ def _resumen_fijo_padron(request, clave):
             f" Localidades que no coinciden con el catálogo ({datos['localidades_total']}, quedan como texto): "
             f"{muestra}. Corregí el Excel si querés que se vinculen al legajo."
         )
-    hay_problemas = bool(datos["rechazadas"] or datos["fechas_invalidas"] or datos["localidades_total"])
+    # Con `get`: un resumen guardado en la sesión antes de este cambio no trae la clave.
+    cruce_incompleto = datos.get("cruce_incompleto", False)
+    if cruce_incompleto:
+        texto += f" {AVISO_CRUCE_INCOMPLETO}"
+    hay_problemas = bool(
+        datos["rechazadas"] or datos["fechas_invalidas"] or datos["localidades_total"] or cruce_incompleto
+    )
     return {"tono": "warning" if hay_problemas else "success", "titulo": "Última carga del padrón", "texto": texto}
 
 
