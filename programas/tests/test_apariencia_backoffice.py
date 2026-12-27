@@ -1,16 +1,19 @@
 """Pantallas de la apariencia del link público: quién entra, qué valida el editor y qué dibuja la vista previa."""
 
 import re
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from core.tests.test_media_protegida import usuario_con
 from programas.forms import RelevamientoForm
 from programas.forms_apariencia import AparienciaForm
-from programas.models import AparienciaLinkPublico, Programa, Relevamiento
+from programas.models import AparienciaLinkPublico, Convocatoria, Programa, Relevamiento
 from programas.selectors.apariencia import VALORES_DATANACH
 from programas.services import apariencia as servicio
 from programas.tests.base_apariencia import AparienciaTestCase, png
@@ -180,6 +183,30 @@ class EditorTests(PantallaTestCase):
         self.verde.refresh_from_db()
         self.assertEqual((self.verde.programa, self.verde.titulo), (self.programa, "Inscribite"))
 
+    def test_el_aviso_cuenta_todos_los_links_y_nombra_solo_los_del_alcance(self):
+        servicio.asignar(self.link, self.verde)
+        ruta = self.url("apariencia_editar", self.verde.pk)
+        self.assertContains(self.client.get(ruta), "Convocatoria Ñachec")
+        with patch("programas.views.apariencias.convocatorias_visibles", return_value=Convocatoria.objects.none()):
+            resp = self.client.get(ruta)
+        self.assertContains(resp, "La usa 1 link abierto")
+        self.assertContains(resp, "1 más, fuera de tu alcance")
+        self.assertNotContains(resp, "Convocatoria Ñachec")
+
+    def test_el_aviso_nombra_cinco_y_no_suma_consultas(self):
+        servicio.marcar_predeterminada(self.verde, usuario=self.admin)
+        ruta = self.url("apariencia_editar", self.verde.pk)
+        self.client.get(ruta)
+        with CaptureQueriesContext(connection) as uno:
+            self.client.get(ruta)
+        for _ in range(7):
+            self.crear_link("Ñachec")
+        with CaptureQueriesContext(connection) as ocho:
+            resp = self.client.get(ruta)
+        self.assertContains(resp, "La usan 8 links abiertos")
+        self.assertContains(resp, "y 3 más")
+        self.assertEqual(len(ocho), len(uno))
+
     def test_quitar_y_reemplazar_el_logo_borra_el_anterior(self):
         ruta = self.url("apariencia_editar", self.verde.pk)
         self.client.post(ruta, self.datos(nombre="Verde", logo=png()))
@@ -197,6 +224,14 @@ class EditorTests(PantallaTestCase):
 
 
 class VistaPreviaTests(PantallaTestCase):
+    def test_una_archivada_sin_uso_muestra_su_logo(self):
+        self.verde.logo = png()
+        self.verde.save()
+        servicio.archivar(self.verde, usuario=self.admin)
+        html = self._html(self.url("apariencia_vista_previa", self.verde.pk))
+        self.assertIn(self.verde.logo.url, html)
+        self.assertEqual(self.client.get(self.verde.logo.url).status_code, 200)
+
     def _html(self, ruta, metodo="get", **datos):
         resp = getattr(self.client, metodo)(ruta, datos)
         self.assertEqual(resp.status_code, 200)
@@ -222,10 +257,8 @@ class VistaPreviaTests(PantallaTestCase):
         self.verde.logo = png()
         self.verde.save()
         ruta = self.url("apariencia_vista_previa_edicion", self.verde.pk)
-        self.assertIn(str(self.verde.clave_publica), self._html(ruta, "post", titulo="Otro"))
-        self.assertNotIn(
-            str(self.verde.clave_publica), self._html(ruta, "post", **{"titulo": "Otro", "logo-clear": "on"})
-        )
+        self.assertIn(self.verde.logo.url, self._html(ruta, "post", titulo="Otro"))
+        self.assertNotIn(self.verde.logo.url, self._html(ruta, "post", **{"titulo": "Otro", "logo-clear": "on"}))
         self.verde.refresh_from_db()
         self.assertEqual(self.verde.titulo, "Título de Verde")
 

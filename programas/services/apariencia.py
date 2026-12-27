@@ -161,7 +161,7 @@ def asignar(relevamiento, apariencia):
         raise AparienciaError("Solo los relevamientos con link público tienen apariencia.")
     if (
         apariencia is not None
-        and not apariencias_elegibles(programa_id_de(relevamiento), actual_id=relevamiento.apariencia_id)
+        and not apariencias_elegibles([programa_id_de(relevamiento)], actual_id=relevamiento.apariencia_id)
         .filter(pk=apariencia.pk)
         .exists()
     ):

@@ -22,14 +22,17 @@ from programas.selectors.apariencia import (
     apariencias_visibles,
     contar_links,
     links_abiertos,
+    url_con_sesion,
     valores_efectivos,
 )
 from programas.services import apariencia as servicio
 from programas.services.autorizacion import (
     CAP_APARIENCIA_GESTIONAR,
     assert_alcance_relevamiento,
+    convocatorias_visibles,
     programas_siis_visibles,
     puede_gestionar_apariencias,
+    sin_relevamientos_publicos_si_no_puede,
 )
 
 CAP_RELEVAMIENTO_VER = "becas.relevamiento.ver"
@@ -98,24 +101,26 @@ def apariencia_lista(request):
 def _efectiva_en_pantalla(form, guardada):
     """Lo que se ve con lo que hay en el formulario. Los archivos salen de ``guardada``, salvo los que se quitan."""
     if not form.is_bound:
-        return valores_efectivos(guardada)
+        return valores_efectivos(guardada, url_archivo=url_con_sesion)
     tentativa = form.apariencia_tentativa()
     if guardada is not None:
         tentativa.clave_publica, tentativa.modificado = guardada.clave_publica, guardada.modificado
         for campo in servicio.CAMPOS_ARCHIVO:
             if f"{campo}-clear" not in form.data:
                 setattr(tentativa, campo, getattr(guardada, campo))
-    return valores_efectivos(tentativa)
+    return valores_efectivos(tentativa, url_archivo=url_con_sesion)
 
 
 def _editor(request, form, apariencia=None):
     efectiva = _efectiva_en_pantalla(form, apariencia)
     contexto = {"form": form, "apariencia": apariencia, "links_nombrados": [], "links_restantes": 0}
     if apariencia is not None:
-        links = list(links_abiertos(apariencia))
-        contexto["links_abiertos"] = links
-        contexto["links_nombrados"] = links[:LINKS_NOMBRADOS]
-        contexto["links_restantes"] = max(len(links) - LINKS_NOMBRADOS, 0)
+        links = links_abiertos(apariencia)
+        # Se cuentan todos, porque todos cambian; se nombran solo los que quien edita puede abrir.
+        propios = links.filter(convocatoria__in=convocatorias_visibles(request.user))
+        nombrados = list(sin_relevamientos_publicos_si_no_puede(propios, request.user)[:LINKS_NOMBRADOS])
+        total = links.count()
+        contexto.update(links_total=total, links_nombrados=nombrados, links_restantes=total - len(nombrados))
         url = reverse("becas:apariencia_vista_previa_edicion", args=[apariencia.pk])
     else:
         url = reverse("becas:apariencia_vista_previa_nueva")
@@ -166,14 +171,15 @@ def apariencia_detalle(request, pk):
     apariencia = _apariencia(request, pk)
     contar_links([apariencia])
     url = reverse("becas:apariencia_vista_previa", args=[pk])
-    contexto = _vista_previa(url, html_de_vista_previa(valores_efectivos(apariencia), "paso1"))
+    efectiva = valores_efectivos(apariencia, url_archivo=url_con_sesion)
+    contexto = _vista_previa(url, html_de_vista_previa(efectiva, "paso1"))
     return render(request, "programas/becas/apariencias/detalle.html", {"apariencia": apariencia, **contexto})
 
 
 @gestiona_apariencias
 @require_GET
 def apariencia_vista_previa(request, pk):
-    efectiva = valores_efectivos(_apariencia(request, pk))
+    efectiva = valores_efectivos(_apariencia(request, pk), url_archivo=url_con_sesion)
     return JsonResponse({"html": html_de_vista_previa(efectiva, request.GET.get("pantalla"))})
 
 

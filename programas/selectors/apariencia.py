@@ -117,7 +117,13 @@ def url_publica(apariencia, pieza):
     return f"{ruta}?v={int(apariencia.modificado.timestamp())}" if apariencia.modificado else ruta
 
 
-def valores_efectivos(apariencia):
+def url_con_sesion(apariencia, pieza):
+    """URL de ``/media/`` de un archivo, o ``""``: la vista previa también muestra las archivadas sin uso."""
+    archivo = getattr(apariencia, ARCHIVOS_PUBLICOS[pieza])
+    return archivo.url if archivo else ""
+
+
+def valores_efectivos(apariencia, *, url_archivo=url_publica):
     """Los valores que se ven con ``apariencia``, guardada o a medio completar, con lo vacío heredado."""
     if apariencia is None or apariencia.es_sistema:
         return APARIENCIA_DATANACH
@@ -137,9 +143,9 @@ def valores_efectivos(apariencia):
         nombre=apariencia.nombre,
         propia=True,
         color_secundario=secundario if es_color(secundario) else "",
-        logo_propio=url_publica(apariencia, "logo"),
-        logo_secundario=url_publica(apariencia, "logo2"),
-        imagen_fondo=url_publica(apariencia, "fondo"),
+        logo_propio=url_archivo(apariencia, "logo"),
+        logo_secundario=url_archivo(apariencia, "logo2"),
+        imagen_fondo=url_archivo(apariencia, "fondo"),
         **valores,
         **contacto,
         **colores,
@@ -182,23 +188,17 @@ def apariencia_efectiva(relevamiento):
     return _predeterminada(programa_id_de(relevamiento))
 
 
-def apariencias_elegibles(programa_id, *, actual_id=None):
-    """Las que se le pueden asignar a un relevamiento del programa: activas suyas y DATAÑACH.
+def apariencias_elegibles(programas, *, actual_id=None):
+    """Las que se le pueden asignar a un relevamiento de ``programas`` (ids o subconsulta): activas y DATAÑACH.
 
     ``actual_id`` es la que ya tiene: si se archivó, sigue en la lista para no cambiarla sin querer.
     """
-    propias = Q(programa_id=programa_id, estado=AparienciaLinkPublico.Estado.ACTIVA) if programa_id else Q(pk__in=[])
-    filtro = propias | Q(es_sistema=True)
+    filtro = Q(programa__in=programas, estado=AparienciaLinkPublico.Estado.ACTIVA) | Q(es_sistema=True)
     if actual_id:
         filtro |= Q(pk=actual_id)
-    return AparienciaLinkPublico.objects.filter(filtro).order_by("es_sistema", "-es_predeterminada", "nombre")
-
-
-def apariencias_para_alta(programas):
-    """Las que se ofrecen al crear un relevamiento: activas de ``programas`` (ids o subconsulta) y DATAÑACH."""
-    return AparienciaLinkPublico.objects.filter(
-        Q(programa__in=programas, estado=AparienciaLinkPublico.Estado.ACTIVA) | Q(es_sistema=True)
-    ).order_by("es_sistema", "programa_id", "-es_predeterminada", "nombre")
+    return AparienciaLinkPublico.objects.filter(filtro).order_by(
+        "es_sistema", "programa_id", "-es_predeterminada", "nombre"
+    )
 
 
 def apariencias_visibles(user):

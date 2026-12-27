@@ -99,12 +99,12 @@ class AccionesTests(AparienciaTestCase):
         self.assertTrue(verde.archivada)
         self.assertFalse(verde.es_predeterminada)
         self.assertEqual(apariencia_efectiva(self.link).nombre, "Verde")
-        self.assertNotIn(verde, apariencias_elegibles(self.programa.pk))
-        self.assertIn(verde, apariencias_elegibles(self.programa.pk, actual_id=verde.pk))
+        self.assertNotIn(verde, apariencias_elegibles([self.programa.pk]))
+        self.assertIn(verde, apariencias_elegibles([self.programa.pk], actual_id=verde.pk))
         with self.assertRaises(servicio.AparienciaError):
             servicio.marcar_predeterminada(verde, usuario=self.admin)
         servicio.reactivar(verde, usuario=self.admin)
-        self.assertIn(verde, apariencias_elegibles(self.programa.pk))
+        self.assertIn(verde, apariencias_elegibles([self.programa.pk]))
 
     def test_la_del_sistema_no_se_toca(self):
         for accion in (servicio.archivar, servicio.reactivar, servicio.marcar_predeterminada):

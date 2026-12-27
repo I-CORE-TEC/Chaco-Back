@@ -175,7 +175,7 @@ class AparienciaRelevamientoForm(forms.Form):
         kwargs.setdefault("initial", {"apariencia": relevamiento.apariencia_id})
         super().__init__(*args, **kwargs)
         self.fields["apariencia"] = campo_apariencia(
-            apariencias_elegibles(programa_id_de(relevamiento), actual_id=relevamiento.apariencia_id),
+            apariencias_elegibles([programa_id_de(relevamiento)], actual_id=relevamiento.apariencia_id),
             widget=forms.Select(attrs={"class": INPUT_CLASS}),
         )
         self.fields["apariencia"].label_from_instance = etiqueta_apariencia

@@ -49,6 +49,9 @@ Son widgets del form: la pantalla usa `components/_field.html` como con cualquie
 - Una imagen recién elegida la pone el navegador (`data-vista-imagen`, `data-vista-clase`): no se sube para previsualizar.
 - Los dos selectores (`.nodo-segmentos`) son `role="group"` con botones `aria-pressed`; sin JS no se muestran.
 - Si el pedido falla, queda lo último dibujado y un aviso `role="alert"`.
+- Las imágenes salen de `/media/` (`url_con_sesion`) en el editor y en el detalle de una apariencia; en «Cómo se ve el link», de la
+  ruta pública, que es la que usa ese link.
+- El aviso del editor cuenta todos los links abiertos y nombra hasta cinco del alcance de quien edita.
 
 ## Elegir una apariencia
 

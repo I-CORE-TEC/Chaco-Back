@@ -16,8 +16,8 @@
     {% bajada %}Arranca con los valores de DATAÑACH: cambiá lo que haga falta. Después se elige en cada relevamiento.{% endbajada %}
   {% endpage_header %}
   {% endif %}
-  {% if links_abiertos %}
-  {% with cantidad=links_abiertos|length %}
+  {% if links_total %}
+  {% with cantidad=links_total %}
   {% if cantidad == 1 %}{% include "components/_alerta.html" with tono="warning" icono="triangle-exclamation" titulo="La usa 1 link abierto. Los cambios se ven al instante." contenido_template="programas/becas/apariencias/_links_afectados.html" role="status" %}
   {% else %}{% with titulo_aviso=cantidad|stringformat:"d links abiertos. Los cambios se ven al instante." %}{% include "components/_alerta.html" with tono="warning" icono="triangle-exclamation" titulo="La usan "|add:titulo_aviso contenido_template="programas/becas/apariencias/_links_afectados.html" role="status" %}{% endwith %}{% endif %}
   {% endwith %}

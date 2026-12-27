@@ -2101,16 +2101,14 @@ class RelevamientoForm(forms.ModelForm):
         Con la convocatoria ya fijada (el modal de su detalle) van solo las de su programa.
         """
         from programas.forms_apariencia import campo_apariencia
-        from programas.selectors.apariencia import apariencias_elegibles, apariencias_para_alta
+        from programas.selectors.apariencia import apariencias_elegibles
 
         convocatoria = self.initial.get("convocatoria")
         if isinstance(convocatoria, Convocatoria):
-            opciones = apariencias_elegibles(convocatoria.segmento.programa_id)
+            programas = [convocatoria.segmento.programa_id]
         else:
-            opciones = apariencias_para_alta(
-                self.fields["convocatoria"].queryset.order_by().values("segmento__programa_id")
-            )
-        self.fields["apariencia"] = campo_apariencia(opciones)
+            programas = self.fields["convocatoria"].queryset.order_by().values("segmento__programa_id")
+        self.fields["apariencia"] = campo_apariencia(apariencias_elegibles(programas))
 
     def _tipo_elegido(self):
         """Tipo efectivo del alta: lo elegido en el POST (si la capacidad lo
