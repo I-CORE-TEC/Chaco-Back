@@ -49,6 +49,7 @@ from programas.services.autorizacion import (
     subsegmentos_visibles,
     usuarios_territoriales_becas,
 )
+from programas.services.becas import sigue_sin_inscriptos
 from programas.services.eliminacion import CAP_RELEVAMIENTO_ELIMINAR
 from programas.services.exportacion_reportes import celda_segura
 from programas.services.listados import PaginadorConConteo, hidratar_pagina
@@ -444,10 +445,7 @@ class ConvocatoriaUpdateView(CapacidadRequeridaMixin, LoginRequiredMixin, Update
         if "ocupa_cupo" not in form.changed_data:
             return self._guardar(form)
         with transaction.atomic():
-            # Una inscripción que entra mientras se guarda toma el candado del relevamiento
-            # (`Formulario.save`): con él tomado, se vuelve a mirar que siga sin inscriptos.
-            list(self.object.relevamientos.select_for_update().order_by("pk").values_list("pk", flat=True))
-            if not any(self.object.inscriptos_por_relevamiento()):
+            if sigue_sin_inscriptos(self.object):
                 return self._guardar(form)
         form.add_error("ocupa_cupo", Convocatoria.OCUPA_CUPO_CONGELADO)
         return self.form_invalid(form)

@@ -131,7 +131,7 @@ por lote) y `--pausa` (segundos entre lotes), y frena en el primer lote con erro
 envíos `INCIERTO`/`EN_PROCESO` o filas cerradas por tener ya un envío vigente. Si el drenaje gasta todo el
 `--total`, la corrida no sigue con casos nuevos. En el **alta**, el corte por exceso de pedidos (HTTP 429)
 **no es reintentable**: el envío queda `INCIERTO` y hay que conciliarlo con ECOM; por eso el ritmo importa.
-Desde el Cambio 683, las filas pausadas, de un programa que no valida con SIIS o con un DNI que no figura en
+Desde el Cambio 684, las filas pausadas, de un programa que no valida con SIIS o con un DNI que no figura en
 `aprobados_materias` siguen guardadas: no se mandan, no gastan el `--total` ni frenan. El comando dice cuántas son.
 
 Camino recomendado (primero el ensayo, sin `--aplicar`, que dice cuántos lotes haría):

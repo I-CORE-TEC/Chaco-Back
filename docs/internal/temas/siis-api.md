@@ -115,7 +115,7 @@ la tabla intermedia.
   levanta ningún flag; las materias, `--sin-filtro-materias`. En la tabla
   intermedia esas filas quedan guardadas y no frenan a las demás. El botón, la
   aprobación y la promoción desde Cupo no las aplican: decide una persona, caso
-  por caso (Cambio 683).
+  por caso (Cambio 684).
 
 ### Límites del contrato (del lado de ECOM)
 

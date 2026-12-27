@@ -7,6 +7,11 @@
 
 from core import rbac
 
+#: Grupos cuyos miembros son operadores. Se buscan por nombre —a quién asignar y a quién avisar—,
+#: no autorizan nada: para eso están las capacidades de abajo. Los crea `setup_conversaciones`.
+GRUPO_CONVERSACIONES = "Conversaciones"
+GRUPOS_OPERADORES = (GRUPO_CONVERSACIONES, "OperadorCharla")
+
 
 def puede_operar(user):
     return rbac.puede(user, "conversacion.operar")
