@@ -26,10 +26,12 @@ persona llega a la pantalla.
 Costo
 -----
 
-Fijo: un ``COUNT`` y una lectura por fuente, ocho consultas (diez con los kits del edificio), sin importar cuántas
-filas tenga cada una. Para la página ``p`` se leen como mucho ``p × tamaño`` filas de cada fuente
-—ya ordenadas por la base— y se mezclan en Python; cada lectura trae lo que la línea
-muestra con ``select_related``, así que no hay una consulta por fila.
+Fijo: por fuente, un ``COUNT``, una lectura de claves y, si aporta alguna fila a la página, una lectura de filas:
+doce consultas como mucho (quince con los kits del edificio), sin importar cuántas filas tenga cada una. Para la página
+``p`` se leen ``p × tamaño`` **claves** (id y fecha) de cada fuente, ya ordenadas por la base, y se mezclan en Python;
+solo las filas de esa página se traen enteras, con ``select_related``, así que no hay una consulta por fila. Traer
+enteras también las que se descartan costaba 1,8 s en la primera página y 16 s en la última con 100.000 movimientos
+(Cambio 688).
 """
 
 import json
@@ -397,8 +399,8 @@ class FeedAuditoria:
     """La auditoría del dispositivo como una secuencia que entiende `Paginator`.
 
     `count()` suma los `COUNT` de las cuatro fuentes y un corte ``[desde:hasta]`` lee, de
-    cada una, las primeras ``hasta`` filas ya ordenadas, las mezcla por fecha y devuelve el
-    tramo pedido. Cada elemento es un dict con ``fecha``, ``quien``, ``titulo``,
+    cada una, las primeras ``hasta`` claves ya ordenadas, las mezcla por fecha y trae enteras
+    solo las filas del tramo pedido. Cada elemento es un dict con ``fecha``, ``quien``, ``titulo``,
     ``detalle`` y ``tono``.
 
     ``edificios_en_alcance`` (Cambio 523) son los ids de los edificios que quien mira alcanza: ``None`` es toda la
@@ -442,31 +444,36 @@ class FeedAuditoria:
             movimientos = movimientos.filter(Q(plaza_destino_id__in=plazas) | Q(plaza_origen_id__in=plazas))
             correcciones = correcciones.filter(edificio_id__in=ids)
             inspecciones = inspecciones.filter(inspeccion__edificio_id__in=ids)
+        # (fuente, campo de la fecha, consulta con lo que muestra la línea, cómo se arma el evento)
         self.fuentes = (
             (
                 _TRAZA,
-                trazas.select_related("usuario").order_by("-creado_en", "-id"),
+                "creado_en",
+                trazas.select_related("usuario"),
                 evento_de_traza,
             ),
             (
                 _MOVIMIENTO,
+                "momento",
                 movimientos.select_related(
                     "responsable",
                     "estadia__ciudadano",
                     "estadia__motivo",
                     "plaza_origen__sector",
                     "plaza_destino__sector",
-                ).order_by("-momento", "-id"),
+                ),
                 lambda movimiento: evento_de_movimiento(movimiento, puede_ver_personas=puede_ver_personas),
             ),
             (
                 _CORRECCION,
-                correcciones.select_related("responsable", "turno").order_by("-creado", "-id"),
+                "creado",
+                correcciones.select_related("responsable", "turno"),
                 evento_de_correccion,
             ),
             (
                 _INSPECCION,
-                inspecciones.select_related("usuario", "inspeccion__edificio").order_by("-creado_en", "-id"),
+                "creado_en",
+                inspecciones.select_related("usuario", "inspeccion__edificio"),
                 lambda traza: evento_de_inspeccion(
                     traza,
                     traza.inspeccion.edificio_id in visibles
@@ -479,7 +486,8 @@ class FeedAuditoria:
             self.fuentes += (
                 (
                     _ENTREGA,
-                    entregas.select_related("usuario", "entrega").order_by("-creado_en", "-id"),
+                    "creado_en",
+                    entregas.select_related("usuario", "entrega"),
                     evento_de_entrega,
                 ),
             )
@@ -492,12 +500,12 @@ class FeedAuditoria:
         por fuente. Da lo mismo que ``count()``.
         """
 
-        ids = [consulta.order_by().values("pk") for _fuente, consulta, _evento in self.fuentes]
+        ids = [consulta.order_by().values("pk") for _fuente, _fecha, consulta, _evento in self.fuentes]
         return ids[0].union(*ids[1:], all=True).count()
 
     def count(self):
         if self._count is None:
-            self._count = sum(consulta.count() for _f, consulta, _e in self.fuentes)
+            self._count = sum(consulta.count() for _fuente, _fecha, consulta, _evento in self.fuentes)
         return self._count
 
     def __len__(self):
@@ -509,13 +517,20 @@ class FeedAuditoria:
         desde, hasta = corte.start or 0, corte.stop
         if hasta is None:
             hasta = self.count()
-        filas = []
-        for fuente, consulta, a_evento in self.fuentes:
-            for fila in consulta[:hasta]:
-                evento = {**a_evento(fila), "fuente": fuente}
-                filas.append(((evento["fecha"], -fuente, fila.pk), evento))
-        filas.sort(key=lambda par: par[0], reverse=True)
-        return [evento for _clave, evento in filas[desde:hasta]]
+        claves = []
+        for fuente, fecha, consulta, _a_evento in self.fuentes:
+            primeras = consulta.select_related(None).order_by(f"-{fecha}", "-id").values_list(fecha, "pk")[:hasta]
+            claves.extend((momento, -fuente, pk) for momento, pk in primeras)
+        claves.sort(reverse=True)
+        tramo = claves[desde:hasta]
+        eventos = {}
+        for fuente, _fecha, consulta, a_evento in self.fuentes:
+            ids = [pk for _momento, menos_fuente, pk in tramo if -menos_fuente == fuente]
+            if ids:
+                for fila in consulta.filter(pk__in=ids).order_by():
+                    eventos[(-fuente, fila.pk)] = {**a_evento(fila), "fuente": fuente}
+        # Una fila puede salir del alcance entre las dos lecturas (otra persona desvincula el edificio): se omite.
+        return [eventos[clave] for _momento, *resto in tramo if (clave := tuple(resto)) in eventos]
 
 
 def auditoria_del_dispositivo(

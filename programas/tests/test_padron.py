@@ -21,7 +21,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.db import transaction
+from django.db import OperationalError, transaction
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -627,6 +627,22 @@ class ResumenFijoPadronTests(_BasePadronTest):
         self.assertEqual(len(msgs), 1)
         self.assertEqual(msgs[0].level, message_levels.WARNING)
         self.assertIn("ignorada", msgs[0].message)
+
+    def test_si_el_cruce_se_corta_avisa_que_el_padron_quedo_y_que_hay_que_repetir(self):
+        """Cambio 687: el padrón ya está confirmado cuando empieza el cruce, así que un corte no es un 500."""
+
+        with (
+            patch("programas.services.padron.validar_casos_pendientes", side_effect=OperationalError("corte")),
+            self.assertLogs("programas.services.padron", "ERROR"),
+        ):
+            resp = self._cargar([("30123456", "F", "Ana", "Paz")])
+
+        self.assertRedirects(resp, self.detalle, fetch_redirect_response=False)
+        self.assertEqual(self.convocatoria.padron.count(), 1)
+        aviso = list(get_messages(resp.wsgi_request))[0]
+        self.assertEqual(aviso.level, message_levels.WARNING)
+        self.assertIn("Volvé a subir el Excel", aviso.message)
+        self.assertContains(self.client.get(self.detalle), "Volvé a subir el Excel")
 
     def test_sin_problemas_el_mensaje_es_success(self):
         resp = self._cargar([("30123456", "F", "Ana", "Paz")])
