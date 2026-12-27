@@ -429,14 +429,10 @@ class CatalogosFueraDelRequestTests(TestCase):
     def setUp(self):
         cache.clear()
 
-    def test_las_vistas_que_dan_de_alta_usan_los_catalogos_sin_red(self):
-        from programas.views import cupo as vista_cupo
-        from programas.views import revision as vista_revision
+    def test_el_alta_desde_una_pantalla_usa_los_catalogos_sin_red(self):
+        from programas.services.resolucion_caso import informar_a_siis
 
-        for modulo in (vista_revision, vista_cupo):
-            with self.subTest(modulo=modulo.__name__):
-                codigo = modulo._informar_a_siis.__code__
-                self.assertIn("sin_red", codigo.co_names, f"{modulo.__name__} volvió a pedir catálogos a la red")
+        self.assertIn("sin_red", informar_a_siis.__code__.co_names, "El alta volvió a pedir catálogos a la red")
 
     def test_sin_copia_local_el_catalogo_falla_sin_tocar_la_red(self):
         from programas.services.siis import SiisCatalogError, catalogo_local

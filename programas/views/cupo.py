@@ -10,8 +10,6 @@ subsegmento, así que el segmento solo le mostraba —y le dejaba mutar— los c
 sus pares. Los casos del link público quedan afuera sin RN-P13 (SEC-22).
 """
 
-import logging
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -41,35 +39,12 @@ from programas.services.cupo import (
     promover_lista_espera,
 )
 from programas.services.listados import PaginadorConConteo, hidratar_pagina
-from programas.services.siis_envio import Catalogos, enviar_beneficiario_a_siis, mensaje_envio
-
-logger = logging.getLogger(__name__)
+from programas.services.resolucion_caso import informar_a_siis
 
 CAP_CUPO_VER = "becas.cupo.ver"
 CAP_BENEFICIARIO_VER = "becas.beneficiario.ver"
 CAP_BENEFICIARIO_EDITAR = "becas.beneficiario.editar"
 CUPO_PAGE_SIZE = 50
-
-
-def _informar_a_siis(request, formulario):
-    """Alta del beneficiario en SIIS tras la promoción (mismo helper que en
-    ``views/revision.py``: son diez líneas y evita un import cruzado entre vistas).
-    Nunca deshace la promoción: un fallo se registra y se reintenta desde el caso."""
-    try:
-        # SIIS-09: dentro de un request los catálogos salen de la copia local,
-        # nunca de la red. Ver ``Catalogos.sin_red``.
-        envio = enviar_beneficiario_a_siis(formulario, request.user, catalogos=Catalogos.sin_red())
-    except ValueError as error:
-        # SIIS-04: el estado releído bajo lock ya no habilita el envío.
-        messages.warning(request, str(error))
-        return None
-    except Exception:  # noqa: BLE001 — la promoción ya está confirmada
-        logger.exception("Fallo inesperado al informar el beneficiario %s a SIIS", formulario.pk)
-        messages.error(request, "No se pudo informar el beneficiario a SIIS; reintentá desde el caso.")
-        return None
-    nivel, texto = mensaje_envio(envio)
-    getattr(messages, nivel)(request, texto)
-    return envio
 
 
 #: Los cinco JSON del caso. Ninguna de las tres tablas de esta pantalla los abre: lista
@@ -277,7 +252,8 @@ def promover_lista_espera_view(request, pk):
             # Un programa que no valida con SIIS no informa el alta.
             programa = lista.segmento.programa
             if programa is None or programa.valida_siis:
-                _informar_a_siis(request, lista.formulario)
+                nivel, texto = informar_a_siis(lista.formulario, request.user)
+                getattr(messages, nivel)(request, texto)
             enviar_aviso_resolucion(
                 lista.formulario,
                 "promovido",

@@ -1524,8 +1524,8 @@ class EnvioSiisAlAprobarTests(_BaseAprobacionTest):
         self.programa.siis_programa_datos = {"id": 41, "jurisdiccion_id": 28}
         self.programa.siis_funcion_id = 4
         self.programa.save()
-        self.enviar = patch("programas.views.revision.enviar_beneficiario_a_siis").start()
-        self.enviar_cupo = patch("programas.views.cupo.enviar_beneficiario_a_siis").start()
+        self.enviar = patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis").start()
+        self.enviar_cupo = self.enviar
         self.addCleanup(patch.stopall)
         for mock in (self.enviar, self.enviar_cupo):
             mock.return_value = EnvioSIIS(
@@ -1599,7 +1599,7 @@ class ReenvioYDatosSiisTests(_BaseAprobacionTest):
         super().setUp()
         self.form_a.estado = Formulario.Estado.APROBADO
         self.form_a.save(update_fields=["estado"])
-        self.enviar = patch("programas.views.revision.enviar_beneficiario_a_siis").start()
+        self.enviar = patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis").start()
         patch("programas.forms.catalogo", side_effect=_catalogo_siis_falso).start()
         patch("programas.forms.catalogo_geografico", side_effect=_catalogo_siis_falso).start()
         patch("programas.forms.listar_programas", side_effect=_programas_siis_falsos).start()
@@ -2285,7 +2285,7 @@ class PantallaEnvioSiisTests(_BaseRevisionTest):
         with (
             patch("programas.views.revision.validar_formulario_en_siis") as validar,
             patch("programas.views.revision.aprobar_o_poner_en_espera", return_value="aprobado"),
-            patch("programas.views.revision.enviar_beneficiario_a_siis"),
+            patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis"),
             patch("programas.views.revision.enviar_aviso_resolucion"),
         ):
             validar.return_value = ValidacionSIS(estado=ValidacionSIS.Estado.OK)
@@ -2377,8 +2377,8 @@ class ProgramaSinSiisTests(_BaseAprobacionTest):
         self.programa.siis_programa_estado = ""
         self.programa.save()
         self.validacion.delete()
-        self.enviar = patch("programas.views.revision.enviar_beneficiario_a_siis").start()
-        self.enviar_cupo = patch("programas.views.cupo.enviar_beneficiario_a_siis").start()
+        self.enviar = patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis").start()
+        self.enviar_cupo = self.enviar
         self.addCleanup(patch.stopall)
 
     def _traza_siis(self):
