@@ -437,15 +437,24 @@ LOTE_BENEFICIARIOS = 1000
 
 def _hidratar_beneficiarios(angostos):
     """Los formularios completos de una página o lote de ``beneficiarios_queryset``,
-    en el mismo orden y con ``fecha_aprobacion_reporte`` pegada. Sin las columnas
-    JSON que la planilla no usa: ``definicion`` sola son ~7 KB por caso."""
+    en el mismo orden y con ``fecha_aprobacion_reporte`` pegada. Solo las columnas que lee
+    ``_fila_beneficiario``: sumar una a la planilla obliga a sumarla acá, o se pide de a una."""
     angostos = list(angostos)
     if not angostos:
         return []
     completos = (
         Formulario.objects.filter(pk__in=[f.pk for f in angostos])
-        .defer("data", "respuestas", "definicion", "datos_siis")
         .select_related("ciudadano", "relevamiento__convocatoria__segmento", "relevamiento__convocatoria__subsegmento")
+        .only(
+            "datos_identificacion",
+            "ciudadano__nombre",
+            "ciudadano__apellido",
+            "ciudadano__dni",
+            "relevamiento__zona",
+            "relevamiento__convocatoria__nombre",
+            "relevamiento__convocatoria__segmento__nombre",
+            "relevamiento__convocatoria__subsegmento__nombre",
+        )
         .in_bulk()
     )
     for angosto in angostos:
