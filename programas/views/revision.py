@@ -707,7 +707,7 @@ def formulario_validar_sis(request, pk):
         messages.error(request, str(error))
         return redirect(url_del_caso(request, formulario))
     if validacion.estado == ValidacionSIS.Estado.OK:
-        messages.success(request, "SIIS informo que la persona es compatible.")
+        messages.success(request, "SIIS informó que la persona es compatible.")
     elif validacion.estado == ValidacionSIS.Estado.RECHAZADO:
         messages.warning(request, f"SIIS rechazo la compatibilidad: {validacion.motivo or 'sin motivo informado'}")
     else:

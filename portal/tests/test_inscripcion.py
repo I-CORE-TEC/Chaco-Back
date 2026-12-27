@@ -112,6 +112,15 @@ class PadronComoIdentidadPaso1Tests(_BaseInscripcionTest):
         self.assertNotIn("localidad_texto", identificacion["datos"])
         self.assertNotIn("domicilio", identificacion["datos"])
 
+    def test_el_paso_2_muestra_el_nacimiento_como_fecha_y_no_como_texto_iso(self):
+        cargar_padron(self.convocatoria, None, [self.FILA])
+        self._post_paso1(dni="30123456", sexo="F")
+
+        resp = self.client.get(reverse("portal:inscripcion_paso2", kwargs={"token": self.relevamiento.token_publico}))
+
+        self.assertContains(resp, "Nacimiento 14/03/1991")
+        self.assertNotContains(resp, "Nacimiento 1991-03-14")
+
     @patch("programas.services.identidad.consultar_persona")
     def test_fila_sin_datos_deja_pasar_como_manual(self, mock_consulta):
         cargar_padron(self.convocatoria, None, [("30123456", "F")])

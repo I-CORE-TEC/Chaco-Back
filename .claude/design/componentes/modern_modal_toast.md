@@ -45,7 +45,9 @@ toast local por módulo (nada de `becasToast`), y los templates hijos **no** rep
 `{% for message in messages %}`: el shell convierte los mensajes de Django en toasts.
 
 - Abajo a la derecha. `success`, `info` y `warning` duran 7 s con barra de progreso y pausa al
-  pasar el mouse o con el foco.
+  pasar el mouse o con el foco. La barra **es** el temporizador: el aviso se cierra cuando termina su
+  animación. Por eso `responsive.css` la deja afuera del bloque `prefers-reduced-motion`; con las
+  animaciones reducidas a 0,01 ms el aviso se cerraba apenas aparecía.
 - **Errores:** persisten (sin barra) hasta cerrarlos con el botón o con Escape (no si hay un modal
   abierto), salvo que se pase una duración explícita.
 - **Aviso con lista (errores de un form):** `window.toast('error', '', { title, items: [{texto, href}] })`.

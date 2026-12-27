@@ -630,7 +630,8 @@ def derivar_caso(
         }
         campos.append("situacion")
     caso.save(update_fields=campos)
-    faltan = f" · faltan {plazas_pedidas - libres}" if libres < plazas_pedidas else ""
+    faltantes = max(plazas_pedidas - libres, 0)
+    faltan = f" · {'falta' if faltantes == 1 else 'faltan'} {faltantes}" if faltantes else ""
     en_edificio = f" ({edificio.nombre})" if edificio is not None else ""
     _trazar(
         caso,

@@ -6,9 +6,14 @@ capacidad es un control muerto: el buscador pegaba a `/api/buscar-ciudadanos/`,
 recibía 403 y vaciaba la lista en silencio, sin aviso ni error en consola.
 """
 
+import re
+
+from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase
+from django.template import Context, Template
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
 from core import rbac
 from users.models import Capacidad, RolMeta
@@ -44,8 +49,26 @@ class InicioSinCapacidadesTests(TestCase):
         self.assertNotIn("<h2>Mi trabajo de hoy</h2>", self.html)
         self.assertNotIn('id="chartTendencias"', self.html)
 
+    def test_no_ofrece_reportes_que_lo_devolverian_al_inicio(self):
+        """El acceso rápido pedía una pantalla con `reporte.ver`: el clic volvía a la home sin decir nada."""
+        self.assertNotIn(f'href="{reverse("legajos:reportes")}"', self.html)
+
+    def test_sin_ningun_acceso_no_queda_el_titulo_solo(self):
+        agente = User.objects.create_user("inicio-sin-rol", password="Clave-Seg-2026x")
+        self.client.force_login(agente)
+        self.assertNotContains(self.client.get("/inicio/"), "<h2>Accesos rápidos</h2>")
+
 
 class InicioConCapacidadesTests(TestCase):
+    def test_con_reporte_ver_ofrece_reportes(self):
+        agente = User.objects.create_user("inicio-reportes", password="Clave-Seg-2026x")
+        agente.groups.add(_rol_con("Reportes (inicio)", ["reporte.ver"]))
+        self.client.force_login(agente)
+
+        html = self.client.get("/inicio/").content.decode()
+
+        self.assertIn(f'href="{reverse("legajos:reportes")}" class="acceso-btn"', html)
+
     def test_con_ciudadano_ver_vuelve_el_buscador(self):
         agente = User.objects.create_user("inicio-con-caps", password="Clave-Seg-2026x")
         agente.groups.add(_rol_con("Consulta de ciudadanos (inicio)", ["ciudadano.ver"]))
@@ -67,3 +90,14 @@ class InicioConCapacidadesTests(TestCase):
         html = self.client.get("/inicio/").content.decode()
 
         self.assertIn('id="chartTendencias"', html)
+
+
+class DerivacionesPendientesEnLaBajadaTests(SimpleTestCase):
+    """«derivación» pierde la tilde en plural: agregarle «es» escribía «derivaciónes»."""
+
+    def test_singular_y_plural(self):
+        origen = (settings.BASE_DIR / "templates" / "inicio.html").read_text(encoding="utf-8")
+        frase = re.search(r"Tenés <strong.*?</strong>", origen).group()
+        for cantidad, texto in ((1, "1 derivación pendiente<"), (2, "2 derivaciones pendientes<")):
+            with self.subTest(cantidad=cantidad):
+                self.assertIn(texto, Template(frase).render(Context({"derivaciones_pendientes_count": cantidad})))

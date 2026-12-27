@@ -382,7 +382,8 @@ def aceptar_derivacion(*, derivacion, usuario):
         derivacion.edificio_id,
     )
     mensaje = f"Reservé {reservadas} de {pedidas}"
-    mensaje = f"{mensaje} · faltan {_camas(faltantes)}" if faltantes else f"{mensaje} camas"
+    falta = "falta" if faltantes == 1 else "faltan"
+    mensaje = f"{mensaje} · {falta} {_camas(faltantes)}" if faltantes else f"{mensaje} camas"
     return ResultadoAceptacion(
         caso=caso,
         derivacion=derivacion,

@@ -1,6 +1,7 @@
 """Persistencia de los toasts de error (nodo-toast.js real, sobre un DOM mínimo simulado)."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -492,3 +493,21 @@ var R = {vivos: __vivos().length,
     def test_sin_json_script_no_hay_aviso(self):
         r = _correr("var R = {hay: document.getElementById('toast-container') !== null};")
         self.assertFalse(r["hay"])
+
+
+class ReducirAnimacionesNoCierraElAvisoTests(SimpleTestCase):
+    """La barra del toast es el temporizador del cierre: «reducir animaciones» no puede acortarla.
+
+    ``responsive.css`` baja toda animación a 0.01 ms con ``!important``, que le gana a la duración que
+    pone el JS. Con la barra adentro, los avisos de éxito se cerraban apenas aparecían (#1583).
+    """
+
+    def test_la_regla_global_deja_afuera_la_barra_del_toast(self):
+        hojas = Path(settings.BASE_DIR) / "static" / "custom" / "css"
+        reglas = []
+        for hoja in hojas.glob("*.css"):
+            css = re.sub(r"/\*.*?\*/", "", hoja.read_text(encoding="utf-8"), flags=re.S)
+            for selector, cuerpo in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+                if "*" in selector and re.search(r"animation-duration:[^;]*!important", cuerpo):
+                    reglas.append((hoja.name, " ".join(selector.split())))
+        self.assertEqual(reglas, [("responsive.css", "*:where(:not(.toast__progress))")])

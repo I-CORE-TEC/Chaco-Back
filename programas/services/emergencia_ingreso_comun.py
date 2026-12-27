@@ -297,7 +297,8 @@ def _resumen_de_reservas(reservadas, pedidas):
 
     resumen = f"{reservadas} de {_camas(pedidas)} reservadas"
     faltantes = pedidas - reservadas
-    return f"{resumen} · faltan {faltantes}" if faltantes else resumen
+    falta = "falta" if faltantes == 1 else "faltan"
+    return f"{resumen} · {falta} {faltantes}" if faltantes else resumen
 
 
 # ---------------------------------------------------------------------------
