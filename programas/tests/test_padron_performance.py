@@ -421,12 +421,15 @@ class CruceFueraDelCandadoTests(_DatosDelCruce, TransactionTestCase):
 
         with patch("programas.services.padron.TANDA_CRUCE", 2):
             with patch.object(TracaFormulario.objects, "bulk_create", side_effect=falla_en_la_segunda):
-                with self.assertRaises(OperationalError):
-                    cargar_padron(convocatoria, None, entradas)
+                with self.assertLogs("programas.services.padron", "ERROR"):
+                    cortado = cargar_padron(convocatoria, None, entradas)
+            self.assertTrue(cortado.cruce_incompleto)
+            self.assertIn("Volvé a subir el Excel", cortado.mensaje())
             self.assertEqual(PadronHabilitado.objects.filter(convocatoria=convocatoria).count(), 5)
             self.assertEqual(casos.filter(validado_renaper=True).count(), 2)
 
-            self.assertEqual(cargar_padron(convocatoria, None, entradas).casos_validados, 3)
+            completo = cargar_padron(convocatoria, None, entradas)
+            self.assertEqual((completo.casos_validados, completo.cruce_incompleto), (3, False))
 
         self.assertFalse(casos.filter(validado_renaper=False).exists())
         validaciones = TracaFormulario.objects.filter(formulario__in=casos, campo="Validación de identidad")

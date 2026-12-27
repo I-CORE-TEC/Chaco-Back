@@ -22,6 +22,7 @@ solo el texto y la carga lo reporta.
 
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -29,7 +30,7 @@ from datetime import date, datetime
 from io import BytesIO
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 # RED-48: la regla de DNI vive en `core/dni.py` —`legajos` y `portal` también la
@@ -42,6 +43,8 @@ from core.dni import (  # noqa: F401
     normalizar_dni,
 )
 from programas.models import Convocatoria, Formulario, PadronHabilitado, Relevamiento
+
+logger = logging.getLogger(__name__)
 
 # Tamaño máximo del Excel (los padrones reales son de cientos de filas).
 PADRON_MAX_BYTES = 2 * 1024 * 1024
@@ -69,7 +72,11 @@ LOTE_PADRON = 2000
 LOTE_CASOS = 1000
 
 #: Casos que el cruce valida por transacción (Cambio 687): lo que otro request puede llegar a esperar.
-TANDA_CRUCE = 1000
+#: No más que ``LOTE_CASOS``: cada tanda los nombra en un solo ``IN``.
+TANDA_CRUCE = LOTE_CASOS
+
+#: Lo que se le dice al operador si el cruce no llegó al final. El padrón ya quedó cargado.
+AVISO_CRUCE_INCOMPLETO = "No se terminaron de validar los casos pendientes. Volvé a subir el Excel para completarlos."
 
 # Encabezados de la plantilla, en el orden de las columnas.
 COLUMNAS = ("documento", "sexo", "nombre", "apellido", "fecha de nacimiento", "localidad")
@@ -191,6 +198,7 @@ class ResumenPadron:
     fechas_invalidas: int = 0
     localidades_no_reconocidas: list = field(default_factory=list)
     casos_validados: int = 0
+    cruce_incompleto: bool = False
 
     def mensaje(self):
         partes = [f"{self.validas} habilitado{'s' if self.validas != 1 else ''}"]
@@ -207,7 +215,8 @@ class ResumenPadron:
             partes.append(
                 f"{self.casos_validados} caso{'s' if self.casos_validados != 1 else ''} pendiente{'s' if self.casos_validados != 1 else ''} validado{'s' if self.casos_validados != 1 else ''}"
             )
-        return "Padrón cargado: " + " · ".join(partes) + "."
+        texto = "Padrón cargado: " + " · ".join(partes) + "."
+        return f"{texto} {AVISO_CRUCE_INCOMPLETO}" if self.cruce_incompleto else texto
 
 
 def _verificar_descomprimido(archivo, sujeto):
@@ -421,8 +430,9 @@ def cargar_padron(objetivo, archivo, entradas, usuario=None):
 
     Cambio 687: el reemplazo va en una transacción y el cruce después, en las suyas. Cada
     inscripción del link público espera el candado de la convocatoria: con el cruce adentro,
-    50.000 filas y 6.700 pendientes la dejaban esperando casi 7 s, contra los 10 s del ``read_timeout``.
-    Si el cruce se corta, el padrón ya quedó cargado y repetir la carga valida lo que faltó.
+    50.000 filas y 6.700 pendientes la dejaban esperando 7,9 s, contra los 10 s del ``read_timeout``;
+    así, 4 s. Si el cruce se corta, el padrón ya quedó cargado: el resumen lo dice
+    (``cruce_incompleto``) y repetir la carga valida lo que faltó.
     """
     convocatoria = _convocatoria_de(objetivo)
     relevamiento = objetivo if _es_relevamiento(objetivo) else None
@@ -486,7 +496,11 @@ def cargar_padron(objetivo, archivo, entradas, usuario=None):
             # borrar el que se acaba de guardar si resultó ser el mismo.
             if anterior != duenio.padron_archivo.name:
                 _borrar_archivo_tras_commit(duenio.padron_archivo, anterior)
-    resumen.casos_validados = validar_casos_pendientes(objetivo, usuario)
+    try:
+        resumen.casos_validados = validar_casos_pendientes(objetivo, usuario)
+    except DatabaseError:
+        logger.exception("El padrón quedó cargado, pero el cruce de casos pendientes se cortó.")
+        resumen.cruce_incompleto = True
     return resumen
 
 
@@ -748,8 +762,8 @@ def _cruzar_tanda(pks, filas, usuario):
         "origen_validacion": Formulario.OrigenValidacion.PADRON,
         "modificado": ahora,
     }
-    for inicio in range(0, len(solo_constantes), LOTE_CASOS):
-        Formulario.objects.filter(pk__in=solo_constantes[inicio : inicio + LOTE_CASOS]).update(**constantes)
+    if solo_constantes:
+        Formulario.objects.filter(pk__in=solo_constantes).update(**constantes)
     if con_json:
         campos = [*constantes, "datos_identificacion", "dni_titular"]
         vinculados = vincular_legajos_del_cruce(con_json)
