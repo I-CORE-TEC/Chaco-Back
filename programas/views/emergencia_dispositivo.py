@@ -60,9 +60,11 @@ from programas.respuestas_personas import responder_consulta_de_identidad
 from programas.selectors import emergencia_alojar as selectores
 from programas.selectors import emergencia_llegadas as pantalla
 from programas.services import emergencia_alojar as servicio
+from programas.services.bitacora_detalle import plural
 from programas.services.dispositivos import puede_en_programa_dispositivos, q_edificios_en_alcance
 from programas.services.edificio_operativo import pantalla_de_origen
 from programas.services.emergencia import CasoAbiertoDeLaFamilia, EstadoCambio
+from programas.services.emergencia_comun import falta_o_faltan
 
 CAP_ADMITIR = "dispositivo.admitir"
 CAP_VER_CIUDADANO = "ciudadano.ver"
@@ -921,7 +923,8 @@ class IngresoDirectoView(_Formulario1View):
         if caso.faltantes:
             messages.warning(
                 request,
-                f"Caso {caso.numero} creado. Reservé {caso.reservadas} camas y faltan {caso.faltantes}: "
+                f"Caso {caso.numero} creado. Reservé {plural(caso.reservadas, 'cama', 'camas')} "
+                f"y {falta_o_faltan(caso.faltantes)} {caso.faltantes}: "
                 "confirmá a las personas que entren y cerrá con diferencia si no alcanza."
                 f"{aviso_identidad_a_revisar(caso)}",
             )

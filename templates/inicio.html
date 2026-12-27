@@ -467,7 +467,7 @@
     </div>
     {% endif %}
 
-    {# ── Accesos rápidos ── (sin ninguno que el usuario pueda abrir, la sección no se dibuja) #}
+    {# ── Accesos rápidos ── (sin ninguno que el usuario pueda abrir, la sección no se dibuja: un acceso nuevo suma su capacidad a este `if`) #}
     {% if user|puede:"ciudadano.ver" or user|puede:"ciudadano.crear" or user|puede:"reporte.ver" or user|puede_ver_programas %}
     <div class="ini-section-title">
         <h2>Accesos rápidos</h2>

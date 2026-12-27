@@ -8,6 +8,7 @@ en el ``srcdoc`` de un iframe sin permiso para ejecutar scripts.
 from types import SimpleNamespace
 
 from django.template.loader import render_to_string
+from django.utils.dateparse import parse_date
 
 from portal.forms.inscripcion import InscripcionPaso1Form, InscripcionPaso2Form
 from programas.services.becas import definicion_formulario
@@ -52,6 +53,7 @@ def _paso2(relevamiento):
     return "paso2.html", {
         "form": form,
         "identificacion": IDENTIFICACION_DE_EJEMPLO,
+        "nacimiento": parse_date(IDENTIFICACION_DE_EJEMPLO["datos"]["fecha_nacimiento"]),
         "requiere_gps": definicion["requiere_gps"],
         "planos": form.planos(),
     }

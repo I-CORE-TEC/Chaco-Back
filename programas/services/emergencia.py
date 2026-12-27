@@ -113,6 +113,7 @@ from programas.services.emergencia_comun import (  # noqa: F401
     _hora,
     _nombre_de,
     _trazar,
+    falta_o_faltan,
     siguiente_correlativo,
     siguiente_numero,
 )
@@ -631,7 +632,7 @@ def derivar_caso(
         campos.append("situacion")
     caso.save(update_fields=campos)
     faltantes = max(plazas_pedidas - libres, 0)
-    faltan = f" · {'falta' if faltantes == 1 else 'faltan'} {faltantes}" if faltantes else ""
+    faltan = f" · {falta_o_faltan(faltantes)} {faltantes}" if faltantes else ""
     en_edificio = f" ({edificio.nombre})" if edificio is not None else ""
     _trazar(
         caso,

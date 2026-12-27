@@ -43,6 +43,7 @@ from core.dni import (  # noqa: F401
     normalizar_dni,
 )
 from programas.models import Convocatoria, Formulario, PadronHabilitado, Relevamiento
+from programas.services.bitacora_detalle import plural
 
 logger = logging.getLogger(__name__)
 
@@ -188,10 +189,6 @@ def clave_localidad(texto):
     return plano.strip()
 
 
-def _contar(cantidad, singular, plural):
-    return f"{cantidad} {singular if cantidad == 1 else plural}"
-
-
 @dataclass
 class ResumenPadron:
     """Lo que la carga informa al operador (y lo que devuelve el parser)."""
@@ -209,15 +206,15 @@ class ResumenPadron:
 
         ``con_localidades=False`` es para el resumen fijo, que las nombra aparte.
         """
-        partes = [_contar(self.validas, "habilitado", "habilitados"), f"{self.con_identidad} con identidad completa"]
+        partes = [plural(self.validas, "habilitado", "habilitados"), f"{self.con_identidad} con identidad completa"]
         if self.rechazadas:
-            partes.append(_contar(self.rechazadas, "fila ignorada", "filas ignoradas"))
+            partes.append(plural(self.rechazadas, "fila ignorada", "filas ignoradas"))
         if self.fechas_invalidas:
-            partes.append(_contar(self.fechas_invalidas, "fecha sin interpretar", "fechas sin interpretar"))
+            partes.append(plural(self.fechas_invalidas, "fecha sin interpretar", "fechas sin interpretar"))
         if con_localidades and self.localidades_no_reconocidas:
             partes.append(f"{len(self.localidades_no_reconocidas)} localidad(es) no reconocida(s)")
         if self.casos_validados:
-            partes.append(_contar(self.casos_validados, "caso pendiente validado", "casos pendientes validados"))
+            partes.append(plural(self.casos_validados, "caso pendiente validado", "casos pendientes validados"))
         return partes
 
     def mensaje(self):

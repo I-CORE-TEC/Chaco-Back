@@ -27,7 +27,7 @@ from programas.models import (
 from programas.services.bitacora import anotar_novedad_automatica
 from programas.services.dispositivos import alcance_de_edificios, puede_operar_dispositivo, puede_operar_edificio
 from programas.services.emergencia import EstadoCambio
-from programas.services.emergencia_comun import _bloquear_caso, _hora, _trazar
+from programas.services.emergencia_comun import _bloquear_caso, _hora, _trazar, falta_o_faltan
 from programas.services.reservas_derivacion import liberar_reservas_de_derivacion, reservar_plazas_de_derivacion
 
 Estado = CasoEmergencia.Estado
@@ -297,8 +297,7 @@ def _resumen_de_reservas(reservadas, pedidas):
 
     resumen = f"{reservadas} de {_camas(pedidas)} reservadas"
     faltantes = pedidas - reservadas
-    falta = "falta" if faltantes == 1 else "faltan"
-    return f"{resumen} · {falta} {faltantes}" if faltantes else resumen
+    return f"{resumen} · {falta_o_faltan(faltantes)} {faltantes}" if faltantes else resumen
 
 
 # ---------------------------------------------------------------------------
