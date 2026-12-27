@@ -1,6 +1,6 @@
 # Análisis funcional 011 — Apariencia configurable del link público de inscripción
 
-**Estado:** En análisis
+**Estado:** Implementado en el Cambio 685 con las propuestas por defecto de §11, a validar por el PM
 **Fecha de análisis:** 2026-11-28
 **Analista:** functional-analyst (sesión de análisis, sobre `development` @ `84aac209`)
 **Sprint asociado:** Sin asignar
@@ -219,11 +219,11 @@ Capacidad nueva `becas.apariencia.gestionar` (alcance programa) en `core/rbac.py
 
 | # | Pregunta | Propuesta | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | ¿La apariencia se asigna al relevamiento (link) o a la convocatoria? | Al relevamiento: es lo que tiene token y es lo que se comparte | PM | Abierta |
-| 2 | ¿Hace falta historial de cambios de una apariencia? | No en v1; queda `modificado` y quién | PM | Abierta |
-| 3 | ¿Quién gestiona: solo el admin del programa o también el operador de convocatorias? | Solo quien tenga `becas.apariencia.gestionar` | PM | Abierta |
-| 4 | ¿El correo de comprobante usa la misma apariencia? | Sí | PM | Abierta |
-| 5 | ¿Se permite imagen de fondo en el panel? | Sí, opcional, con capa de color para el contraste | PM / Diseño | Abierta |
+| 1 | ¿La apariencia se asigna al relevamiento (link) o a la convocatoria? | Al relevamiento: es lo que tiene token y es lo que se comparte | PM | Resuelta con la propuesta (Cambio 685) |
+| 2 | ¿Hace falta historial de cambios de una apariencia? | No en v1; queda `modificado` y quién | PM | Resuelta con la propuesta (Cambio 685) |
+| 3 | ¿Quién gestiona: solo el admin del programa o también el operador de convocatorias? | Solo quien tenga `becas.apariencia.gestionar` | PM | Resuelta con la propuesta (Cambio 685) |
+| 4 | ¿El correo de comprobante usa la misma apariencia? | Sí | PM | Resuelta con la propuesta (Cambio 685) |
+| 5 | ¿Se permite imagen de fondo en el panel? | Sí, opcional, con capa de color para el contraste | PM / Diseño | Resuelta con la propuesta (Cambio 685) |
 
 ---
 

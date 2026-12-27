@@ -269,7 +269,11 @@ def _avisar(importacion_pk):
     for pk in list(con_correo.values_list("pk", flat=True)):
         fila = (
             filas.filter(pk=pk)
-            .select_related("formulario__ciudadano", "formulario__relevamiento__convocatoria__segmento")
+            .select_related(
+                "formulario__ciudadano",
+                "formulario__relevamiento__convocatoria__segmento",
+                "formulario__relevamiento__apariencia",
+            )
             .first()
         )
         if fila is None:

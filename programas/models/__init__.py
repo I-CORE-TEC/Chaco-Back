@@ -3282,6 +3282,16 @@ class Relevamiento(EliminableMixin, PausableMixin, TimeStamped):
         editable=False,
         verbose_name="Token del link público",
     )
+    # Cómo se ve el link (análisis 011). Nula = la predeterminada del programa o, si no hay, la
+    # del sistema: lo resuelve ``selectors.apariencia.apariencia_efectiva``.
+    apariencia = models.ForeignKey(
+        "programas.AparienciaLinkPublico",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="relevamientos",
+        verbose_name="Apariencia del link",
+    )
     # Cambio 74: padrón PROPIO de este relevamiento (Excel original, para
     # trazabilidad). Con filas propias en PadronHabilitado, este relevamiento
     # no hereda el padrón de la convocatoria.
@@ -7008,7 +7018,8 @@ class TrazaEntrega(models.Model):
         raise ValidationError("Las trazas de una entrega no se eliminan.")
 
 
-# Viven en su módulo; se importan al final para que `programas.models` los exponga: importación de personas por Excel
-# (análisis #1470) y stock de insumos (análisis 010).
+# Viven en su módulo; se importan al final para que `programas.models` los exponga: apariencia del link público
+# (análisis 011), importación de personas por Excel (análisis #1470) y stock de insumos (análisis 010).
+from programas.models.apariencia import AparienciaLinkPublico  # noqa: E402,F401
 from programas.models.importacion import FilaImportacion, ImportacionRelevamiento  # noqa: E402,F401
 from programas.models.stock import MovimientoStock, OperacionStock, SaldoStock  # noqa: E402,F401

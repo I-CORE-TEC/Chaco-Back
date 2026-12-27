@@ -1908,7 +1908,8 @@ class ConvocatoriaForm(forms.ModelForm):
 
 class _SelectConSegmento(forms.Select):
     """Select cuyas opciones llevan ``data-segmento`` (convocatorias) o
-    ``data-segmentos`` (territoriales: ids separados por espacio).
+    ``data-segmentos`` (territoriales: ids separados por espacio). Las convocatorias llevan además
+    ``data-programa``: ``nodo-apariencia.js`` ofrece las apariencias del link de ese programa.
 
     Lo usa el filtro dependiente convocatoria → territorial del alta de
     relevamiento (el JS del template oculta los territoriales que no
@@ -1922,6 +1923,8 @@ class _SelectConSegmento(forms.Select):
         segmento_id = getattr(instance, "segmento_id", None)
         if segmento_id:
             option["attrs"]["data-segmento"] = segmento_id
+            if instance.segmento.programa_id:
+                option["attrs"]["data-programa"] = instance.segmento.programa_id
         elif hasattr(instance, "segmentos_territoriales"):
             ids = [str(asignacion.segmento_id) for asignacion in instance.segmentos_territoriales.all()]
             if ids:
@@ -1972,6 +1975,7 @@ class RelevamientoForm(forms.ModelForm):
         "fecha_asignada",
         "fecha_hasta",
         "cupo_maximo",
+        "apariencia",
         "confirmar_por_email",
         "observaciones",
     ]
@@ -1986,6 +1990,7 @@ class RelevamientoForm(forms.ModelForm):
             "fecha_hasta",
             "zona",
             "cupo_maximo",
+            "apariencia",
             "confirmar_por_email",
             "observaciones",
         ]
@@ -2024,6 +2029,7 @@ class RelevamientoForm(forms.ModelForm):
         self.puede_publico = puede_publico
         if not puede_publico:
             self.fields.pop("tipo")
+            self.fields.pop("apariencia")
             # ``confirmar_por_email`` no se remueve (Cambio 44): los avisos por
             # correo ya no son exclusivos del link público —también avisan cómo
             # se resolvió un formulario cargado por el territorial—, así que el
@@ -2067,6 +2073,8 @@ class RelevamientoForm(forms.ModelForm):
             "territorial"
         ].help_text = "Solo se listan los territoriales del segmento de la convocatoria elegida."
         self.fields["convocatoria"].queryset = conv_qs
+        if puede_publico:
+            self._preparar_apariencia()
         self.fields["observaciones"].required = False
         # Compatibilidad con clientes/formularios anteriores: un relevamiento
         # de un solo día usa fecha_desde como fecha_hasta y el cupo conserva
@@ -2086,6 +2094,23 @@ class RelevamientoForm(forms.ModelForm):
         """No queda ninguna convocatoria abierta para el alta (pausadas, cerradas o fuera
         del alcance del operador): la pantalla avisa en vez de mostrar un select vacío."""
         return not self.fields["convocatoria"].queryset.exists()
+
+    def _preparar_apariencia(self):
+        """Las apariencias activas del programa de cada convocatoria que se puede elegir, y DATAÑACH.
+
+        Con la convocatoria ya fijada (el modal de su detalle) van solo las de su programa.
+        """
+        from programas.forms_apariencia import campo_apariencia
+        from programas.selectors.apariencia import apariencias_elegibles, apariencias_para_alta
+
+        convocatoria = self.initial.get("convocatoria")
+        if isinstance(convocatoria, Convocatoria):
+            opciones = apariencias_elegibles(convocatoria.segmento.programa_id)
+        else:
+            opciones = apariencias_para_alta(
+                self.fields["convocatoria"].queryset.order_by().values("segmento__programa_id")
+            )
+        self.fields["apariencia"] = campo_apariencia(opciones)
 
     def _tipo_elegido(self):
         """Tipo efectivo del alta: lo elegido en el POST (si la capacidad lo
@@ -2150,7 +2175,17 @@ class RelevamientoForm(forms.ModelForm):
             cleaned["territorial"] = None
             cleaned["zona"] = ""
             cleaned["municipio"] = None
+        else:
+            cleaned["apariencia"] = None
         convocatoria = cleaned.get("convocatoria")
+        apariencia = cleaned.get("apariencia")
+        if (
+            convocatoria
+            and apariencia
+            and not apariencia.es_sistema
+            and apariencia.programa_id != convocatoria.segmento.programa_id
+        ):
+            self.add_error("apariencia", self.fields["apariencia"].error_messages["invalid_choice"])
         territorial = cleaned.get("territorial")
         if convocatoria and territorial:
             if not territorial.segmentos_territoriales.filter(segmento_id=convocatoria.segmento_id).exists():

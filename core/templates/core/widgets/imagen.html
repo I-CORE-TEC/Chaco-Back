@@ -1,0 +1,9 @@
+{% comment %}
+`ImagenInput` (core/widgets.py). Los nombres son los de `ClearableFileInput`: el archivo y `<campo>-clear`.
+{% endcomment %}<span class="nodo-imagen" data-nodo-imagen="{{ widget.name }}">
+  <span class="nodo-imagen__caja"><img{% if widget.is_initial %} src="{{ widget.value.url }}"{% else %} hidden{% endif %} alt="" data-imagen-miniatura><i class="fas fa-image" aria-hidden="true"{% if widget.is_initial %} hidden{% endif %} data-imagen-vacia></i></span>
+  <span class="nodo-imagen__controles">
+    <input type="file" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+    {% if widget.is_initial and not widget.required %}<label class="nodo-imagen__quitar" for="{{ widget.checkbox_id }}"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}" data-imagen-quitar> {{ widget.clear_checkbox_label }}</label>{% endif %}
+  </span>
+</span>

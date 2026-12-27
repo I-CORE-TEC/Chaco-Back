@@ -7,6 +7,8 @@ from django.shortcuts import render
 from django.views import defaults
 from django.views.csrf import csrf_failure as csrf_failure_django
 
+from portal.services.apariencia import apariencia_de_la_ruta
+
 logger = logging.getLogger(__name__)
 
 # Qué ve el usuario si ni siquiera se puede renderizar la plantilla de error
@@ -120,7 +122,11 @@ def csrf_failure(request, reason=""):
         return render(
             request,
             "portal/sesion_vencida.html",
-            {"volver": _destino_seguro(request), "motivo": reason},
+            {
+                "volver": _destino_seguro(request),
+                "motivo": reason,
+                "apariencia": apariencia_de_la_ruta(request.path),
+            },
             status=403,
         )
     return csrf_failure_django(request, reason=reason)

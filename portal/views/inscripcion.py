@@ -14,13 +14,14 @@ activo, manda el comprobante por correo (#296).
 import logging
 import uuid
 from datetime import datetime
+from pathlib import Path
 
 from django.conf import settings
-from django.http import Http404, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_safe
 
 from portal.forms.inscripcion import InscripcionPaso1Form, InscripcionPaso2Form
 from portal.services.inscripcion import (
@@ -39,6 +40,7 @@ from portal.services.inscripcion import (
     restaurar_vigencia_sesion,
 )
 from programas.models import Relevamiento
+from programas.selectors.apariencia import ARCHIVOS_PUBLICOS, apariencia_con_archivos_publicos, apariencia_efectiva
 from programas.services.becas import definicion_formulario, relevamiento_publico_por_token
 from programas.services.identidad import identificar
 from programas.services.inscripcion_publica import (
@@ -121,6 +123,7 @@ def _get_relevamiento(token):
                 "convocatoria__segmento__programa",
                 "convocatoria__subsegmento__segmento__programa",
                 "convocatoria__diseno",
+                "apariencia",
             ),
         ).order_by("pk")[:2]
     )
@@ -135,11 +138,16 @@ def _get_relevamiento(token):
     return candidatos[0]
 
 
+def _pantalla(request, plantilla, contexto):
+    """Las seis pantallas del link: suma la apariencia, que el shell necesita siempre (análisis 011)."""
+    return render(request, plantilla, {**contexto, "apariencia": apariencia_efectiva(contexto["relevamiento"])})
+
+
 def _no_disponible(request, relevamiento):
     # Una sola pantalla, con dos textos: «todavía no abrió» cuando lo único que
     # falta es la fecha de inicio; el resto (vencido, pausado, cupo lleno o
     # cerrado) comparte el mensaje genérico sin motivo (RN-P4).
-    return render(
+    return _pantalla(
         request,
         "portal/inscripcion/no_disponible.html",
         {"relevamiento": relevamiento, "aun_no_abierto": relevamiento_aun_no_abierto(relevamiento)},
@@ -240,7 +248,7 @@ def inscripcion_paso1(request, token):
         "captcha_tipo": captcha_activo(),
         "recaptcha_site_key": settings.RECAPTCHA_SITE_KEY,
     }
-    return render(request, "portal/inscripcion/paso1.html", contexto)
+    return _pantalla(request, "portal/inscripcion/paso1.html", contexto)
 
 
 def inscripcion_paso2(request, token):
@@ -261,7 +269,7 @@ def inscripcion_paso2(request, token):
     if request.method == "POST" and paso2_excedido(request, identificacion.get("dni", "")):
         # El envío es el que escribe y el que recibe archivos: sin techo, una
         # sesión válida podía POSTear adjuntos indefinidamente.
-        return render(request, "portal/inscripcion/demasiados_intentos.html", {"relevamiento": relevamiento})
+        return _pantalla(request, "portal/inscripcion/demasiados_intentos.html", {"relevamiento": relevamiento})
 
     # Idempotencia del doble submit: un client_uuid por identificación, igual
     # que las capturas de la app (RN de #295).
@@ -298,7 +306,7 @@ def inscripcion_paso2(request, token):
         except InscripcionNoDisponible:
             return _no_disponible(request, relevamiento)
         except InscripcionDuplicada:
-            return render(
+            return _pantalla(
                 request,
                 "portal/inscripcion/ya_inscripto.html",
                 {"relevamiento": relevamiento, "dni": identificacion["dni"]},
@@ -326,7 +334,7 @@ def inscripcion_paso2(request, token):
             }
             return redirect("portal:inscripcion_confirmacion", token=relevamiento.token_publico)
 
-    return render(
+    return _pantalla(
         request,
         "portal/inscripcion/paso2.html",
         {
@@ -358,7 +366,7 @@ def inscripcion_confirmacion(request, token):
     if emitir_conversion:
         comprobante["conversion_emitida"] = True
         request.session[f"inscripcion_ok_{relevamiento.pk}"] = comprobante
-    return render(
+    return _pantalla(
         request,
         "portal/inscripcion/confirmacion.html",
         {
@@ -385,4 +393,30 @@ def csrf_token_vigente(request):
     """
     respuesta = JsonResponse({"token": get_token(request)})
     respuesta["Cache-Control"] = "no-store"
+    return respuesta
+
+
+#: El tipo sale de esta tabla y no del nombre ni de ``mimetypes``: solo se sirven imágenes.
+TIPOS_DE_IMAGEN = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+
+
+@require_safe
+def apariencia_archivo(request, clave, pieza):
+    """El logo o el fondo de una apariencia, **sin sesión** (RNF-011-01): ``/media/`` exige login.
+
+    Solo entrega archivos de una apariencia activa o que un link use. La pieza sale de una lista cerrada y el
+    archivo, de la fila: la URL no lleva ninguna ruta.
+    """
+    apariencia = apariencia_con_archivos_publicos(clave) if pieza in ARCHIVOS_PUBLICOS else None
+    archivo = getattr(apariencia, ARCHIVOS_PUBLICOS[pieza]) if apariencia else None
+    tipo = TIPOS_DE_IMAGEN.get(Path(archivo.name).suffix.lower()) if archivo else None
+    if tipo is None:
+        raise Http404("No hay una imagen pública con esa clave.")
+    try:
+        contenido = archivo.open("rb")
+    except FileNotFoundError as error:
+        raise Http404("La imagen no está en el disco.") from error
+    respuesta = FileResponse(contenido, content_type=tipo)
+    respuesta["Cache-Control"] = "public, max-age=3600"
+    respuesta["X-Content-Type-Options"] = "nosniff"
     return respuesta

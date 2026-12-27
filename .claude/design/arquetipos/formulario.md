@@ -118,6 +118,14 @@ solo pone etiqueta y error.
   `sm:grid-cols-3` y «Agregar» es `btn-secondary btn-sm`, visible solo con JS. Sin JS,
   «Quitar» es el checkbox `DELETE` del formset. Un error que cruza filas va en la celda de su fila.
 
+- **Formulario con vista previa** (editor de la apariencia del link): grilla
+  `grid grid-cols-1 xl:grid-cols-2 gap-5 items-start`, el `<form>` como contenedor `space-y-5` con una sola surface
+  (secciones con `h2` y `border-t border-light mt-5 pt-4`) y el pie fuera de ella; al lado, un
+  `aside min-w-0 xl:sticky xl:top-20` con `components/_vista_previa_link.html` (`componentes/apariencia_link.md`). Se apila
+  hasta `xl`. Si guardar cambia algo que ya está publicado, la alerta `warning` que lo nombra va antes de la grilla.
+  Se declara con `{# arquetipo: formulario + vistaprevia #}`. Evidencia:
+  `programas/templates/programas/becas/apariencias/form.html`.
+
 - **Formulario de un destino con tabla de cantidades** (Cambio 586, «Nueva entrega» de kits de Emergencia).
   Dos surfaces `bg-white rounded-xl border border-base shadow-sm p-6`: primero «Destino» (un `<form method="get">`
   con el campo canónico, que no escribe nada) y, con el destino elegido, el `<form method="post">` con la tabla

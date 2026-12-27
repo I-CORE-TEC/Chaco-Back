@@ -159,6 +159,10 @@ ALLOWLIST_PUBLICA = {
     "/portal/inscripcion/00000000-0000-0000-0000-000000000000/": "Paso 1 del link público de inscripción.",
     "/portal/inscripcion/00000000-0000-0000-0000-000000000000/formulario/": "Paso 2 del link público.",
     "/portal/inscripcion/00000000-0000-0000-0000-000000000000/confirmacion/": "Confirmación del link público.",
+    "/portal/apariencia/00000000-0000-0000-0000-000000000000/x/": (
+        "Logo o fondo de la apariencia de un link (análisis 011): la página de inscripción no tiene sesión y `/media/` "
+        "la exige. 404 si la clave no existe o la apariencia está archivada y ningún link la usa."
+    ),
 }
 
 #: Qué cuenta como «rebotar». **`404` y `405` no están**, y esa ausencia es el
@@ -244,8 +248,9 @@ class SuperficieAnonimaTests(TestCase):
         lista y actualizar este número en el mismo commit.
         """
         # +1: /health/ready/ (OPS-04, Cambio 153) · −4: las cuatro de
-        # `django.contrib.auth.urls`, que dejó de incluirse (SEC-26, Cambio 181).
-        self.assertEqual(len(ALLOWLIST_PUBLICA), 14)
+        # `django.contrib.auth.urls`, que dejó de incluirse (SEC-26, Cambio 181) ·
+        # +1: las imágenes de la apariencia de un link (Cambio 685).
+        self.assertEqual(len(ALLOWLIST_PUBLICA), 15)
 
     def test_la_allowlist_publica_no_tiene_entradas_muertas(self):
         """Una URL que ya no existe en el URLconf deja de justificar nada."""
@@ -479,7 +484,7 @@ class SuperficieSinRolTests(TestCase):
         404 porque la app se apagó entera.
         """
         self.assertEqual(len(EXTRAS_SIN_ROL), 18)
-        self.assertEqual(len(ALLOWLIST_SIN_ROL), 32)
+        self.assertEqual(len(ALLOWLIST_SIN_ROL), 33)
 
     def test_la_allowlist_sin_rol_no_tiene_entradas_muertas(self):
         urls = {url for _, url in self.rutas}

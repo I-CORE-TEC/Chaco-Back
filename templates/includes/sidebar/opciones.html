@@ -427,7 +427,7 @@
         {% endif %}
 
         {# ── Programas (grupo colapsable) ─────────────────────── #}
-        {% if request.user|puede:"becas.segmento.ver" or request.user|puede:"becas.convocatoria.ver" or request.user|puede:"becas.relevamiento.ver" or request.user|puede:"becas.revision.ver" or request.user|puede:"becas.reportes.ver" %}
+        {% if request.user|puede:"becas.segmento.ver" or request.user|puede:"becas.convocatoria.ver" or request.user|puede:"becas.relevamiento.ver" or request.user|puede:"becas.revision.ver" or request.user|puede:"becas.reportes.ver" or request.user|puede:"becas.apariencia.gestionar" %}
         <div x-data="{ open: {% if 'becas' in pagina_actual %}true{% else %}false{% endif %} }"
              class="relative" style="margin-bottom: 2px;">
 
@@ -503,6 +503,14 @@
                             Requisitos generales
                         </a>
                         {% endif %}
+                        {% if request.user|puede:"becas.apariencia.gestionar" %}
+                        <a href="{% url 'becas:apariencias' %}"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           {% if 'becas/config/apariencias' in pagina_actual %}aria-current="page"{% endif %}>
+                            <i class="fas fa-palette w-4 text-center" aria-hidden="true"></i>
+                            Apariencias del link
+                        </a>
+                        {% endif %}
                         {% if request.user|puede:"becas.convocatoria.ver" %}
                         <a href="{% url 'becas:convocatorias' %}"
                            class="flex items-center gap-2 transition-colors duration-150"
@@ -565,9 +573,9 @@
                 </div>
             </template>
 
-            {% if request.user|puede:"becas.segmento.ver" or request.user|puede:"becas.convocatoria.ver" or request.user|puede:"becas.relevamiento.ver" or request.user|puede:"becas.revision.ver" %}
+            {% if request.user|puede:"becas.segmento.ver" or request.user|puede:"becas.convocatoria.ver" or request.user|puede:"becas.relevamiento.ver" or request.user|puede:"becas.revision.ver" or request.user|puede:"becas.apariencia.gestionar" %}
             <template x-if="sidebarCollapsed">
-                <a href="{% if request.user|puede:'becas.segmento.ver' %}{% url 'becas:segmentos' %}{% elif request.user|puede:'becas.convocatoria.ver' %}{% url 'becas:convocatorias' %}{% elif request.user|puede:'becas.relevamiento.ver' %}{% url 'becas:relevamientos' %}{% else %}{% url 'becas:revision' %}{% endif %}"
+                <a href="{% if request.user|puede:'becas.segmento.ver' %}{% url 'becas:segmentos' %}{% elif request.user|puede:'becas.convocatoria.ver' %}{% url 'becas:convocatorias' %}{% elif request.user|puede:'becas.relevamiento.ver' %}{% url 'becas:relevamientos' %}{% elif request.user|puede:'becas.revision.ver' %}{% url 'becas:revision' %}{% else %}{% url 'becas:apariencias' %}{% endif %}"
                    class="group flex items-center justify-center transition-colors duration-150"
                    style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
                           {% if 'becas' in pagina_actual %}background: var(--bg-brand);{% else %}background: transparent;{% endif %}"
