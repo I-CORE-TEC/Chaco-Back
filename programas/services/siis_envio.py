@@ -815,24 +815,8 @@ def _chequear_identidad_acreditada(ciudadano, correcciones, faltantes):
     )
 
 
-def armar_payload(formulario, catalogos=None, hoy=None):
-    """``(payload, faltantes)``: el payload solo se manda si ``faltantes`` está vacío.
-
-    Lanza :class:`CatalogoNoDisponible` si SIIS no devuelve un catálogo (error
-    técnico, reintentable), a diferencia de un dato que no matchea (faltante).
-    Los nombres de campo son **exactamente** los del manual; no se inventan.
-    """
-    catalogos = catalogos or Catalogos()
-    hoy = hoy or timezone.localdate()
-    faltantes = {}
-    payload = {"tdoc": TDOC_DNI}
-    ciudadano = formulario.ciudadano if formulario.ciudadano_id else None
-    segmento = formulario.relevamiento.convocatoria.segmento
-    programa = segmento.programa
-    respuestas = respuestas_por_destino(formulario, catalogos=catalogos)
-    correcciones = formulario.datos_siis if isinstance(formulario.datos_siis, dict) else {}
-
-    # --- Persona ---
+def _persona(formulario, ciudadano, hoy, payload, faltantes):
+    """Quién es, según el legajo."""
     dni = _digitos(ciudadano.dni if ciudadano else "")
     # RED-48: la misma regla de largo que los formularios. El `len(dni) <= 10` que
     # había acá dejaba pasar a SIIS —que no tiene baja— un DNI de un dígito o de
@@ -862,19 +846,10 @@ def armar_payload(formulario, catalogos=None, hoy=None):
         payload["fecha_nacim"] = nacimiento.isoformat()
     else:
         faltantes["fecha_nacim"] = "Falta la fecha de nacimiento o es futura."
-    if ciudadano is not None:
-        _chequear_identidad_acreditada(ciudadano, correcciones, faltantes)
 
-    # --- Estado civil ---
-    est_civil = _resolver_catalogo(correcciones, respuestas, "est_civil", catalogos.estado_civil_id)
-    if est_civil is not None:
-        payload["est_civil"] = est_civil
-    else:
-        faltantes["est_civil"] = (
-            "No se pudo determinar el estado civil (sin pregunta marcada o sin coincidencia en el catálogo)."
-        )
 
-    # --- Domicilio actual ---
+def _localidad_del_domicilio(correcciones, respuestas, catalogos, payload, faltantes):
+    """Provincia y localidad donde vive."""
     prov_actual = _resolver_catalogo(correcciones, respuestas, "prov_actual", catalogos.provincia_id)
     if prov_actual is not None:
         payload["prov_actual"] = prov_actual
@@ -888,6 +863,9 @@ def armar_payload(formulario, catalogos=None, hoy=None):
     else:
         faltantes["loc_actual"] = "La localidad no coincide con el catálogo de SIIS: elegila de la lista."
 
+
+def _calle_del_domicilio(correcciones, respuestas, payload, faltantes):
+    """Barrio, calle, altura, piso y departamento."""
     barrio = correcciones.get("barrio_actual") or respuestas.get("barrio_actual") or ""
     barrio = " ".join(str(barrio).split())
     if barrio.isdigit():
@@ -919,7 +897,9 @@ def armar_payload(formulario, catalogos=None, hoy=None):
     if dpto:
         payload["dpto_actual"] = str(dpto).strip().upper()[:2]
 
-    # --- Nacimiento ---
+
+def _nacimiento(correcciones, respuestas, catalogos, payload, faltantes):
+    """Provincia y localidad de nacimiento."""
     prov_nacim = _resolver_catalogo(correcciones, respuestas, "prov_nacim", catalogos.provincia_id)
     if prov_nacim is not None:
         payload["prov_nacim"] = prov_nacim
@@ -933,14 +913,19 @@ def armar_payload(formulario, catalogos=None, hoy=None):
     else:
         faltantes["loc_nacim"] = "Falta la localidad de nacimiento."
 
-    # --- Contacto (opcionales) ---
+
+def _contacto(formulario, payload):
+    """Celular y correo: opcionales, si faltan no viajan."""
     celular = normalizar_celular(formulario.celular)
     if celular:
         payload["celular"] = int(celular)
     if formulario.email_contacto:
         payload["correo_electron"] = str(formulario.email_contacto).strip()[:LARGO_TEXTO]
 
-    # --- Programa ---
+
+def _programa(segmento, correcciones, payload, faltantes):
+    """Plan, jurisdicción y función."""
+    programa = segmento.programa
     # Los tres ids salen del programa vinculado, pero la corrección del caso los
     # pisa: un programa mal configurado no puede dejar a la persona sin salida.
     for campo, valor_segmento, valor_programa, motivo in (
@@ -972,7 +957,43 @@ def armar_payload(formulario, catalogos=None, hoy=None):
         except (TypeError, ValueError):
             faltantes[campo] = f"{motivo} También podés completarlo en «Completar datos para SIIS»."
 
+
+def armar_payload(formulario, catalogos=None, hoy=None):
+    """``(payload, faltantes)``: el payload solo se manda si ``faltantes`` está vacío.
+
+    Lanza :class:`CatalogoNoDisponible` si SIIS no devuelve un catálogo (error
+    técnico, reintentable), a diferencia de un dato que no matchea (faltante).
+    Los nombres de campo son **exactamente** los del manual; no se inventan.
+    """
+    catalogos = catalogos or Catalogos()
+    hoy = hoy or timezone.localdate()
+    faltantes = {}
+    payload = {"tdoc": TDOC_DNI}
+    ciudadano = formulario.ciudadano if formulario.ciudadano_id else None
+    segmento = formulario.relevamiento.convocatoria.segmento
+    respuestas = respuestas_por_destino(formulario, catalogos=catalogos)
+    correcciones = formulario.datos_siis if isinstance(formulario.datos_siis, dict) else {}
+
+    _persona(formulario, ciudadano, hoy, payload, faltantes)
+    if ciudadano is not None:
+        _chequear_identidad_acreditada(ciudadano, correcciones, faltantes)
+
+    est_civil = _resolver_catalogo(correcciones, respuestas, "est_civil", catalogos.estado_civil_id)
+    if est_civil is not None:
+        payload["est_civil"] = est_civil
+    else:
+        faltantes["est_civil"] = (
+            "No se pudo determinar el estado civil (sin pregunta marcada o sin coincidencia en el catálogo)."
+        )
+
+    _localidad_del_domicilio(correcciones, respuestas, catalogos, payload, faltantes)
+    _calle_del_domicilio(correcciones, respuestas, payload, faltantes)
+    _nacimiento(correcciones, respuestas, catalogos, payload, faltantes)
+    _contacto(formulario, payload)
+    _programa(segmento, correcciones, payload, faltantes)
+
     # --- Apoderado (condicional: menor de 18 a la fecha del envío) ---
+    nacimiento = ciudadano.fecha_nacimiento if ciudadano else None
     if nacimiento and edad_en_anios(nacimiento, hoy) < MAYORIA_DE_EDAD:
         payload.update(_apoderado(formulario, faltantes, correcciones, hoy, ciudadano.dni if ciudadano else None))
 

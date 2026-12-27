@@ -32,6 +32,7 @@ import smtplib
 import threading
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
@@ -436,6 +437,56 @@ def _es_falla_propia(exc):
     return not isinstance(exc, OSError)
 
 
+@dataclass
+class _Racha:
+    """Los fallos seguidos del servidor de correo y el último motivo."""
+
+    fallos: int = 0
+    error: str = ""
+
+
+def _detenida(campana, token, aviso):
+    """¿Este hilo tiene que retirarse? Si alguien pidió cancelar, además cierra la campaña."""
+    if not _sigue_a_cargo(campana, token):
+        return True  # otro request u otra corrida tomó la campaña
+    if campana.cancelacion_pedida:
+        texto = f"Se detuvo el envío. Lo enviado quedó enviado. {aviso}".strip()
+        _cerrar(campana, token, Campana.Estado.CANCELADA, texto)
+        return True
+    return False
+
+
+def _enviar_lote(campana, token, conexion, partes, pendientes, racha):
+    """Un correo por destinatario. ``False`` si el hilo tiene que retirarse."""
+    for destinatario_id, email in pendientes:
+        if _detenida(campana, token, partes.aviso):
+            return False
+        if not _reclamar(destinatario_id, token):
+            continue  # lo tomó otra corrida
+        try:
+            conexion.send_messages([armar_mensaje(campana, email, conexion=conexion, partes=partes)])
+        except Exception as exc:
+            if _es_rechazo_del_destinatario(exc):
+                _anotar(destinatario_id, Destinatario.Estado.FALLIDO, error=_error_corto(exc))
+                racha.fallos = 0
+            else:
+                # El correo no salió. Vuelve a pendientes —salvo que sea la última
+                # falla propia permitida de esta dirección: ahí queda FALLIDO—, se
+                # corta el lote (la conexión puede estar rota) y el próximo reabre.
+                # La racha sigue contando: si el SMTP rechaza a todos, igual se frena.
+                racha.fallos += 1
+                racha.error = _error_corto(exc)
+                if not (_es_falla_propia(exc) and _sumar_intento(destinatario_id, token, racha.error)):
+                    _devolver(destinatario_id, token)
+                _latir(campana.pk, token)
+                break
+        else:
+            _anotar(destinatario_id, Destinatario.Estado.ENVIADO)
+            racha.fallos = 0
+        _latir(campana.pk, token)
+    return True
+
+
 def correr(campana, *, token=None, dormir=time.sleep):
     """Envía los pendientes de la campaña y escribe el desenlace. **Nunca lanza.**
 
@@ -456,19 +507,10 @@ def correr(campana, *, token=None, dormir=time.sleep):
         if aviso:
             _de_la_corrida(campana.pk, token).update(mensaje=aviso[:LARGO_ERROR])
 
-        def con_aviso(texto=""):
-            return f"{texto} {aviso}".strip()
-
-        racha = 0  # fallos seguidos del servidor
-        ultimo_error = ""
+        racha = _Racha()
         residuo_devuelto = False
         while True:
-            if not _sigue_a_cargo(campana, token):
-                return campana  # otro request u otra corrida tomó la campaña: se retira
-            if campana.cancelacion_pedida:
-                _cerrar(
-                    campana, token, Campana.Estado.CANCELADA, con_aviso("Se detuvo el envío. Lo enviado quedó enviado.")
-                )
+            if _detenida(campana, token, aviso):
                 return campana
 
             lote = max(1, int(getattr(settings, "NOTIF_LOTE", 50)))
@@ -505,52 +547,20 @@ def correr(campana, *, token=None, dormir=time.sleep):
                 )
                 return campana
             try:
-                for destinatario_id, email in pendientes:
-                    if not _sigue_a_cargo(campana, token):
-                        return campana
-                    if campana.cancelacion_pedida:
-                        _cerrar(
-                            campana,
-                            token,
-                            Campana.Estado.CANCELADA,
-                            con_aviso("Se detuvo el envío. Lo enviado quedó enviado."),
-                        )
-                        return campana
-                    if not _reclamar(destinatario_id, token):
-                        continue  # lo tomó otra corrida
-                    try:
-                        conexion.send_messages([armar_mensaje(campana, email, conexion=conexion, partes=partes)])
-                    except Exception as exc:
-                        if _es_rechazo_del_destinatario(exc):
-                            _anotar(destinatario_id, Destinatario.Estado.FALLIDO, error=_error_corto(exc))
-                            racha = 0
-                        else:
-                            # El correo no salió. Vuelve a pendientes —salvo que sea la última
-                            # falla propia permitida de esta dirección: ahí queda FALLIDO—, se
-                            # corta el lote (la conexión puede estar rota) y el próximo reabre.
-                            # La racha sigue contando: si el SMTP rechaza a todos, igual se frena.
-                            racha += 1
-                            ultimo_error = _error_corto(exc)
-                            if not (_es_falla_propia(exc) and _sumar_intento(destinatario_id, token, ultimo_error)):
-                                _devolver(destinatario_id, token)
-                            _latir(campana.pk, token)
-                            break
-                    else:
-                        _anotar(destinatario_id, Destinatario.Estado.ENVIADO)
-                        racha = 0
-                    _latir(campana.pk, token)
+                if not _enviar_lote(campana, token, conexion, partes, pendientes, racha):
+                    return campana
             finally:
                 try:
                     conexion.close()
                 except Exception:
                     logger.exception("Campaña %s: no se pudo cerrar la conexión SMTP", campana.pk)
 
-            if racha >= MAX_FALLOS_SEGUIDOS:
+            if racha.fallos >= MAX_FALLOS_SEGUIDOS:
                 _dejar_interrumpida(
                     campana.pk,
                     token,
                     f"Se frenó tras {MAX_FALLOS_SEGUIDOS} fallos seguidos del servidor de correo "
-                    f"(último: {ultimo_error}). Esos correos siguen pendientes: reanudá cuando se normalice.",
+                    f"(último: {racha.error}). Esos correos siguen pendientes: reanudá cuando se normalice.",
                 )
                 return campana
 
@@ -566,9 +576,9 @@ def correr(campana, *, token=None, dormir=time.sleep):
             # después de devolver el anterior: el cierre lo hace la última que termine.
             return campana
         if conteos[Destinatario.Estado.FALLIDO]:
-            _cerrar(campana, token, Campana.Estado.ENVIADA_CON_ERRORES, con_aviso())
+            _cerrar(campana, token, Campana.Estado.ENVIADA_CON_ERRORES, aviso)
         else:
-            _cerrar(campana, token, Campana.Estado.ENVIADA, con_aviso())
+            _cerrar(campana, token, Campana.Estado.ENVIADA, aviso)
         return campana
     except Exception as exc:  # noqa: BLE001 - la campaña es el único lugar donde se puede informar
         logger.exception("Campaña %s: error no previsto en el envío", campana.pk)
