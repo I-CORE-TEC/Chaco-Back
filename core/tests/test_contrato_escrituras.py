@@ -62,6 +62,7 @@ from programas.services.becas import resolver_ciudadano_offline
 from programas.services.cupo import aprobar_o_poner_en_espera
 from programas.services.inscripcion_publica import crear_formulario_publico
 from programas.services.padron import cargar_padron, quitar_padron_propio
+from programas.services.resolucion_caso import rechazar_caso, resolver_duplicado
 from programas.tests.test_becas_revision import _BaseAprobacionTest
 
 #: El caso llega por sync offline: sin legajo y con la identidad en el JSON.
@@ -131,6 +132,27 @@ class EscriturasAtomicasTests(TestCase):
         self.assertEqual(self.formulario.ciudadano_id, ciudadano.pk)
         self.assertIsNone(self.formulario.datos_identificacion)
         self.assertEqual(ciudadano.telefono, "3624555666")
+
+
+class ResolucionAtomicaTests(_BaseAprobacionTest):
+    """Rechazar y descartar un duplicado: el estado y su traza van juntos o no van."""
+
+    def _falla_la_traza(self, escritura, *args):
+        with patch("programas.services.resolucion_caso.registrar_traza", side_effect=RuntimeError("sin traza")):
+            with self.assertRaises(RuntimeError):
+                escritura(*args)
+        caso = Formulario.objects.get(pk=self.form_a.pk)
+        self.assertEqual((caso.estado, caso.motivo_rechazo), (Formulario.Estado.ENVIADO, ""))
+        self.assertFalse(caso.conflicto_resuelto)
+
+    def test_rechazar_no_deja_el_estado_sin_traza(self):
+        self._falla_la_traza(rechazar_caso, self.form_a, "No cumple", self.admin)
+
+    def test_resolver_un_duplicado_no_deja_el_estado_sin_traza(self):
+        previo = Formulario.objects.create(relevamiento=self.rel_a, celular="3624300300")
+        Formulario.objects.filter(pk=self.form_a.pk).update(conflicto_duplicado=True, duplicado_de=previo)
+        self.form_a.refresh_from_db()
+        self._falla_la_traza(resolver_duplicado, self.form_a, "conservar_previo", self.admin)
 
 
 class AprobacionAtomicaTests(_BaseAprobacionTest):

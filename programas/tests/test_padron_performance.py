@@ -424,6 +424,7 @@ class CruceFueraDelCandadoTests(_DatosDelCruce, TransactionTestCase):
                 with self.assertLogs("programas.services.padron", "ERROR"):
                     cortado = cargar_padron(convocatoria, None, entradas)
             self.assertTrue(cortado.cruce_incompleto)
+            self.assertEqual(cortado.casos_validados, 2, "el aviso cuenta los que llegaron a validarse")
             self.assertIn("Volvé a subir el Excel", cortado.mensaje())
             self.assertEqual(PadronHabilitado.objects.filter(convocatoria=convocatoria).count(), 5)
             self.assertEqual(casos.filter(validado_renaper=True).count(), 2)

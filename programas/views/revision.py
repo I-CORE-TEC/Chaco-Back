@@ -8,7 +8,6 @@ para iniciar revisión, editar contacto, aprobar/rechazar y terminar. Con alcanc
 por segmento. La validación SIIS conserva y presenta el detalle auditable de ECOM.
 """
 
-import logging
 from datetime import datetime, time, timedelta
 from functools import cached_property, wraps
 from urllib.parse import urlparse
@@ -69,7 +68,6 @@ from programas.services.cupo import (
     CONVOCATORIA_INFORMATIVA,
     MENSAJE_CASO_EN_ESPERA,
     aprobar_o_poner_en_espera,
-    cerrar_espera_activa,
     es_caso_informativo,
 )
 from programas.services.edicion_respuestas import (
@@ -84,14 +82,13 @@ from programas.services.marca_de_oficio import es_alta_de_oficio
 from programas.services.marca_importacion import traza_de_importacion
 from programas.services.padron import fila_padron, identidad_del_caso
 from programas.services.personas import consultar_persona
+from programas.services.resolucion_caso import informar_a_siis, rechazar_caso, resolver_duplicado
 from programas.services.respuestas import respuestas_legibles, sincronizar_desde_legacy
 from programas.services.siis import SiisCatalogError, catalogo_geografico, funciones_programa
-from programas.services.siis_envio import Catalogos, enviar_beneficiario_a_siis, mensaje_envio, provincia_de
+from programas.services.siis_envio import provincia_de
 from programas.services.validacion_siis import validar_formulario_en_siis
 from programas.urls_seguras import next_valido, query_next, url_del_caso
 from programas.views.cupo import CAP_BENEFICIARIO_VER, CAP_CUPO_VER
-
-logger = logging.getLogger(__name__)
 
 CAP_REVISION_VER = "becas.revision.ver"
 CAP_REVISION_EDITAR = "becas.revision.editar"
@@ -235,30 +232,6 @@ def _programa_sin_siis(formulario):
     histórico) no cuenta: sigue el camino de siempre y el gate lo bloquea."""
     programa = formulario.relevamiento.convocatoria.segmento.programa
     return programa is not None and not programa.valida_siis
-
-
-def _informar_a_siis(formulario, user):
-    """Alta del beneficiario en SIIS tras la aprobación.
-
-    Va afuera de la transacción del servicio y **nunca deshace la aprobación**:
-    un fallo acá se registra (o se loguea) y el coordinador reintenta desde el
-    caso. Devuelve ``(envio, nivel, texto)`` —``envio`` es ``None`` si ni siquiera
-    se pudo registrar— y no avisa por su cuenta: quien llama decide si el texto va
-    solo o pegado al del desenlace (ALR-16).
-    """
-    try:
-        # SIIS-09: dentro de un request los catálogos salen de la copia local,
-        # nunca de la red. Ver ``Catalogos.sin_red``.
-        envio = enviar_beneficiario_a_siis(formulario, user, catalogos=Catalogos.sin_red())
-    except ValueError as error:
-        # SIIS-04: el estado releído bajo lock ya no habilita el envío (otro
-        # revisor lo rechazó o lo dio de baja entre la carga y el POST).
-        return None, "warning", str(error)
-    except Exception:  # noqa: BLE001 — la aprobación ya está confirmada
-        logger.exception("Fallo inesperado al informar el beneficiario %s a SIIS", formulario.pk)
-        return None, "error", "No se pudo informar el beneficiario a SIIS; reintentá desde el caso."
-    nivel, texto = mensaje_envio(envio)
-    return envio, nivel, texto
 
 
 def _espera_activa(formulario):
@@ -796,7 +769,7 @@ def formulario_enviar_siis(request, pk):
     elif formulario.estado != Formulario.Estado.APROBADO:
         messages.error(request, "Solo se informan a SIIS los casos aprobados.")
     else:
-        _, nivel, texto = _informar_a_siis(formulario, request.user)
+        nivel, texto = informar_a_siis(formulario, request.user)
         getattr(messages, nivel)(request, texto)
     return redirect(url_del_caso(request, formulario))
 
@@ -1015,7 +988,7 @@ def formulario_aprobar(request, pk):
             if resultado == "aprobado" and con_siis:
                 # Alta del beneficiario en SIIS: solo quien quedó APROBADO con cupo.
                 # Quien cae en lista de espera todavía no es beneficiario.
-                partes.append(_informar_a_siis(formulario, request.user)[1:])
+                partes.append(informar_a_siis(formulario, request.user))
             _aviso_unico(request, partes)
             # Aviso al ciudadano (Cambio 44). Va acá y no dentro de
             # ``aprobar_o_poner_en_espera``: el servicio es ``@transaction.atomic``
@@ -1040,70 +1013,12 @@ def formulario_resolver_duplicado(request, pk):
     if request.method != "POST" or formulario.conflicto_resuelto:
         return redirect(url_del_caso(request, formulario))
 
-    decision = request.POST.get("decision")
-    with transaction.atomic():
-        # Las dos cargas en una consulta y por pk: es el orden en que las toma el cruce del
-        # padrón, y al revés los dos se esperarían entre sí (Cambio 687).
-        cargas = {
-            carga.pk: carga
-            for carga in Formulario.objects.select_for_update()
-            .filter(pk__in=[formulario.pk, formulario.duplicado_de_id])
-            .order_by("pk")
-        }
-        formulario, previo = cargas[formulario.pk], cargas.get(formulario.duplicado_de_id)
-        if previo is None:
-            messages.error(request, "No se encontró la carga anterior vinculada.")
-            return redirect(url_del_caso(request, formulario))
-        # Las dos guardas de arriba —``conflicto_resuelto`` y el estado— se
-        # miraron sobre una lectura sin candado. Se rehacen acá, con las dos
-        # filas bloqueadas, porque entre una y otra pudo resolverse el conflicto
-        # desde otra pestaña o aprobarse el caso desde la revisión.
-        if formulario.conflicto_resuelto:
-            messages.error(request, "El conflicto ya lo resolvió otro usuario.")
-            return redirect(url_del_caso(request, formulario))
-
-        # Ninguna de las dos ramas manda el aviso del Cambio 44, y es deliberado:
-        # las dos cargas son de la MISMA persona en el mismo relevamiento, asi que
-        # el rechazo de una es limpieza de un duplicado, no la resolucion de su
-        # inscripcion. La carga que sobrevive queda ENVIADO y cuando se resuelva
-        # --aprobada, en espera o rechazada-- ahi si recibe el correo que
-        # corresponde. Avisar aca le diria "no fue aprobada" a alguien cuyo tramite
-        # sigue abierto.
-        if decision == "conservar_previo":
-            if formulario.estado != Formulario.Estado.ENVIADO:
-                messages.error(request, "Esta carga ya fue resuelta y no puede descartarse desde aquí.")
-                return redirect(url_del_caso(request, formulario))
-            estado_anterior = formulario.estado
-            formulario.estado = Formulario.Estado.RECHAZADO
-            formulario.motivo_rechazo = f"Carga duplicada del Formulario {previo.numero}."
-            formulario.conflicto_resuelto = True
-            formulario.save(update_fields=["estado", "motivo_rechazo", "conflicto_resuelto", "modificado"])
-            registrar_traza(
-                formulario,
-                request.user,
-                [("Conflicto DNI", estado_anterior, f"Se conservó el caso {previo.numero}")],
-            )
-            cerrar_espera_activa(formulario, request.user, "carga duplicada descartada")
-            messages.success(request, f"Se conservó el caso {previo.numero} y se descartó esta carga duplicada.")
-        elif decision == "conservar_actual":
-            if previo.estado != Formulario.Estado.ENVIADO:
-                messages.error(request, "La carga anterior ya fue procesada y no puede reemplazarse desde aquí.")
-                return redirect(url_del_caso(request, formulario))
-            previo.estado = Formulario.Estado.RECHAZADO
-            previo.motivo_rechazo = f"Reemplazado por la carga duplicada del Formulario {formulario.numero}."
-            previo.save(update_fields=["estado", "motivo_rechazo", "modificado"])
-            formulario.conflicto_resuelto = True
-            formulario.save(update_fields=["conflicto_resuelto", "modificado"])
-            registrar_traza(
-                previo,
-                request.user,
-                [("Conflicto DNI", "ENVIADO", f"Reemplazado por el caso {formulario.numero}")],
-            )
-            cerrar_espera_activa(previo, request.user, "carga duplicada descartada")
-            registrar_traza(formulario, request.user, [("Conflicto DNI", "PENDIENTE", "Carga conservada")])
-            messages.success(request, f"Se conservó esta carga y se descartó el caso {previo.numero}.")
-        else:
-            messages.error(request, "Seleccioná qué carga querés conservar.")
+    try:
+        texto = resolver_duplicado(formulario, request.POST.get("decision"), request.user)
+    except ValidationError as error:
+        messages.error(request, error.message)
+    else:
+        messages.success(request, texto)
     return redirect(url_del_caso(request, formulario))
 
 
@@ -1148,31 +1063,10 @@ def formulario_rechazar(request, pk):
                 validacion = validar_formulario_en_siis(formulario, request.user)
             except ValueError as error:
                 motivo_sin_consulta = str(error)
-        estado_anterior = formulario.estado
-        with transaction.atomic():
-            # La guarda de arriba mira un caso leído antes de consultar a SIIS:
-            # en esa ventana otro request (o el proceso masivo) puede aprobarlo.
-            # Sin candado, este rechazo pisaba esa aprobación —le liberaba el
-            # cupo y le mandaba el correo de «no fue aprobado»— sin dejar rastro
-            # de que había algo que pisar. Se relee el estado bajo candado y se
-            # decide con ese, no con el de hace un rato.
-            estado_actual = (
-                Formulario.objects.select_for_update().filter(pk=formulario.pk).values_list("estado", flat=True).first()
-            )
-            pisaria_otra_resolucion = estado_actual != Formulario.Estado.ENVIADO
-            if not pisaria_otra_resolucion:
-                formulario.estado = Formulario.Estado.RECHAZADO
-                formulario.motivo_rechazo = motivo
-                formulario.save(update_fields=["estado", "motivo_rechazo", "modificado"])
-                cambios = [("estado", estado_anterior, f"RECHAZADO: {motivo}")]
-                if motivo_sin_consulta:
-                    cambios.append(("Consulta SIIS", "No se pudo consultar", motivo_sin_consulta))
-                registrar_traza(formulario, request.user, cambios)
-                # Rechazado sale de la lista de espera: si no, seguía ocupando un
-                # lugar y se lo podía promover a APROBADO desde Cupo.
-                cerrar_espera_activa(formulario, request.user, "caso rechazado")
-        if pisaria_otra_resolucion:
-            messages.error(request, "Otro usuario resolvió este caso mientras lo rechazabas. No se cambió nada.")
+        try:
+            rechazar_caso(formulario, motivo, request.user, motivo_sin_consulta=motivo_sin_consulta)
+        except ValidationError as error:
+            messages.error(request, error.message)
             return redirect(url_del_caso(request, formulario))
         # Aviso al ciudadano (Cambio 44), con el motivo textual tal como lo
         # escribió el técnico (decisión del cliente). Si el correo falla, el
