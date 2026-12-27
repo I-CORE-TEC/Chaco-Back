@@ -352,6 +352,207 @@ def _descuadres(censo_dia) -> str:
     )
 
 
+def _turnos_de_la_fecha(dispositivo, fecha, tramos_de_turno, cantidades):
+    """``[(turno, tramo del censo o None)]`` en el orden del día."""
+
+    # Los turnos de la fecha: los activos, con su tramo del censo, y los dados de baja que
+    # tienen novedades ese día, sin censo. La consulta de estos últimos solo se hace si los hay.
+    opciones = [(t.turno, t) for t in tramos_de_turno]
+    activos = {t.turno.pk for t in tramos_de_turno}
+    dados_de_baja = [pk for pk in cantidades if pk not in activos]
+    if dados_de_baja:
+        opciones += [
+            (turno, None)
+            for turno in Turno.objects.filter(pk__in=dados_de_baja, dispositivo=dispositivo).order_by(
+                "orden", "hora_desde", "id"
+            )
+        ]
+
+    # En el orden del día: un turno dado de baja va donde caía su horario, no al final.
+    opciones.sort(key=lambda opcion: opcion[0].ventana(fecha)[0])
+    return opciones
+
+
+def _turno_elegido(opciones, tramos_de_turno, turno_id, en_curso, es_hoy):
+    # El turno elegido: el de la querystring si es uno de la fecha. Si no, el en curso; hoy
+    # en un hueco entre turnos, el último que empezó; en un día anterior, el primero.
+    por_pk = {opcion[0].pk: opcion for opcion in opciones}
+    elegido = None
+    try:
+        elegido = por_pk.get(int(turno_id)) if turno_id not in (None, "") else None
+    except (TypeError, ValueError):
+        elegido = None
+    if elegido is None and opciones:
+        empezados = [t for t in tramos_de_turno if t.estado != censo_servicio.POR_VENIR]
+        if en_curso is not None:
+            elegido = (en_curso.turno, en_curso)
+        elif es_hoy and empezados:
+            elegido = (empezados[-1].turno, empezados[-1])
+        else:
+            elegido = opciones[0]
+    return elegido if elegido else (None, None)
+
+
+def _entradas_del_turno(del_turno, nombrar_personas):
+    """Las vigentes (hasta el tope), cuántas hay en total y las que una corrección reemplazó."""
+
+    relacionadas = (_personas_prefetch(nombrar_personas), "adjuntos")
+    vigentes = list(
+        del_turno.vigentes()
+        .select_related("responsable", "edificio")
+        .prefetch_related(*relacionadas)
+        .order_by("-momento", "-id")[: TOPE_ENTRADAS + 1]
+    )
+    total = len(vigentes)
+    if total > TOPE_ENTRADAS:
+        total = del_turno.vigentes().count()
+        vigentes = vigentes[:TOPE_ENTRADAS]
+    reemplazadas = (
+        del_turno.filter(correccion__isnull=False)
+        .select_related("responsable", "edificio")
+        .prefetch_related(*relacionadas)
+        .order_by("-momento", "-version", "-id")[:TOPE_ENTRADAS]
+    )
+    return vigentes, total, reemplazadas
+
+
+def _adjuntos_de(vigentes):
+    return [
+        {
+            "nombre": str(adjunto),
+            "url": adjunto.archivo.url,
+            "hora": _hora(entrada.momento),
+            "categoria": entrada.get_tipo_display(),
+        }
+        for entrada in vigentes
+        for adjunto in entrada.adjuntos.all()
+    ]
+
+
+def _corregibles(vigentes, completas, del_turno_en_curso, nombrar_personas, *, sumar_vigentes):
+    """Las entradas manuales del turno en curso que ofrece el modal de corrección.
+
+    Con ``completas``, ``vigentes`` ya son todas: traen personas y adjuntos, que el modal
+    ofrece quitar, sin consultas de más. Si el tope las recortó, la consulta aparte filtra las
+    manuales antes de aplicarlo.
+    """
+
+    def opcion(entrada):
+        return _opcion_correccion(entrada, nombrar_personas=nombrar_personas)
+
+    manuales = [entrada for entrada in vigentes if entrada.origen == EntradaBitacora.Origen.MANUAL]
+    if completas:
+        return [opcion(entrada) for entrada in manuales][:TOPE_CORREGIBLES]
+    corregibles = [
+        opcion(entrada)
+        for entrada in del_turno_en_curso.vigentes()
+        .filter(origen=EntradaBitacora.Origen.MANUAL)
+        .only("id", "momento", "tipo", "texto")
+        .prefetch_related(_personas_prefetch(nombrar_personas), "adjuntos")
+        .order_by("-momento", "-id")[:TOPE_CORREGIBLES]
+    ]
+    # Un filtro puede mostrar una entrada más vieja que el recorte del select.
+    # También debe poder corregirse desde su fila, sin ninguna lectura adicional.
+    if sumar_vigentes:
+        incluidos = {entrada["pk"] for entrada in corregibles}
+        corregibles += [opcion(entrada) for entrada in manuales if entrada.pk not in incluidos]
+    return corregibles
+
+
+def _personas_alojadas(dispositivo):
+    return [
+        (estadia.pk, _persona(estadia) + (f" · {plaza_con_sector(estadia.plaza)}" if estadia.plaza_id else ""))
+        for estadia in Estadia.objects.activas()
+        .filter(dispositivo=dispositivo)
+        .select_related("ciudadano", "plaza__sector")
+        .only(
+            "id",
+            "plaza",
+            "plaza__codigo",
+            "plaza__sector__nombre",
+            "ciudadano",
+            "ciudadano__nombre",
+            "ciudadano__apellido",
+        )
+        .order_by("ciudadano__apellido", "ciudadano__nombre", "id")
+    ]
+
+
+def _turnos_configurables(dispositivo):
+    return [
+        {
+            "pk": t.pk,
+            "etiqueta": str(t) if t.activo else f"{t} (dado de baja)",
+            "nombre": t.nombre,
+            "desde": f"{t.hora_desde:%H:%M}",
+            "hasta": f"{t.hora_hasta:%H:%M}",
+            "orden": t.orden,
+            "activo": t.activo,
+        }
+        for t in Turno.objects.filter(dispositivo=dispositivo).order_by("orden", "hora_desde", "id")
+    ]
+
+
+def _tramos_a_dibujar(opciones, censo_dia, fecha):
+    # Las tarjetas del día, ordenadas por el inicio real del tramo: los turnos (activos y
+    # dados de baja) y, donde caen, los huecos que la grilla deja sin cubrir. El hueco se
+    # dibuja solo cuando el censo le atribuye algo —un ingreso, un egreso o un descuadre—:
+    # el hueco vacío de todos los días no agrega nada y taparía los turnos de verdad. Sin
+    # turnos configurados el día entero es un tramo sin turno, y eso ya lo dice su aviso.
+    ordenadas = [
+        (opcion_turno, opcion_tramo, opcion_turno.ventana(fecha)[0]) for opcion_turno, opcion_tramo in opciones
+    ]
+    if censo_dia.con_turnos:
+        ordenadas += [
+            (None, hueco, hueco.inicio)
+            for hueco in censo_dia.tramos
+            if hueco.turno is None and (hueco.ingresos or hueco.egresos or not hueco.cuadra)
+        ]
+    return sorted(ordenadas, key=lambda item: item[2])
+
+
+def _pildoras(tipo, edificios_filtro, edificio):
+    pildoras = [
+        {
+            "nombre": "tipo",
+            "etiqueta": "Tipo",
+            "opciones": TIPOS_DEL_FILTRO,
+            "valor": tipo,
+            "todos": "Todas",
+        }
+    ]
+    if edificios_filtro:
+        pildoras.append(
+            {
+                "nombre": "edificio",
+                "etiqueta": "Edificio",
+                "opciones": [("sin", "Sin edificio"), *[(str(pk), nombre) for pk, nombre in edificios_filtro]],
+                "valor": edificio,
+                "todos": "Todos",
+            }
+        )
+    return pildoras
+
+
+def _titulo_de_entradas(turno, en_curso):
+    # Por omisión se mira el turno en curso: si lo que se lista es otro, se llegó con «Ver» y
+    # el título lo dice, para que nadie lea las entradas de la mañana como las de ahora.
+    titulo_entradas = "Entradas"
+    if turno is not None:
+        titulo_entradas = f"Turno {capfirst(turno.nombre)} · entradas"
+        if en_curso is not None and turno.pk != en_curso.turno.pk:
+            titulo_entradas += f" · no es el turno en curso (ahora, {capfirst(en_curso.turno.nombre)})"
+    return titulo_entradas
+
+
+def _nota_del_censo(turno, tramo):
+    if tramo is None and turno is not None:
+        return f"El turno {capfirst(turno.nombre)} se dio de baja: no tiene censo propio. Abajo, el del día."
+    elif tramo is not None and tramo.estado == censo_servicio.POR_VENIR:
+        return f"El turno {capfirst(turno.nombre)} todavía no empezó."
+    return ""
+
+
 def pantalla_bitacora(
     dispositivo,
     *,
@@ -417,39 +618,8 @@ def pantalla_bitacora(
         .order_by()
     )
 
-    # Los turnos de la fecha: los activos, con su tramo del censo, y los dados de baja que
-    # tienen novedades ese día, sin censo. La consulta de estos últimos solo se hace si los hay.
-    opciones = [(t.turno, t) for t in tramos_de_turno]
-    activos = {t.turno.pk for t in tramos_de_turno}
-    dados_de_baja = [pk for pk in cantidades if pk not in activos]
-    if dados_de_baja:
-        opciones += [
-            (turno, None)
-            for turno in Turno.objects.filter(pk__in=dados_de_baja, dispositivo=dispositivo).order_by(
-                "orden", "hora_desde", "id"
-            )
-        ]
-
-    # En el orden del día: un turno dado de baja va donde caía su horario, no al final.
-    opciones.sort(key=lambda opcion: opcion[0].ventana(fecha)[0])
-
-    # El turno elegido: el de la querystring si es uno de la fecha. Si no, el en curso; hoy
-    # en un hueco entre turnos, el último que empezó; en un día anterior, el primero.
-    por_pk = {opcion[0].pk: opcion for opcion in opciones}
-    elegido = None
-    try:
-        elegido = por_pk.get(int(turno_id)) if turno_id not in (None, "") else None
-    except (TypeError, ValueError):
-        elegido = None
-    if elegido is None and opciones:
-        empezados = [t for t in tramos_de_turno if t.estado != censo_servicio.POR_VENIR]
-        if en_curso is not None:
-            elegido = (en_curso.turno, en_curso)
-        elif es_hoy and empezados:
-            elegido = (empezados[-1].turno, empezados[-1])
-        else:
-            elegido = opciones[0]
-    turno, tramo = elegido if elegido else (None, None)
+    opciones = _turnos_de_la_fecha(dispositivo, fecha, tramos_de_turno, cantidades)
+    turno, tramo = _turno_elegido(opciones, tramos_de_turno, turno_id, en_curso, es_hoy)
 
     # Las plazas son la foto de ahora: solo tienen sentido en el día en curso.
     conteo = None
@@ -457,107 +627,25 @@ def pantalla_bitacora(
         q_sectores = q_edificios_en_alcance(usuario, CAP_VER, "dispositivo_id", "edificio_id")
         conteo = ocupacion_de_plazas(dispositivo, ahora, q_sectores=q_sectores).de(dispositivo).conteo
 
-    entradas, total, versiones, adjuntos, vigentes = [], 0, [], [], []
+    vigentes, total, reemplazadas = [], 0, []
     if turno is not None:
-        vigentes = list(
-            _del_turno(dispositivo, fecha, turno, tipo, filtro)
-            .vigentes()
-            .select_related("responsable", "edificio")
-            .prefetch_related(_personas_prefetch(nombrar_personas), "adjuntos")
-            .order_by("-momento", "-id")[: TOPE_ENTRADAS + 1]
+        vigentes, total, reemplazadas = _entradas_del_turno(
+            _del_turno(dispositivo, fecha, turno, tipo, filtro), nombrar_personas
         )
-        total = len(vigentes)
-        if total > TOPE_ENTRADAS:
-            total = _del_turno(dispositivo, fecha, turno, tipo, filtro).vigentes().count()
-            vigentes = vigentes[:TOPE_ENTRADAS]
-        entradas = [_entrada(entrada, nombrar_personas=nombrar_personas) for entrada in vigentes]
-        for entrada in vigentes:
-            for adjunto in entrada.adjuntos.all():
-                adjuntos.append(
-                    {
-                        "nombre": str(adjunto),
-                        "url": adjunto.archivo.url,
-                        "hora": _hora(entrada.momento),
-                        "categoria": entrada.get_tipo_display(),
-                    }
-                )
-        reemplazadas = (
-            _del_turno(dispositivo, fecha, turno, tipo, filtro)
-            .filter(correccion__isnull=False)
-            .select_related("responsable", "edificio")
-            .prefetch_related(_personas_prefetch(nombrar_personas), "adjuntos")
-            .order_by("-momento", "-version", "-id")[:TOPE_ENTRADAS]
-        )
-        versiones = [_entrada(entrada, nombrar_personas=nombrar_personas, reemplazada=True) for entrada in reemplazadas]
+    entradas = [_entrada(entrada, nombrar_personas=nombrar_personas) for entrada in vigentes]
+    versiones = [_entrada(entrada, nombrar_personas=nombrar_personas, reemplazada=True) for entrada in reemplazadas]
 
     corregibles = []
-    if puede_cargar and not tipo and turno is not None and turno.pk == en_curso.turno.pk and len(vigentes) == total:
-        # Sin filtro y sin recorte, las vigentes del turno en curso **son** todas las corregibles:
-        # ya traen personas y adjuntos, que el modal ofrece quitar, sin consultas de más. Si el
-        # tope las recortó, la consulta aparte filtra las manuales antes de aplicarlo.
-        corregibles = [
-            _opcion_correccion(entrada, nombrar_personas=nombrar_personas)
-            for entrada in vigentes
-            if entrada.origen == EntradaBitacora.Origen.MANUAL
-        ][:TOPE_CORREGIBLES]
-    elif puede_cargar:
-        corregibles = [
-            _opcion_correccion(entrada, nombrar_personas=nombrar_personas)
-            for entrada in EntradaBitacora.objects.vigentes()
-            .filter(
-                dispositivo=dispositivo,
-                fecha_operativa=fecha,
-                turno=en_curso.turno,
-                origen=EntradaBitacora.Origen.MANUAL,
-            )
-            .filter(q_entradas or Q())
-            .only("id", "momento", "tipo", "texto")
-            .prefetch_related(_personas_prefetch(nombrar_personas), "adjuntos")
-            .order_by("-momento", "-id")[:TOPE_CORREGIBLES]
-        ]
-        # Un filtro puede mostrar una entrada más vieja que el recorte del select.
-        # También debe poder corregirse desde su fila, sin ninguna lectura adicional.
-        if tramo is not None and tramo.en_curso:
-            incluidos = {entrada["pk"] for entrada in corregibles}
-            corregibles.extend(
-                _opcion_correccion(entrada, nombrar_personas=nombrar_personas)
-                for entrada in vigentes
-                if entrada.origen == EntradaBitacora.Origen.MANUAL and entrada.pk not in incluidos
-            )
-
-    personas = []
-    if puede_cargar and nombrar_personas:
-        personas = [
-            (estadia.pk, _persona(estadia) + (f" · {plaza_con_sector(estadia.plaza)}" if estadia.plaza_id else ""))
-            for estadia in Estadia.objects.activas()
-            .filter(dispositivo=dispositivo)
-            .select_related("ciudadano", "plaza__sector")
-            .only(
-                "id",
-                "plaza",
-                "plaza__codigo",
-                "plaza__sector__nombre",
-                "ciudadano",
-                "ciudadano__nombre",
-                "ciudadano__apellido",
-            )
-            .order_by("ciudadano__apellido", "ciudadano__nombre", "id")
-        ]
-
-    turnos_config = []
-    if puede_configurar:
-        turnos_config = [
-            {
-                "pk": t.pk,
-                "etiqueta": str(t) if t.activo else f"{t} (dado de baja)",
-                "nombre": t.nombre,
-                "desde": f"{t.hora_desde:%H:%M}",
-                "hasta": f"{t.hora_hasta:%H:%M}",
-                "orden": t.orden,
-                "activo": t.activo,
-            }
-            for t in Turno.objects.filter(dispositivo=dispositivo).order_by("orden", "hora_desde", "id")
-        ]
+    if puede_cargar:
+        # Sin filtro y sin recorte, las vigentes del turno en curso **son** todas las corregibles.
+        completas = not tipo and turno is not None and turno.pk == en_curso.turno.pk and len(vigentes) == total
+        corregibles = _corregibles(
+            vigentes,
+            completas,
+            _del_turno(dispositivo, fecha, en_curso.turno, "", q_entradas or Q()),
+            nombrar_personas,
+            sumar_vigentes=tramo is not None and tramo.en_curso,
+        )
 
     def url_de(fecha_url, turno_url=None, extra=""):
         partes = [f"fecha={fecha_url.isoformat()}"]
@@ -587,21 +675,6 @@ def pantalla_bitacora(
         acciones_en_curso.append(
             {"texto": "+ Novedad", "variante": "brand", "url": url_de(fecha, en_curso.turno, "novedad=1")}
         )
-    # Las tarjetas del día, ordenadas por el inicio real del tramo: los turnos (activos y
-    # dados de baja) y, donde caen, los huecos que la grilla deja sin cubrir. El hueco se
-    # dibuja solo cuando el censo le atribuye algo —un ingreso, un egreso o un descuadre—:
-    # el hueco vacío de todos los días no agrega nada y taparía los turnos de verdad. Sin
-    # turnos configurados el día entero es un tramo sin turno, y eso ya lo dice su aviso.
-    ordenadas = [
-        (opcion_turno, opcion_tramo, opcion_turno.ventana(fecha)[0]) for opcion_turno, opcion_tramo in opciones
-    ]
-    if censo_dia.con_turnos:
-        ordenadas += [
-            (None, hueco, hueco.inicio)
-            for hueco in censo_dia.tramos
-            if hueco.turno is None and (hueco.ingresos or hueco.egresos or not hueco.cuadra)
-        ]
-    ordenadas.sort(key=lambda item: item[2])
     tarjetas = [
         _tarjeta_de_hueco(opcion_tramo)
         if opcion_turno is None
@@ -613,7 +686,7 @@ def pantalla_bitacora(
             url_ver=url_de(fecha, opcion_turno),
             acciones_en_curso=acciones_en_curso,
         )
-        for opcion_turno, opcion_tramo, _inicio in ordenadas
+        for opcion_turno, opcion_tramo, _inicio in _tramos_a_dibujar(opciones, censo_dia, fecha)
     ]
 
     anterior = fecha - timedelta(days=1) if fecha > PISO_FECHA else None
@@ -621,41 +694,6 @@ def pantalla_bitacora(
     ocultos = [("fecha", fecha.isoformat())]
     if turno is not None:
         ocultos.append(("turno", str(turno.pk)))
-    pildoras = [
-        {
-            "nombre": "tipo",
-            "etiqueta": "Tipo",
-            "opciones": TIPOS_DEL_FILTRO,
-            "valor": tipo,
-            "todos": "Todas",
-        }
-    ]
-    if edificios_filtro:
-        pildoras.append(
-            {
-                "nombre": "edificio",
-                "etiqueta": "Edificio",
-                "opciones": [("sin", "Sin edificio"), *[(str(pk), nombre) for pk, nombre in edificios_filtro]],
-                "valor": edificio,
-                "todos": "Todos",
-            }
-        )
-
-    # Por omisión se mira el turno en curso: si lo que se lista es otro, se llegó con «Ver» y
-    # el título lo dice, para que nadie lea las entradas de la mañana como las de ahora.
-    titulo_entradas = "Entradas"
-    if turno is not None:
-        titulo_entradas = f"Turno {capfirst(turno.nombre)} · entradas"
-        if en_curso is not None and turno.pk != en_curso.turno.pk:
-            titulo_entradas += f" · no es el turno en curso (ahora, {capfirst(en_curso.turno.nombre)})"
-
-    if tramo is None and turno is not None:
-        censo_nota = f"El turno {capfirst(turno.nombre)} se dio de baja: no tiene censo propio. Abajo, el del día."
-    elif tramo is not None and tramo.estado == censo_servicio.POR_VENIR:
-        censo_nota = f"El turno {capfirst(turno.nombre)} todavía no empezó."
-    else:
-        censo_nota = ""
-
     return {
         "hoy": hoy,
         "fecha": fecha,
@@ -668,21 +706,21 @@ def pantalla_bitacora(
         "tarjetas": tarjetas,
         "turno": turno,
         "tramo": tramo,
-        "titulo_entradas": titulo_entradas,
+        "titulo_entradas": _titulo_de_entradas(turno, en_curso),
         "censo": censo_dia,
         "censo_filas": _filas_del_censo(tramo, censo_dia, conteo),
         "censo_descuadre": _descuadres(censo_dia),
-        "censo_nota": censo_nota,
+        "censo_nota": _nota_del_censo(turno, tramo),
         "entradas": entradas,
         "entradas_total": total,
         "versiones": versiones,
-        "adjuntos": adjuntos,
+        "adjuntos": _adjuntos_de(vigentes),
         "puede_cargar": puede_cargar,
         "turno_en_curso": en_curso.turno if en_curso else None,
         "corregibles": corregibles,
-        "personas": personas,
-        "turnos_config": turnos_config,
-        "pildoras": pildoras,
+        "personas": _personas_alojadas(dispositivo) if puede_cargar and nombrar_personas else [],
+        "turnos_config": _turnos_configurables(dispositivo) if puede_configurar else [],
+        "pildoras": _pildoras(tipo, edificios_filtro, edificio),
         "ocultos": ocultos,
         "tipo": tipo,
         "url_sin_tipo": url_de(fecha, turno),
