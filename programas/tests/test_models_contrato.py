@@ -1,9 +1,7 @@
 """Contrato de `programas/models/__init__.py` (RED-46).
 
-Un solo archivo de 3.252 líneas con los modelos de los productos (Becas,
-Dispositivos) y 90 módulos que lo importan. `radon` le da índice de
-mantenibilidad 0.00. Partirlo en `becas.py` / `dispositivos.py` es
-tentador y hoy no hay nada que lo cubra:
+Los modelos están partidos por producto (Cambio 693) y todo el repo los importa desde el
+paquete. Qué puede salir mal al mover uno:
 
 - un nombre que el `__init__.py` de compatibilidad **no re-exporte** no falla al
   importar el paquete: falla en runtime, en la pantalla que lo usa, el día que alguien
@@ -11,9 +9,7 @@ tentador y hoy no hay nada que lo cubra:
 - un modelo que cambie de app label rompe las migraciones de forma **irreversible** en
   producción, porque `django_migrations` y las tablas quedan con el label viejo.
 
-Este módulo es el piso que vuelve seguro ese corte. No lo planifica ni lo pide: fija lo
-que hay hoy para que el corte, cuando se decida, sea un movimiento de archivos y nada
-más. Son tres contratos:
+Son tres contratos:
 
 - **`ExportsTests`** — los nombres públicos que el paquete expone.
 - **`AppLabelTests`** — app label y nombre de tabla de cada modelo.
@@ -130,15 +126,11 @@ TABLAS = {
 }
 
 # Lo que el paquete expone además de los modelos: mixins, querysets, managers, enums,
-# constantes del dominio. `Ciudadano`, `Group`, `User`, `Path`, `TimeStamped`,
-# `ValidationError` y los dos validadores son **imports que se filtran** al namespace;
-# hoy nadie los importa desde acá (se verificó sobre los 320 `from … import` del repo),
-# así que un corte puede dejarlos afuera a propósito. Si este test se pone rojo por uno
-# de ellos, la pregunta es si fue deliberado, no si hay que agregarlo de vuelta.
+# constantes del dominio. Los imports que se filtraban al namespace (`User`, `Path`…) salieron
+# a propósito al partir el archivo (Cambio 693): nadie los importaba desde acá.
 OTROS_NOMBRES_PUBLICOS = {
     "CARACTERES_SIN_TEXTO",
     "CanalFormulario",
-    "Ciudadano",
     "DerivacionQuerySet",
     "EliminableMixin",
     "EntradaBitacoraManager",
@@ -146,23 +138,18 @@ OTROS_NOMBRES_PUBLICOS = {
     "EstadiaQuerySet",
     "FotoInspeccionManager",
     "FotoInspeccionQuerySet",
-    "Group",
-    "MaxValueValidator",
-    "MinValueValidator",
     "MomentoFormulario",
     "MovimientoEstadiaManager",
     "MovimientoEstadiaQuerySet",
     "NoEliminadosManager",
     "OrigenRequisito",
     "PadronHabilitadoQuerySet",
-    "Path",
     "PausableMixin",
     "PlazaActivaManager",
     "PresentacionCampo",
     "ReservaPlazaQuerySet",
     "RespuestasDeFormulario",
     "SIN_TEXTO_REGEX",
-    "TimeStamped",
     "TipoCampo",
     "TrazaCasoManager",
     "TrazaCasoQuerySet",
@@ -174,9 +161,7 @@ OTROS_NOMBRES_PUBLICOS = {
     "TrazaDispositivoQuerySet",
     "TrazaInspeccionManager",
     "TrazaInspeccionQuerySet",
-    "User",
     "VINCULOS_LEGAJO",
-    "ValidationError",
 }
 
 NOMBRES_PUBLICOS = set(TABLAS) | OTROS_NOMBRES_PUBLICOS
