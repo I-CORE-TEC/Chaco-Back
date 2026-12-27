@@ -282,6 +282,8 @@ input[type="checkbox"].nodo-switch:disabled {
 .nodo-filas-repetibles__agregar { margin-top: 12px; }
 .nodo-filas-repetibles__icono { width: 14px; height: 14px; flex-shrink: 0; }
 .nodo-filas-repetibles__encabezado { display: none; }
+.nodo-fila-repetible__abrir { display: none; }
+.nodo-fila-repetible__detalle { margin-top: 16px; }
 
 /* Variante tabla (Cambio 655): con lugar, los títulos van una sola vez arriba y cada fila es un renglón.
    Mira el ancho del componente y no el de la ventana (paso 2, ficha y modal miden distinto); angosto,
@@ -367,6 +369,40 @@ input[type="checkbox"].nodo-switch:disabled {
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos .nodo-field { padding-left: 8px; padding-right: 6px; font-size: 13px; }
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos input[type="date"].nodo-field { padding-left: 4px; padding-right: 2px; }
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos .nodo-buscador__input { min-width: 0; }
+
+    /* Tabla resumen (Cambio 696): las primeras preguntas en el renglón y el resto en un detalle que se abre abajo.
+       `--plegable` lo pone el JS: sin él, el detalle queda siempre a la vista. */
+    .nodo-filas-repetibles--resumen .nodo-filas-repetibles__encabezado,
+    .nodo-filas-repetibles--resumen .nodo-fila-repetible { grid-template-columns: 20px minmax(0, 1fr) 96px 30px; }
+    .nodo-filas-repetibles--resumen .nodo-fila-repetible__quitar { grid-column: 4; }
+    .nodo-filas-repetibles--plegable .nodo-fila-repetible__abrir {
+        display: inline-flex;
+        grid-column: 3;
+        grid-row: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 42px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-fg-brand);
+        background: none;
+        border: 0;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+    }
+    .nodo-fila-repetible__abrir:hover { background: var(--bg-secondary); }
+    .nodo-fila-repetible__abrir:focus-visible { outline: 2px solid var(--border-brand); outline-offset: -2px; }
+    .nodo-fila-repetible--abierta .nodo-fila-repetible__abrir .nodo-filas-repetibles__icono { transform: rotate(180deg); }
+    .nodo-filas-repetibles--resumen .nodo-fila-repetible__detalle {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 0 0 4px 28px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-base);
+    }
+    .nodo-filas-repetibles--plegable .nodo-fila-repetible:not(.nodo-fila-repetible--abierta) .nodo-fila-repetible__detalle { display: none; }
 }
 .nodo-filas-repetibles__tope {
     margin-top: 6px;

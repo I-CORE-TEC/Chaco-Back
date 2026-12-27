@@ -278,6 +278,8 @@ MARCA_FILA_NUEVA = "__FILA__"
 #: Un loop se carga en tabla si tiene hasta estas columnas y todas entran en un renglón.
 #: Si se sube, agregar las columnas nuevas en `nodo-forms.css` (`data-loop-columnas` y `:nth-child`).
 MAXIMO_COLUMNAS_TABLA = 5
+#: Con más preguntas, las que quedan a la vista en la tabla resumen: las primeras del grupo.
+COLUMNAS_RESUMEN = 3
 TIPOS_DE_UN_RENGLON = (TipoCampo.STRING, TipoCampo.INT, TipoCampo.DATE, TipoCampo.SELECTOR)
 
 
@@ -287,6 +289,13 @@ def entra_en_tabla(items):
     return 0 < len(items) <= MAXIMO_COLUMNAS_TABLA and all(
         item.get("tipo_item") == "campo" and item.get("tipo") in TIPOS_DE_UN_RENGLON for item in items
     )
+
+
+def va_en_resumen(items):
+    """Si las filas de un loop se cargan en la tabla resumen: más preguntas de las que entran en la
+    tabla común, y las primeras ``COLUMNAS_RESUMEN`` de un renglón. El resto, del tipo que sea, va en
+    el detalle que se abre en cada fila."""
+    return len(items) > MAXIMO_COLUMNAS_TABLA and entra_en_tabla(items[:COLUMNAS_RESUMEN])
 
 
 class FilasRepetiblesMixin:
@@ -367,25 +376,46 @@ class FilasRepetiblesMixin:
                 salida.append(self._campo_de_celda(item, nombre, guardada, prototipo))
             return salida
 
-        filas = [
-            {"id": fila, "numero": numero, "etiqueta": etiqueta_de_fila(grupo, numero), "items": celdas_de(fila)}
-            for numero, fila in enumerate(ids, start=1)
-        ]
+        en_tabla, en_resumen = entra_en_tabla(items), va_en_resumen(items)
+        corte = COLUMNAS_RESUMEN if en_resumen else len(items)
+
+        def fila_de(fila, numero, celdas, abierta):
+            """Lo que dibuja ``_fila_repetible.html``: ``visibles`` en el renglón y ``detalle`` en lo que se abre."""
+            return {
+                "id": fila,
+                "numero": numero,
+                "etiqueta": etiqueta_de_fila(grupo, numero),
+                "items": celdas,
+                "visibles": celdas[:corte],
+                "detalle": celdas[corte:],
+                "abierta": abierta,
+            }
+
+        def nace_abierta(fila):
+            """Una fila nueva, o una que vuelve del servidor sin el archivo que traía: hay que adjuntarlo otra vez."""
+            if not self.is_bound:
+                return fila not in por_id
+            return any(self.add_prefix(self.nombre_de_celda(campo["clave"], fila)) in self.files for campo in campos)
+
+        filas = [fila_de(fila, numero, celdas_de(fila), nace_abierta(fila)) for numero, fila in enumerate(ids, start=1)]
+        prototipo = fila_de(MARCA_FILA_NUEVA, MARCA_FILA_NUEVA, celdas_de(MARCA_FILA_NUEVA, prototipo=True), True)
         return {
             "tipo": "loop",
             "clave": clave,
             "titulo": grupo.get("titulo", ""),
             "subtitulo": grupo.get("subtitulo", ""),
             "repetible": grupo.get("repetible") or {},
-            "etiqueta_prototipo": etiqueta_de_fila(grupo, MARCA_FILA_NUEVA),
             "nombre_filas": self.add_prefix(f"{clave}__filas"),
             "ids": ",".join(ids),
             "maximo": MAXIMO_FILAS,
             "marca": MARCA_FILA_NUEVA,
             "filas": filas,
-            "prototipo": celdas_de(MARCA_FILA_NUEVA, prototipo=True),
+            "prototipo": prototipo["items"],
+            "fila_prototipo": prototipo,
             "campos": campos,
-            "en_tabla": entra_en_tabla(items),
+            "en_tabla": en_tabla,
+            "en_resumen": en_resumen,
+            "columnas": prototipo["visibles"] if en_tabla or en_resumen else [],
         }
 
     def _filas_de(self, cleaned, serializar, guardadas=None):

@@ -1,0 +1,20 @@
+{% comment %}
+UNA fila de `components/_filas_repetibles.html` (parte interna de esa pieza: no se incluye suelta).
+  fila_loop  el dict de la fila que arma `FilasRepetiblesMixin._preparar_loop`: id, etiqueta, visibles, detalle y abierta
+             (si el detalle nace abierto; con un error adentro, siempre). Sin detalle, todo va en `visibles`.
+{% endcomment %}
+<div class="nodo-fila-repetible{% if fila_loop.detalle %}{% if fila_loop.abierta %} nodo-fila-repetible--abierta{% else %}{% for fila in fila_loop.detalle %}{% if fila.bound.errors %} nodo-fila-repetible--abierta{% endif %}{% endfor %}{% endif %}{% endif %}" data-loop-fila="{{ fila_loop.id }}">
+  <div class="nodo-fila-repetible__cabecera">
+    <span class="nodo-fila-repetible__titulo" data-loop-numero>{{ fila_loop.etiqueta }}</span>
+    {% if fila_loop.detalle %}<button type="button" class="nodo-fila-repetible__abrir" data-loop-abrir aria-expanded="true" aria-controls="detalle-{{ loop.clave }}-{{ fila_loop.id }}" aria-label="Más datos de {{ fila_loop.etiqueta }}">Más datos <svg class="nodo-filas-repetibles__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>{% endif %}
+    <button type="button" class="nodo-fila-repetible__quitar" data-loop-quitar aria-label="Quitar {{ fila_loop.etiqueta }}"><svg class="nodo-filas-repetibles__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span class="nodo-fila-repetible__quitar-texto">Quitar</span></button>
+  </div>
+  <div class="nodo-fila-repetible__campos {{ grilla|default:'grid grid-cols-1 gap-4' }}">
+    {% for fila in fila_loop.visibles %}{% include campo_template %}{% endfor %}
+  </div>
+  {% if fila_loop.detalle %}
+  <div class="nodo-fila-repetible__detalle {{ grilla|default:'grid grid-cols-1 gap-4' }}" id="detalle-{{ loop.clave }}-{{ fila_loop.id }}">
+    {% for fila in fila_loop.detalle %}{% include campo_template %}{% endfor %}
+  </div>
+  {% endif %}
+</div>
