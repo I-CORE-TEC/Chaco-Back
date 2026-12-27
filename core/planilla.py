@@ -9,8 +9,8 @@ Sirve para hojas sin formato, fórmulas ni anchos de columna. Para lo demás, ``
 """
 
 import re
+from html import escape
 from io import BytesIO
-from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from openpyxl import Workbook
@@ -77,7 +77,7 @@ def _celda(hoja, referencia, valor):
     if valor is None or valor == "":
         return f'<c r="{referencia}"/>'  # vacía pero presente: todas las filas miden lo mismo
     if type(valor) is str:
-        texto = escape(_NO_XML.sub("", valor[:LARGO_MAXIMO]), {"\r": "&#13;"})
+        texto = escape(_NO_XML.sub("", valor[:LARGO_MAXIMO]), quote=False).replace("\r", "&#13;")
         return f'<c r="{referencia}" t="inlineStr"><is><t xml:space="preserve">{texto}</t></is></c>'
     if type(valor) is int:
         return f'<c r="{referencia}"><v>{valor}</v></c>'
