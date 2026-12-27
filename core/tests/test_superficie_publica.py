@@ -159,7 +159,7 @@ ALLOWLIST_PUBLICA = {
     "/portal/inscripcion/00000000-0000-0000-0000-000000000000/": "Paso 1 del link público de inscripción.",
     "/portal/inscripcion/00000000-0000-0000-0000-000000000000/formulario/": "Paso 2 del link público.",
     "/portal/inscripcion/00000000-0000-0000-0000-000000000000/confirmacion/": "Confirmación del link público.",
-    "/portal/apariencia/00000000-0000-0000-0000-000000000000/x/": (
+    "/portal/inscripcion/apariencia/00000000-0000-0000-0000-000000000000/x/": (
         "Logo o fondo de la apariencia de un link (análisis 011): la página de inscripción no tiene sesión y `/media/` "
         "la exige. 404 si la clave no existe o la apariencia está archivada y ningún link la usa."
     ),
