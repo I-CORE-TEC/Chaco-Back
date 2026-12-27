@@ -143,6 +143,20 @@ class ComandoSiisBase(BaseCommand):
                 self.style.WARNING,
             )
 
+    def informar_fuera_por_reglas(self, afuera):
+        """Cuántos casos dejó afuera ``proceso_masivo.con_las_reglas_del_masivo``."""
+        if afuera["pausados"]:
+            self._log(
+                f"{afuera['pausados']} caso(s) quedan afuera: están pausados o su programa está inactivo en SIIS.",
+                self.style.WARNING,
+            )
+        if afuera["sin_materias"]:
+            self._log(
+                f"{afuera['sin_materias']} caso(s) quedan afuera: su DNI no figura en "
+                f"{proceso_masivo.TABLA_APROBADOS_MATERIAS}.",
+                self.style.WARNING,
+            )
+
     # ── Guardas ─────────────────────────────────────────────────────────────
 
     def exigir_ambiente_de_pruebas(self, options, que_escribe):

@@ -113,7 +113,7 @@ class NoLlegaPorNingunCaminoTests(_BaseExclusionTest):
             cur.execute(f"INSERT INTO {TABLA} (dni) VALUES (%s)", [str(self.ciudadano.dni)])
 
         with patch("programas.services.siis_envio.cargar_beneficiario") as api:
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         api.assert_not_called()
         self.assertEqual(cuenta["excluidas"], 1)
@@ -128,7 +128,7 @@ class NoLlegaPorNingunCaminoTests(_BaseExclusionTest):
         guardar_en_tabla_intermedia(self.formulario, self.user, catalogos=self.cat)
 
         with patch("programas.services.siis_envio.cargar_beneficiario", _alta_ok):
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.assertEqual(cuenta["altas"], 1)
         self.assertEqual(cuenta["excluidas"], 0)
@@ -336,7 +336,7 @@ class DrenajePorPaginasTests(_BaseExclusionTest):
         self._altas(5)
 
         with patch("programas.services.siis_envio.cargar_beneficiario", _alta_ok):
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.assertEqual(cuenta["altas"], 5)
         self.assertEqual(AltaIntermediaSIIS.objects.filter(sincronizado=False).count(), 0)
@@ -350,7 +350,7 @@ class DrenajePorPaginasTests(_BaseExclusionTest):
             cur.execute(f"INSERT INTO {TABLA} (dni) VALUES ('40000000'), ('40000002')")
 
         with patch("programas.services.siis_envio.cargar_beneficiario", _alta_ok):
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.assertEqual(cuenta["excluidas"], 2)
         self.assertEqual(cuenta["altas"], 3)
@@ -361,7 +361,7 @@ class DrenajePorPaginasTests(_BaseExclusionTest):
         self._altas(5)
 
         with patch("programas.services.siis_envio.cargar_beneficiario", _alta_ok):
-            cuenta = sincronizar_tabla_intermedia(self.user, limite=3)
+            cuenta = sincronizar_tabla_intermedia(self.user, limite=3, filtrar_materias=False)
 
         self.assertEqual(cuenta["altas"], 3)
         self.assertEqual(AltaIntermediaSIIS.objects.filter(sincronizado=False).count(), 2)
@@ -453,7 +453,7 @@ class TodasLasViasTests(_BaseExclusionTest):
     def test_reenviar_siis_pendientes(self):
         self._error_tecnico(self.formulario, self.libre)
 
-        salida = self.correr("reenviar_siis_pendientes", "--aplicar")
+        salida = self.correr("reenviar_siis_pendientes", "--sin-filtro-materias", "--aplicar")
 
         self.assertEqual(self.dnis_mandados(), [27999888])
         self.assertEqual(self.formulario.envios_sis.count(), 1)
@@ -462,7 +462,7 @@ class TodasLasViasTests(_BaseExclusionTest):
     def test_reenviar_siis_pendientes_en_ensayo_no_lo_lista(self):
         self._error_tecnico(self.formulario, self.libre)
 
-        salida = self.correr("reenviar_siis_pendientes")
+        salida = self.correr("reenviar_siis_pendientes", "--sin-filtro-materias")
 
         self.assertNotIn(f"caso #{self.formulario.pk} ", salida)
         self.assertIn(f"caso #{self.libre.pk} ", salida)
@@ -485,7 +485,7 @@ class TodasLasViasTests(_BaseExclusionTest):
         for caso in (self.formulario, self.libre):
             guardar_en_tabla_intermedia(caso, self.user, catalogos=self.cat)
 
-        cuenta = sincronizar_tabla_intermedia(self.user)
+        cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.assertEqual(self.dnis_mandados(), [27999888])
         self.assertEqual((cuenta["excluidas"], cuenta["altas"]), (1, 1))
@@ -495,7 +495,7 @@ class TodasLasViasTests(_BaseExclusionTest):
         guardar_en_tabla_intermedia(self.formulario, self.user, catalogos=self.cat)
 
         with patch.object(proceso_masivo, "dnis_a_no_enviar", side_effect=[set(), {str(self.ciudadano.dni)}]):
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.api.assert_not_called()
         self.assertEqual((cuenta["excluidas"], cuenta["rechazadas"]), (1, 0))

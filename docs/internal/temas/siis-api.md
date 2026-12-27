@@ -108,6 +108,14 @@ la tabla intermedia.
   intermedia, botón «Enviar a SIIS», aprobación y promoción desde Cupo. Si llega
   a la puerta común, el intento queda `RECHAZADO` con código
   `EXCLUIDO_POR_LISTA` y sin llamar a SIIS (Cambio 659).
+- **Pausa y materias.** Ningún envío en lote (proceso masivo, `procesar_casos_siis`,
+  `enviar_casos_siis`, `reenviar_siis_pendientes` y el vaciado de la tabla
+  intermedia) informa un caso pausado en cualquier nivel, de un programa inactivo
+  en SIIS o con un DNI que no figura en `aprobados_materias`. La pausa no la
+  levanta ningún flag; las materias, `--sin-filtro-materias`. En la tabla
+  intermedia esas filas quedan guardadas y no frenan a las demás. El botón, la
+  aprobación y la promoción desde Cupo no las aplican: decide una persona, caso
+  por caso (Cambio 684).
 
 ### Límites del contrato (del lado de ECOM)
 

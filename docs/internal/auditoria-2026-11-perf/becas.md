@@ -84,7 +84,7 @@ Relaciones que NO se fusionaron (otro problema en el mismo archivo; van cruzadas
 | ID | Título | Sev. | Estado | Esf. | Ola | Archivo |
 |---|---|---|---|---|---|---|
 | B-SEG-01 | El 400 del export del dashboard refleja el parámetro como HTML (XSS reflejado) | ALTA | RESUELTO (#1202) | S | 0 | `programas/views/dashboard_becas.py` |
-| B-ERR-01 | Tres vías de alta a SIIS se saltean reglas que solo aplica el masivo (lista «no enviar», mater… | ALTA | CONFIRMADO | M | 0 | `programas/management/commands/reenviar_siis_pendientes.py` |
+| B-ERR-01 | Tres vías de alta a SIIS se saltean reglas que solo aplica el masivo (lista «no enviar», mater… | ALTA | RESUELTO (Cambios 659 y 684) | M | 0 | `programas/management/commands/reenviar_siis_pendientes.py` |
 | B-PERF-01 | La carga del padrón deja tomada la convocatoria (o el relevamiento) 15-22 s y el link público… | ALTA | PLAUSIBLE | M | 1 | `programas/services/padron.py` |
 | B-LIM-01 | Resolución del caso (aprobar, rechazar, duplicado, identidad, SIIS) escrita en vistas | ALTA | CONFIRMADO | L | 7 | `programas/views/revision.py` |
 | B-LIM-02 | Máquina de estados de `Relevamiento` dispersa y con reglas divergentes (backoffice vs API) | ALTA | CONFIRMADO | L | 7 | `programas/views/relevamientos.py` |

@@ -131,6 +131,8 @@ por lote) y `--pausa` (segundos entre lotes), y frena en el primer lote con erro
 envíos `INCIERTO`/`EN_PROCESO` o filas cerradas por tener ya un envío vigente. Si el drenaje gasta todo el
 `--total`, la corrida no sigue con casos nuevos. En el **alta**, el corte por exceso de pedidos (HTTP 429)
 **no es reintentable**: el envío queda `INCIERTO` y hay que conciliarlo con ECOM; por eso el ritmo importa.
+Desde el Cambio 684, las filas pausadas, de un programa que no valida con SIIS o con un DNI que no figura en
+`aprobados_materias` siguen guardadas: no se mandan, no gastan el `--total` ni frenan. El comando dice cuántas son.
 
 Camino recomendado (primero el ensayo, sin `--aplicar`, que dice cuántos lotes haría):
 
@@ -151,6 +153,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count
 from core.checks import escritura_siis_bloqueada
 from programas.models import AltaIntermediaSIIS, EnvioSIIS
+from programas.services.proceso_masivo import altas_guardadas
 from programas.services.siis_envio import sincronizar_tabla_intermedia
 
 LOTE, PAUSA, MAX_LOTES = 1, 0, 1        # PRUEBA de 1 caso. Masivo: 40, 60, 50
@@ -158,9 +161,10 @@ LOTE, PAUSA, MAX_LOTES = 1, 0, 1        # PRUEBA de 1 caso. Masivo: 40, 60, 50
 assert not escritura_siis_bloqueada(), "Este ambiente NO puede escribir en SIIS: frenado"
 yo = get_user_model().objects.get(username="<usuario>")
 for i in range(1, MAX_LOTES + 1):
-    pend = AltaIntermediaSIIS.objects.filter(sincronizado=False).count()
+    altas, retenidas = altas_guardadas()
+    pend = altas.count()
     if not pend:
-        print("No quedan pendientes."); break
+        print("No queda nada para mandar. Retenidas:", retenidas); break
     t = time.time()
     c = sincronizar_tabla_intermedia(yo, limite=LOTE)
     print(f"lote {i:>2} · pendientes antes {pend:>5} · {c} · {time.time()-t:.0f} s", flush=True)

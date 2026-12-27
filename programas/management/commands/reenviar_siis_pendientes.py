@@ -3,7 +3,9 @@ error técnico **del que consta que el alta no salió** (fallo de conexión, 401
 503 del legacy). Los ``INCOMPLETO`` y ``RECHAZADO`` necesitan corrección humana y
 no se tocan; los ``INCIERTO`` tampoco, porque el POST pudo haber llegado y el
 alta no tiene baja: esos se liberan a mano con ``conciliar_envios_siis``.
-Tampoco se reintenta a quien esté en la lista de exclusión ``siis_enviar``.
+Tampoco se reintenta a quien esté en la lista de exclusión ``siis_enviar``, a los
+casos pausados ni, salvo ``--sin-filtro-materias``, a los DNI que no figuran en
+``aprobados_materias``: las mismas reglas que el proceso masivo.
 
 Pensado para un cron o para correr a mano después de una caída del legacy de SIIS.
 
@@ -17,8 +19,10 @@ seguidos sin saber si el alta llegó (3).
 
     python manage.py reenviar_siis_pendientes              # qué reintentaría
     python manage.py reenviar_siis_pendientes --aplicar
+    python manage.py reenviar_siis_pendientes --aplicar --sin-filtro-materias
 """
 
+from django.core.management.base import CommandError
 from django.db.models import Exists, OuterRef, Subquery
 
 from programas.management.commands._base_siis import ComandoSiisBase
@@ -35,12 +39,21 @@ class Command(ComandoSiisBase):
         super().add_arguments(parser)
         parser.add_argument("--limite", type=int, default=200, help="Máximo de casos por corrida. Por defecto 200.")
         parser.add_argument(
+            "--sin-filtro-materias",
+            action="store_true",
+            help=(
+                "Ignora la tabla aprobados_materias y considera a todos los casos. Por defecto a SIIS solo van "
+                "los DNI que figuran en esa tabla, y si la tabla no existe el comando no corre."
+            ),
+        )
+        parser.add_argument(
             "--dry-run",
             action="store_true",
             help="Alias histórico del ensayo. Hoy el ensayo ya es el default: sin --aplicar no se manda nada.",
         )
 
-    def _casos(self, limite):
+    def _casos(self, limite, filtrar_materias=True):
+        """``(casos, agotados, afuera)``: los que se reintentan y los que quedan afuera."""
         # ``-id`` desempata dos intentos del mismo segundo (V2-NEW-04): sin él,
         # cuál es «el último» depende del orden físico de la tabla.
         ultimo = EnvioSIIS.objects.filter(formulario=OuterRef("pk")).order_by("-creado", "-id").values("estado")[:1]
@@ -58,19 +71,25 @@ class Command(ComandoSiisBase):
             .select_related("ciudadano", "relevamiento__convocatoria__segmento__programa")
             .order_by("pk")
         )
-        # Cambio 659: quien está en la lista de exclusión no se reintenta.
-        casos = proceso_masivo.sin_los_que_no_se_envian(casos)
         agotados = proceso_masivo.casos_con_errores_agotados()
         if agotados:
             casos = casos.exclude(pk__in=agotados)
-        return list(casos[:limite]), agotados
+        casos, afuera = proceso_masivo.con_las_reglas_del_masivo(casos, filtrar_materias=filtrar_materias)
+        return list(casos[:limite]), agotados, afuera
 
     def handle(self, *args, **options):
         aplicar = options["aplicar"] and not options["dry_run"]
         self.exigir_sin_corrida_viva({**options, "aplicar": aplicar})
         self.exigir_escritura_siis_permitida({**options, "aplicar": aplicar})
-        casos, agotados = self._casos(options["limite"])
+        filtrar_materias = not options["sin_filtro_materias"]
+        try:
+            casos, agotados, afuera = self._casos(options["limite"], filtrar_materias)
+        except proceso_masivo.TablaAprobadosMateriasFaltante as exc:
+            raise CommandError(str(exc)) from exc
+        if not filtrar_materias:
+            self._log("SIN filtro por aprobados_materias: se consideran todos los casos.", self.style.WARNING)
         self.informar_lista_de_exclusion()
+        self.informar_fuera_por_reglas(afuera)
         if agotados:
             self._log(
                 f"{len(agotados)} caso(s) con {proceso_masivo.MAX_REINTENTOS} o más errores técnicos quedan "
