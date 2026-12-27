@@ -402,6 +402,28 @@ class OrdenYPaginasTests(BaseAuditoria):
         self.assertEqual(len(eventos), 3)
         self.assertEqual(len(cargadas), 3)
 
+    def test_una_fila_que_sale_del_alcance_entre_las_dos_lecturas_no_rompe_la_pagina(self):
+        """Desvincular un edificio mientras otro mira el historial no puede dar un 500 (Cambio 686)."""
+
+        self._relevamiento()
+        ingresar_persona(ciudadano=self.persona, dispositivo=self.cis, usuario=self.operador_cis, plaza=self.plaza)
+        feed = auditoria_del_dispositivo(self.cis)
+        total = feed.count()
+
+        def desvincular_tras_las_claves(ejecutar, sql, params, many, contexto):
+            resultado = ejecutar(sql, params, many, contexto)
+            if "programas_trazainspeccion" in sql and not desvinculado:
+                desvinculado.append(True)
+                self.edificio_cis.dispositivos.remove(self.cis)
+            return resultado
+
+        desvinculado = []
+        with connection.execute_wrapper(desvincular_tras_las_claves):
+            eventos = feed[0:total]
+
+        self.assertTrue(desvinculado)
+        self.assertEqual([evento["titulo"] for evento in eventos], ["Ingreso de Persona alojada"])
+
     def test_con_la_misma_fecha_el_orden_no_cambia_entre_tramos(self):
         self._historial_largo()
         ahora = timezone.now()

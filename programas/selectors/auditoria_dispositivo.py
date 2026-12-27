@@ -399,8 +399,8 @@ class FeedAuditoria:
     """La auditoría del dispositivo como una secuencia que entiende `Paginator`.
 
     `count()` suma los `COUNT` de las cuatro fuentes y un corte ``[desde:hasta]`` lee, de
-    cada una, las primeras ``hasta`` filas ya ordenadas, las mezcla por fecha y devuelve el
-    tramo pedido. Cada elemento es un dict con ``fecha``, ``quien``, ``titulo``,
+    cada una, las primeras ``hasta`` claves ya ordenadas, las mezcla por fecha y trae enteras
+    solo las filas del tramo pedido. Cada elemento es un dict con ``fecha``, ``quien``, ``titulo``,
     ``detalle`` y ``tono``.
 
     ``edificios_en_alcance`` (Cambio 523) son los ids de los edificios que quien mira alcanza: ``None`` es toda la
@@ -529,7 +529,8 @@ class FeedAuditoria:
             if ids:
                 for fila in consulta.filter(pk__in=ids).order_by():
                     eventos[(-fuente, fila.pk)] = {**a_evento(fila), "fuente": fuente}
-        return [eventos[(menos_fuente, pk)] for _momento, menos_fuente, pk in tramo]
+        # Una fila puede salir del alcance entre las dos lecturas (otra persona desvincula el edificio): se omite.
+        return [eventos[clave] for _momento, *resto in tramo if (clave := tuple(resto)) in eventos]
 
 
 def auditoria_del_dispositivo(
