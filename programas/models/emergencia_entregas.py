@@ -380,7 +380,3 @@ class TrazaEntrega(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Las trazas de una entrega no se eliminan.")
-
-
-# Viven en su módulo; se importan al final para que `programas.models` los exponga: apariencia del link público
-# (análisis 011), importación de personas por Excel (análisis #1470) y stock de insumos (análisis 010).

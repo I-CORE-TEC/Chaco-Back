@@ -37,8 +37,8 @@ el código existente:
 | `templates/` | presentación |
 
 En `programas` los servicios y las vistas están partidos por producto (`becas.py`,
-`dispositivos.py`, `cupo.py`, `siis.py`…); los modelos de los dos productos
-conviven en `programas/models/__init__.py`.
+`dispositivos.py`, `cupo.py`, `siis.py`…); los modelos también, en
+`programas/models/`, y se importan siempre desde `programas.models`.
 
 **Helpers canónicos** (si el código hace lo mismo a mano, es duplicado):
 
