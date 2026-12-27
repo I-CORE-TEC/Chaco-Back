@@ -8,7 +8,6 @@ implementación se habría desincronizado con la primera regla que cambiara.
 
 import logging
 import re
-import threading
 from dataclasses import dataclass, field
 
 from django.core.cache import cache
@@ -18,6 +17,7 @@ from django.db.models import Count, Exists, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce, Concat
 from django.utils import timezone
 
+from core.hilos import en_un_hilo
 from programas.models import (
     AltaIntermediaSIIS,
     CorridaSiis,
@@ -1244,10 +1244,6 @@ def correr(
         invalidar_conteos(corrida.programa_id)
 
 
-def _en_un_hilo(funcion):
-    threading.Thread(target=funcion, daemon=True).start()
-
-
 def lanzar(corrida, *, responsable=None, ejecutor=None):
     """Arranca la corrida sin hacer esperar al request.
 
@@ -1256,10 +1252,6 @@ def lanzar(corrida, *, responsable=None, ejecutor=None):
     """
 
     def trabajo():
-        try:
-            correr(corrida, responsable=responsable)
-        finally:
-            # Django abre una conexión por hilo; sin esto queda colgada.
-            connection.close()
+        correr(corrida, responsable=responsable)
 
-    (ejecutor or _en_un_hilo)(trabajo)
+    (ejecutor or en_un_hilo)(trabajo)

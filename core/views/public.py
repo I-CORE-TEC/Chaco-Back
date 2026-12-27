@@ -185,7 +185,3 @@ def relevamientos_view(request):
 def relevamiento_detail_view(request, relevamiento_id):
     """Compatibilidad para enlaces legacy de relevamientos."""
     return redirect("becas:relevamientos")
-
-
-def error_500_view(request):
-    return render(request, "500.html")
