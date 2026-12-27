@@ -1042,8 +1042,15 @@ def formulario_resolver_duplicado(request, pk):
 
     decision = request.POST.get("decision")
     with transaction.atomic():
-        formulario = Formulario.objects.select_for_update().get(pk=formulario.pk)
-        previo = Formulario.objects.select_for_update().filter(pk=formulario.duplicado_de_id).first()
+        # Las dos cargas en una consulta y por pk: es el orden en que las toma el cruce del
+        # padrón, y al revés los dos se esperarían entre sí (Cambio 687).
+        cargas = {
+            carga.pk: carga
+            for carga in Formulario.objects.select_for_update()
+            .filter(pk__in=[formulario.pk, formulario.duplicado_de_id])
+            .order_by("pk")
+        }
+        formulario, previo = cargas[formulario.pk], cargas.get(formulario.duplicado_de_id)
         if previo is None:
             messages.error(request, "No se encontró la carga anterior vinculada.")
             return redirect(url_del_caso(request, formulario))
