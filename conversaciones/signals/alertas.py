@@ -7,6 +7,7 @@ from django.dispatch import receiver
 from legajos.services import AlertasService
 
 from ..models import Conversacion, Mensaje
+from ..permisos import GRUPOS_OPERADORES
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,7 @@ def alerta_nueva_conversacion(sender, instance, created, **kwargs):
 
             operador_ids = list(
                 User.objects.filter(
-                    groups__name__in=["Conversaciones", "OperadorCharla"],
+                    groups__name__in=GRUPOS_OPERADORES,
                     is_active=True,
                 )
                 .distinct()

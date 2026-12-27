@@ -8,7 +8,7 @@ from django.utils import timezone
 from core.utils_fechas import q_rango_local
 
 from ..models import ColaAsignacion, Conversacion, Mensaje, MetricasOperador
-from ..permisos import es_operador_restringido, puede_operar
+from ..permisos import GRUPOS_OPERADORES, es_operador_restringido, puede_operar
 
 
 def usuario_tiene_permiso_conversaciones(user):
@@ -95,16 +95,14 @@ def get_estadisticas_lista():
 
 def get_operadores_con_carga():
     return (
-        User.objects.filter(groups__name__in=["Conversaciones", "OperadorCharla"])
+        User.objects.filter(groups__name__in=GRUPOS_OPERADORES)
         .annotate(conversaciones_activas=Count("conversacion", filter=Q(conversacion__estado="activa")))
         .order_by("first_name", "last_name")
     )
 
 
 def get_todos_los_operadores():
-    return User.objects.filter(groups__name__in=["Conversaciones", "OperadorCharla"]).order_by(
-        "first_name", "last_name"
-    )
+    return User.objects.filter(groups__name__in=GRUPOS_OPERADORES).order_by("first_name", "last_name")
 
 
 def get_conversacion_detalle_queryset():

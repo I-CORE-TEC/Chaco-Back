@@ -163,6 +163,7 @@ class LlegadasView(GuardiaView):
 
     def get(self, request, pk):
         ahora = timezone.now()
+        origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         buscado = "dni" in request.GET
         # Las sugerencias piden lo mismo que el endpoint: `ciudadano.ver` (ver `PersonasSugeridasView`).
         url_sugerencias = (
@@ -183,7 +184,7 @@ class LlegadasView(GuardiaView):
             derivacion = self._derivacion_pedida(request.GET["derivacion"])
             if derivacion is None:
                 messages.warning(request, "Esa derivación ya no está para recibir. Buscá a la familia de nuevo.")
-                return redirect(self.url("llegadas"))
+                return redirect(self.url("llegadas", edificio=origen.edificio_id))
             tarjeta = self._tarjeta(derivacion, ahora)
         if resultado is not None and resultado.resultado == servicio.BUSQUEDA_DERIVACION:
             tarjeta = self._tarjeta(resultado.derivacion, ahora)
@@ -193,7 +194,6 @@ class LlegadasView(GuardiaView):
         en_curso = Paginator(llegadas["en_curso"], LLEGADAS_POR_PAGINA).get_page(request.GET.get("en_curso_pag"))
         sin_derivacion = resultado is not None and resultado.resultado == servicio.BUSQUEDA_SIN_DERIVACION
         caso_abierto = resultado.caso_abierto if sin_derivacion else None
-        origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         contexto = self.contexto(
             1,
             url_dispositivo=origen.url,
@@ -223,7 +223,7 @@ class LlegadasView(GuardiaView):
             pendientes=pantalla.filas_de_llegadas(
                 pendientes,
                 ahora,
-                lambda derivacion: self.url("llegadas", derivacion=derivacion.pk),
+                lambda derivacion: self.url("llegadas", derivacion=derivacion.pk, edificio=origen.edificio_id),
                 lambda derivacion: self.url("aceptar", derivacion.pk),
             ),
             pendientes_pagina=pendientes,

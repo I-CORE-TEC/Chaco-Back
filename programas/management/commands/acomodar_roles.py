@@ -13,8 +13,8 @@ Qué hace, en una sola transacción:
    nombre, la descripción, el programa, el estado activo y las capacidades del código. En los de
    Becas conserva las capacidades opt-in que se hayan tildado a mano.
 2. **«Dashboard» y «Reportes»:** quien tenga alguno recibe «Consulta general», que los une. Si al rol
-   se le sumó a mano algo que «Consulta general» no trae, no se toca y se informa, salvo que se lo
-   nombre en ``--desactivar``.
+   se le sumó a mano algo que «Consulta general» no trae, no se toca y se informa, aunque todos sus
+   usuarios estén inactivos, salvo que se lo nombre en ``--desactivar``.
 3. **Roles retirados y roles creados a mano:** los desactiva. No borra ninguno: se reactivan desde
    Roles. Uno con usuarios activos **no** se toca y se informa, salvo que se lo nombre en
    ``--desactivar``.
@@ -29,6 +29,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from conversaciones.permisos import GRUPOS_OPERADORES
 from core import rbac
 from programas.management.commands.seed_becas import (
     CAPACIDADES_OPT_IN,
@@ -52,9 +53,6 @@ CLAVE_CONSULTA_GENERAL = "menu.consulta_general"
 
 #: Roles que el sistema sembraba y ya no, y que se unen en «Consulta general».
 CLAVES_UNIDAS = ("menu.dashboard", "menu.reportes")
-
-#: Grupos que Conversaciones busca por nombre y crea `setup_conversaciones`: no son roles de más.
-GRUPOS_CONVERSACIONES = ("Conversaciones", "OperadorCharla")
 
 
 def roles_del_sistema():
@@ -250,7 +248,7 @@ class Command(BaseCommand):
         del_sistema = {rol.clave for rol in roles_del_sistema()}
         sobrantes = [
             grupo
-            for grupo in Group.objects.exclude(name__in=[*GRUPOS_FUNCIONALES, *GRUPOS_CONVERSACIONES])
+            for grupo in Group.objects.exclude(name__in=[*GRUPOS_FUNCIONALES, *GRUPOS_OPERADORES])
             .select_related("meta")
             .order_by("name")
             if getattr(getattr(grupo, "meta", None), "clave", None) not in del_sistema
@@ -267,9 +265,16 @@ class Command(BaseCommand):
                 self.stdout.write(f"  · {grupo.name}: ya estaba inactivo")
                 continue
             usuarios = _usuarios_activos(grupo)
-            if usuarios and grupo.name not in forzados:
-                self._aviso(f"{grupo.name}: tiene {usuarios} usuario(s) activo(s), no se toca")
-                continue
+            if grupo.name not in forzados:
+                if usuarios:
+                    self._aviso(f"{grupo.name}: tiene {usuarios} usuario(s) activo(s), no se toca")
+                    continue
+                # A quien quedó en «Dashboard» o «Reportes» el paso 2 no lo pudo pasar. Aunque esté
+                # inactivo, desactivar su rol lo dejaría sin ninguno el día que se lo reactive.
+                sin_pasar = grupo.user_set.count() if meta.clave in CLAVES_UNIDAS else 0
+                if sin_pasar:
+                    self._aviso(f"{grupo.name}: tiene {sin_pasar} usuario(s) inactivo(s) sin pasar, no se toca")
+                    continue
             meta.activo = False
             meta.save()
             self.stdout.write(

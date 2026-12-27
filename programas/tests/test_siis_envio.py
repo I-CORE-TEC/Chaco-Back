@@ -793,6 +793,21 @@ class ComandoReenvioTests(_BaseEnvioTest):
         self.assertEqual(self.enviar.call_args.args[0].pk, self.formulario.pk)
         self.assertIn("1 reintentado", salida.getvalue())
 
+    def test_no_le_atribuye_a_siis_lo_que_freno_datanach(self):
+        EnvioSIIS.objects.create(formulario=self.formulario, estado=EnvioSIIS.Estado.ERROR, documento="1")
+        self.enviar.side_effect = None
+        self.enviar.return_value = EnvioSIIS(
+            formulario=self.formulario,
+            estado=EnvioSIIS.Estado.RECHAZADO,
+            codigo_error=EnvioSIIS.DUPLICADO_LOCAL,
+            documento="1",
+        )
+        salida = StringIO()
+        call_command("reenviar_siis_pendientes", "--aplicar", stdout=salida)
+        self.assertIn(f"caso #{self.formulario.pk}: No informado", salida.getvalue())
+        self.assertNotIn("Rechazado por SIIS", salida.getvalue())
+        self.assertIn("1 reintentado(s): 1 no_informado.", salida.getvalue())
+
     def test_no_toma_casos_de_programas_sin_siis(self):
         ProgramaSiis.objects.filter(pk=self.programa.pk).update(siis_programa_id=None)
         EnvioSIIS.objects.create(

@@ -3159,8 +3159,8 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
 
         Releer la fila en cada `clean()` cuesta una consulta en **toda** edición de
         convocatoria, incluidas las que no tocan el alcance; con la foto de la carga
-        la comparación es en memoria y solo se paga el `exists()` de relevamientos
-        cuando el alcance de verdad cambió.
+        la comparación es en memoria y la consulta de `inscriptos_por_relevamiento`
+        solo se paga cuando el segmento, el subsegmento u «Otorga beneficio» cambiaron.
         """
         instancia = super().from_db(db, field_names, values)
         if all(campo in field_names for campo in cls.CAMPOS_DE_ALCANCE):
@@ -4561,9 +4561,12 @@ class EnvioSIIS(models.Model):
     #: reintentos (:func:`~programas.services.proceso_masivo.casos_con_errores_agotados`).
     LIBERADO = "INCIERTO_LIBERADO"
 
+    #: SIIS-05: la misma persona ya se informó en el mismo plan desde otro caso.
+    DUPLICADO_LOCAL = "DUPLICADO_LOCAL"
+
     #: Rechazos que decidió Datañach **sin llamar a SIIS** (``siis_envio._reservar``): la
     #: pantalla no puede decir «Rechazado por SIIS» de un alta que SIIS nunca vio.
-    CODIGOS_SIN_LLAMAR_A_SIIS = frozenset({"ALTA_DE_OFICIO", "EXCLUIDO_POR_LISTA", "DUPLICADO_LOCAL"})
+    CODIGOS_SIN_LLAMAR_A_SIIS = frozenset({"ALTA_DE_OFICIO", "EXCLUIDO_POR_LISTA", DUPLICADO_LOCAL})
 
     #: **No es una columna.** Lo marca el servicio en el objeto que devuelve:
     #: ``True`` si este intento lo hizo esta llamada, ``False`` si lo que volvió
