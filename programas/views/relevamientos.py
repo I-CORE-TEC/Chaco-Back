@@ -643,9 +643,17 @@ def convocatoria_export_lista_espera(request, pk):
             prefijo="formulario__",
         )
         .select_related("formulario__ciudadano", "segmento")
-        # El CSV no abre las respuestas del formulario; traerlas es ancho de fila
-        # y un json.loads por entrada.
-        .defer("formulario__data")
+        # Solo lo que va al CSV: con las otras columnas JSON del caso (la definición sola son ~7 KB)
+        # la lectura de 5.000 filas pasaba de 0,06 a 2,9 s (Cambio 688).
+        .only(
+            "posicion",
+            "fecha_ingreso",
+            "segmento__nombre",
+            "formulario__datos_identificacion",
+            "formulario__ciudadano__nombre",
+            "formulario__ciudadano__apellido",
+            "formulario__ciudadano__dni",
+        )
         .order_by("posicion")
     )
     for entrada in entradas:
