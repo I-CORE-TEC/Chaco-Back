@@ -1,5 +1,6 @@
 """La apariencia en las pantallas del link y en el correo: la propia en todas, y sin propia, lo de siempre."""
 
+import re
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -7,6 +8,7 @@ from django.core import mail
 from django.test import Client
 from django.urls import reverse
 
+from core.colores import CONTRASTE_MINIMO, contraste_con_blanco
 from programas.models import AparienciaLinkPublico, Formulario
 from programas.services import apariencia as servicio
 from programas.services.inscripcion_publica import enviar_confirmacion_inscripcion
@@ -37,6 +39,19 @@ class PantallasDelLinkTests(AparienciaTestCase):
         self.assertContains(resp, "Preinscripción alumnos del último año")
         self.assertContains(resp, "--di-color-1: #5059bc; --di-color-2: #f98dff; --di-color-pie: #252f40")
         self.assertContains(resp, "mini-logo")
+
+    def test_la_imagen_de_fondo_reemplaza_el_degrade_y_el_texto_se_lee(self):
+        sin_imagen = self.client.get(self._paso1(self.link))
+        self.assertNotContains(sin_imagen, '<div class="di-panel-fondo"')
+        con_imagen = self.crear_apariencia(nombre="Con foto", imagen_fondo=png())
+        servicio.asignar(self.link, con_imagen)
+        resp = self.client.get(self._paso1(self.link))
+        self.assertContains(resp, 'class="di-panel-head di-panel-head--fondo"')
+        self.assertContains(resp, f"/portal/inscripcion/apariencia/{con_imagen.clave_publica}/fondo/")
+        # El velo es negro: el peor caso es una foto blanca.
+        velo = re.search(r"\.di-panel-fondo::after \{[^}]*background: rgb\(0 0 0 / (\.\d+)\)", resp.content.decode())
+        gris = round(255 * (1 - float(velo[1])))
+        self.assertGreaterEqual(contraste_con_blanco(f"#{gris:02x}{gris:02x}{gris:02x}"), CONTRASTE_MINIMO)
 
     def test_no_disponible_y_demasiados_intentos_tambien_la_llevan(self):
         with patch("portal.views.inscripcion.paso1_excedido", return_value=True):

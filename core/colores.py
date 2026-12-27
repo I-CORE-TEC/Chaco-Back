@@ -31,31 +31,14 @@ def _luminancia(canales):
     return 0.2126 * rojo + 0.7152 * verde + 0.0722 * azul
 
 
-def _contra_blanco(canales):
-    return 1.05 / (_luminancia(canales) + 0.05)
-
-
 def contraste_con_blanco(color):
     """Relación de contraste WCAG entre ``color`` y el texto blanco, de 1 a 21."""
-    return _contra_blanco(_canales(color))
+    return 1.05 / (_luminancia(_canales(color)) + 0.05)
 
 
 def contraste_legible(relacion):
     """``3.18`` → ``«3,1»``: se trunca, para que 4,49 no se lea como el 4,5 que no alcanza."""
     return f"{int(relacion * 10) / 10:.1f}".replace(".", ",")
-
-
-def opacidad_de_capa(color):
-    """Opacidad mínima (0,70 a 1) de una capa de ``color`` para que el texto blanco se lea sobre **cualquier** imagen.
-
-    El peor caso es un pixel blanco debajo de la capa. Un color justo en el mínimo da 1: la imagen no se ve.
-    """
-    canales = _canales(color)
-    for centesimas in range(70, 100):
-        alfa = centesimas / 100
-        if _contra_blanco(tuple(c * alfa + 255 * (1 - alfa) for c in canales)) >= CONTRASTE_MINIMO:
-            return alfa
-    return 1.0
 
 
 def validar_color(valor):
