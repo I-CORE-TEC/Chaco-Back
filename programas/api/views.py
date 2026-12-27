@@ -584,9 +584,8 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
                 )
         if not _captura_habilitada(rel, capturado_en):
             return _error("Solo se puede relevar dentro del período asignado.", campo.CODE_FUERA_DE_PERIODO)
-        if rel.estado == Relevamiento.Estado.EN_CURSO:
-            return Response(RelevamientoListSerializer(rel).data)
-        if not estados_relevamiento.iniciar(rel):
+        # Idempotente: la app reintenta el inicio tras un corte de red.
+        if not estados_relevamiento.iniciar(rel) and rel.estado != Relevamiento.Estado.EN_CURSO:
             return _error("Solo se puede iniciar un relevamiento asignado.", "RELEVAMIENTO_NO_ASIGNADO")
         return Response(RelevamientoListSerializer(rel).data)
 
@@ -606,8 +605,8 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
                 )
         if not _captura_habilitada(rel, capturado_en):
             return _error("Solo se puede relevar dentro del período asignado.", campo.CODE_FUERA_DE_PERIODO)
-        ya_cerrado = (Relevamiento.Estado.FINALIZADO, Relevamiento.Estado.EN_REVISION)
-        if rel.estado in ya_cerrado and campo.en_gracia(rel):
+        abiertos = (Relevamiento.Estado.EN_CURSO, Relevamiento.Estado.FINALIZANDO)
+        if not estados_relevamiento.finalizar(rel, desde=abiertos):
             # G1-04: la cola offline sube primero las personas y después el
             # «finalizar». Si el cron cerró el relevamiento en el medio, el
             # cierre ya ocurrió: devolverle un 400 a la app lo deja como
@@ -615,9 +614,8 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
             # hecho. Idempotente, igual que `iniciar` con un EN_CURSO.
             # `FINALIZANDO` **no** entra acá: ese sí tiene que terminar de pasar
             # a `FINALIZADO`, que es el camino normal.
-            return Response(RelevamientoListSerializer(rel).data)
-        abiertos = (Relevamiento.Estado.EN_CURSO, Relevamiento.Estado.FINALIZANDO)
-        if not estados_relevamiento.finalizar(rel, desde=abiertos):
+            if rel.estado in estados_relevamiento.CAMPO_CERRADO and campo.en_gracia(rel):
+                return Response(RelevamientoListSerializer(rel).data)
             return _error("El relevamiento no está en curso.", campo.CODE_NO_EN_CURSO)
         return Response(RelevamientoListSerializer(rel).data)
 

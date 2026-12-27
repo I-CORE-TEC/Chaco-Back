@@ -1404,22 +1404,13 @@ def formulario_forzar_identidad(request, pk):
     return redirect(url_del_caso(request, formulario))
 
 
-# Estados desde los que se puede cerrar la revisión: el campo ya está cerrado,
-# sea porque alguien finalizó el relevamiento o porque se venció la fecha. A
-# EN_REVISION solo se llega por fecha (decisión del PM, 27/08/2026): no hay
-# forma manual de marcar un relevamiento «en revisión», así que terminar
-# también tiene que poder hacerse desde FINALIZADO o el cierre quedaría
-# esperando el vencimiento.
-ESTADOS_TERMINABLES = (Relevamiento.Estado.FINALIZADO, Relevamiento.Estado.EN_REVISION)
-
-
 @login_required
 @requiere(CAP_REVISION_EDITAR)
 def relevamiento_terminar(request, pk):
     rel = get_object_or_404(Relevamiento.objects.select_related("convocatoria__segmento"), pk=pk)
     assert_alcance_relevamiento(request.user, rel)
     if request.method == "POST":
-        if rel.estado not in ESTADOS_TERMINABLES:
+        if rel.estado not in estados_relevamiento.CAMPO_CERRADO:
             messages.error(request, "Solo se puede terminar un relevamiento finalizado o en revisión.")
         elif rel.convocatoria.es_informativa:
             # Análisis #1509 (RF-6): en una convocatoria informativa los casos no se
@@ -1443,7 +1434,7 @@ def relevamiento_terminar(request, pk):
 
 
 def _terminar(request, rel):
-    if estados_relevamiento.terminar(rel, desde=ESTADOS_TERMINABLES):
+    if estados_relevamiento.terminar(rel):
         messages.success(request, "Relevamiento terminado.")
     else:
         messages.error(request, "Solo se puede terminar un relevamiento finalizado o en revisión.")

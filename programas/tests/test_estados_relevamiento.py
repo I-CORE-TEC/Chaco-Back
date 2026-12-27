@@ -1,6 +1,7 @@
 """Las transiciones de un relevamiento son las mismas desde la app y desde la web (Cambio 690)."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils import timezone
@@ -33,6 +34,30 @@ class EstadosRelevamientoTests(_BaseApiTest):
         self.rel.refresh_from_db()
         self.assertEqual(self.rel.estado, Estado.TERMINADO)
         self.assertIsNone(self.rel.fecha_finalizado)
+
+    def test_si_otro_llego_primero_la_app_recibe_ok_por_lo_que_ya_esta_hecho(self):
+        """Un 400 acá la app lo guarda como falla permanente (G1-04)."""
+        self.autenticar(self.terri)
+        for accion, leido, en_la_base in (
+            ("iniciar", Estado.ASIGNADO, Estado.EN_CURSO),
+            ("finalizar", Estado.EN_CURSO, Estado.FINALIZADO),
+            ("finalizar", Estado.EN_CURSO, Estado.EN_REVISION),
+        ):
+            with self.subTest(accion=accion, en_la_base=en_la_base):
+                self._poner(estado=leido)
+                mover = estados_relevamiento._mover
+
+                def con_carrera(*args, **kwargs):
+                    Relevamiento.objects.filter(pk=self.rel.pk).update(
+                        estado=en_la_base, fecha_finalizado=timezone.now()
+                    )
+                    return mover(*args, **kwargs)
+
+                with patch.object(estados_relevamiento, "_mover", con_carrera):
+                    resp = self.client.post(reverse(f"becas_api:relevamiento-{accion}", args=[self.rel.pk]))
+
+                self.assertEqual(resp.status_code, 200, resp.content)
+                self.assertEqual(resp.json()["estado"], en_la_base)
 
     def test_volver_a_campo_limpia_las_dos_marcas_de_cierre(self):
         ahora = timezone.now()

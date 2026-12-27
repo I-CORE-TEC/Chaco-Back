@@ -956,8 +956,7 @@ def relevamiento_reabrir(request, pk):
     assert_alcance_relevamiento(request.user, rel)
     if _rechazar_si_pausado(request, rel):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
-    cerrados = (Relevamiento.Estado.FINALIZADO, Relevamiento.Estado.EN_REVISION)
-    if rel.estado not in cerrados:
+    if rel.estado not in estados_relevamiento.CAMPO_CERRADO:
         messages.error(request, "Solo se puede volver a campo un relevamiento finalizado o en revisión.")
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
@@ -982,7 +981,7 @@ def relevamiento_reabrir(request, pk):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
     estado_anterior = rel.estado
-    if not estados_relevamiento.volver_a_campo(rel, desde=cerrados, fecha_hasta=fecha_hasta):
+    if not estados_relevamiento.volver_a_campo(rel, desde=estados_relevamiento.CAMPO_CERRADO, fecha_hasta=fecha_hasta):
         messages.error(request, "Solo se puede volver a campo un relevamiento finalizado o en revisión.")
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
     # El relevamiento no tiene traza propia (a diferencia de los casos y los
