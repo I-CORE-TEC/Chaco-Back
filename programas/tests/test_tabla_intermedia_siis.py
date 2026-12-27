@@ -106,7 +106,7 @@ class SincronizarTests(_BaseTablaTest):
         alta, _ = self.guardar()
 
         with patch("programas.services.siis_envio.cargar_beneficiario", _alta_ok):
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         alta.refresh_from_db()
         self.assertEqual(cuenta["altas"], 1)
@@ -126,17 +126,17 @@ class SincronizarTests(_BaseTablaTest):
             return _alta_ok(payload)
 
         with patch("programas.services.siis_envio.cargar_beneficiario", espiar):
-            sincronizar_tabla_intermedia(self.user)
+            sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         self.assertNotEqual(mandados[0]["apellido"], "OTRO APELLIDO")
 
     def test_lo_ya_sincronizado_no_se_vuelve_a_mandar(self):
         self.guardar()
         with patch("programas.services.siis_envio.cargar_beneficiario", _alta_ok):
-            sincronizar_tabla_intermedia(self.user)
+            sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         with patch("programas.services.siis_envio.cargar_beneficiario") as api:
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         api.assert_not_called()
         self.assertEqual(cuenta["altas"], 0)
@@ -146,7 +146,7 @@ class SincronizarTests(_BaseTablaTest):
         alta, _ = self.guardar()
 
         with patch("programas.services.siis_envio.cargar_beneficiario", _rechazo):
-            cuenta = sincronizar_tabla_intermedia(self.user)
+            cuenta = sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         alta.refresh_from_db()
         self.assertEqual(cuenta["rechazadas"], 1)
@@ -159,7 +159,7 @@ class SincronizarTests(_BaseTablaTest):
         )
 
         with patch("programas.services.siis_envio.cargar_beneficiario") as api:
-            sincronizar_tabla_intermedia(self.user)
+            sincronizar_tabla_intermedia(self.user, filtrar_materias=False)
 
         alta.refresh_from_db()
         api.assert_not_called()

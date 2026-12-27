@@ -134,7 +134,7 @@ class Command(ComandoSiisBase):
         return crudos, sensibles
 
     def _casos(self, options, estados):
-        """``[(pk, estado, programa_id), ...]`` de los casos a informar, en orden de pk.
+        """``([(pk, estado, programa_id), ...], afuera)``: los casos a informar, en orden de pk.
 
         Solo lo que el resumen necesita: los casos completos se traen de a lotes
         recién al procesarlos (``proceso_masivo.hidratar``). Traerlos todos acá
@@ -159,8 +159,6 @@ class Command(ComandoSiisBase):
             .filter(proceso_masivo.Q_CONVOCATORIA_CON_BENEFICIO)
             .order_by("pk")
         )
-        # Cambio 659: la lista de exclusión vale siempre, sin flag que la levante.
-        casos = proceso_masivo.sin_los_que_no_se_envian(casos)
         if options["convocatoria"]:
             casos = casos.filter(relevamiento__convocatoria_id=options["convocatoria"])
         if options["relevamiento"]:
@@ -175,14 +173,15 @@ class Command(ComandoSiisBase):
         if options["reintentar_rechazados"]:
             repetibles.append(EnvioSIIS.Estado.RECHAZADO)
         casos = casos.filter(Q(ultimo_envio__isnull=True) | Q(ultimo_envio__in=repetibles))
-        # Cambio 90: a SIIS solo van los DNI de aprobados_materias. Cualquier
-        # camino que llegue a SIIS respeta la misma regla; este es uno de ellos.
-        if not options["sin_filtro_materias"]:
-            casos = casos.filter(ciudadano__dni__in=proceso_masivo.dnis_aprobados_materias())
+        # La lista de exclusión (Cambio 659) y la pausa valen siempre, sin flag que
+        # las levante; las materias (Cambio 90), salvo --sin-filtro-materias.
+        casos, afuera = proceso_masivo.con_las_reglas_del_masivo(
+            casos, filtrar_materias=not options["sin_filtro_materias"]
+        )
         casos = casos.values_list("pk", "estado", "relevamiento__convocatoria__segmento__programa_id")
         if options["limite"]:
             casos = casos[: options["limite"]]
-        return list(casos)
+        return list(casos), afuera
 
     # ── Orquestación ────────────────────────────────────────────────────────
 
@@ -201,13 +200,14 @@ class Command(ComandoSiisBase):
 
         solicitante = self._solicitante(options["usuario"])
         try:
-            casos = self._casos(options, estados)
+            casos, afuera = self._casos(options, estados)
         except proceso_masivo.TablaAprobadosMateriasFaltante as exc:
             raise CommandError(str(exc)) from exc
         if options["sin_filtro_materias"]:
             self._log("SIN filtro por aprobados_materias: se consideran todos los casos.", self.style.WARNING)
 
         self.informar_lista_de_exclusion()
+        self.informar_fuera_por_reglas(afuera)
 
         ya_enviados = (
             EnvioSIIS.objects.filter(estado=EnvioSIIS.Estado.ENVIADO).values("formulario_id").distinct().count()

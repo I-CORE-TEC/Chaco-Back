@@ -771,6 +771,7 @@ class EnviarBeneficiarioTests(ArmarPayloadTests):
 class ComandoReenvioTests(_BaseEnvioTest):
     def setUp(self):
         super().setUp()
+        crear_tabla_aprobados_materias("20301234")
         self.enviar = patch("programas.management.commands.reenviar_siis_pendientes.enviar_beneficiario_a_siis").start()
         self.addCleanup(patch.stopall)
         self.enviar.side_effect = lambda f, u, **kw: EnvioSIIS(formulario=f, estado=EnvioSIIS.Estado.ENVIADO, siis_id=1)
