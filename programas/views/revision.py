@@ -50,6 +50,7 @@ from programas.selectors.revision import (
     contexto_respuestas,
     contexto_siis,
 )
+from programas.services import estados_relevamiento
 from programas.services.acreditacion import acreditar_caso_sin_legajo
 from programas.services.autorizacion import (
     assert_alcance_formulario,
@@ -1423,8 +1424,7 @@ def relevamiento_terminar(request, pk):
         elif rel.convocatoria.es_informativa:
             # Análisis #1509 (RF-6): en una convocatoria informativa los casos no se
             # resuelven, así que ninguno queda «sin revisar».
-            _terminar(rel)
-            messages.success(request, "Relevamiento terminado.")
+            _terminar(request, rel)
         else:
             # BEC-10 (decisión D-B10): un caso en lista de espera **ya está
             # revisado**. Entró, se le miró el cupo y no había: queda esperando
@@ -1438,12 +1438,12 @@ def relevamiento_terminar(request, pk):
                 aclaracion = f" ({en_espera} en lista de espera no cuentan)" if en_espera else ""
                 messages.error(request, f"Quedan {pendientes} caso(s) sin revisar{aclaracion}.")
             else:
-                _terminar(rel)
-                messages.success(request, "Relevamiento terminado.")
+                _terminar(request, rel)
     return redirect("becas:revision_formularios", relevamiento_pk=rel.pk)
 
 
-def _terminar(rel):
-    rel.estado = Relevamiento.Estado.TERMINADO
-    rel.cerrado_automaticamente_en = None
-    rel.save(update_fields=["estado", "cerrado_automaticamente_en", "modificado"])
+def _terminar(request, rel):
+    if estados_relevamiento.terminar(rel, desde=ESTADOS_TERMINABLES):
+        messages.success(request, "Relevamiento terminado.")
+    else:
+        messages.error(request, "Solo se puede terminar un relevamiento finalizado o en revisión.")
