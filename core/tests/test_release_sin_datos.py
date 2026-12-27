@@ -103,7 +103,7 @@ class ReleaseSinDatosTests(SimpleTestCase):
         self.assertIn("scripts/check_datos_personales.py", flujo)
 
     def test_el_gate_del_ci_corre_tambien_en_push_a_development(self):
-        """Hasta RED-20, un push directo a `development` no dispara ningún otro check."""
+        """Defensa en profundidad: sin rulesets, un push directo tiene que dejar un check rojo visible."""
         flujo = (RAIZ / ".github/workflows/pr-datos.yml").read_text(encoding="utf-8")
 
         disparadores = flujo[flujo.index("\non:") : flujo.index("\npermissions:")]
