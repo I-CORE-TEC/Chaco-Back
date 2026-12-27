@@ -1,0 +1,28 @@
+{% extends "includes/base.html" %}
+{% load nodo_ui static %}
+{% block title %}Becas · {{ apariencia.nombre }}{% endblock %}
+
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-apariencia.css' %}">{% endblock %}
+
+{% block main-content %}
+<div class="space-y-5">
+  {% url 'becas:apariencias' as url_apariencias %}
+  {% if apariencia.es_sistema %}{% firstof "La de siempre: no se edita ni se archiva. Se ve en los links de un programa sin predeterminada." as texto_bajada %}{% else %}{% firstof apariencia.programa.nombre as texto_bajada %}{% endif %}
+  {% page_header titulo=apariencia.nombre eyebrow="Apariencias del link público" bajada=texto_bajada volver_url=url_apariencias volver_label="apariencias" %}
+    {% if apariencia.es_sistema %}
+    <a href="{% url 'becas:apariencia_crear' %}" class="btn-nodo btn-tertiary btn-base"><i class="fas fa-copy" aria-hidden="true"></i> Crear una a partir de esta</a>
+    {% else %}
+    <a href="{% url 'becas:apariencia_editar' apariencia.pk %}" class="btn-nodo btn-brand btn-base"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+    {% endif %}
+  {% endpage_header %}
+  <div class="flex items-center gap-2 flex-wrap text-sm text-body">
+    {% include "components/_paleta.html" with colores=apariencia.paleta only %}
+    {% include "programas/becas/apariencias/_estado_badge.html" with apariencia=apariencia only %}
+    {% if apariencia.es_predeterminada %}<span class="badge badge-info">Predeterminada</span>{% endif %}
+    <span>{{ apariencia.links_en_curso }} link{{ apariencia.links_en_curso|pluralize }} abierto{{ apariencia.links_en_curso|pluralize }}</span>
+  </div>
+  {% include "components/_vista_previa_link.html" with vista=vista_previa only %}
+</div>
+{% endblock %}
+
+{% block customJS %}<script src="{% static 'custom/js/nodo-apariencia.js' %}"></script>{% endblock %}

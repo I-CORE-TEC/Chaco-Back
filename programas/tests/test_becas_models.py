@@ -82,6 +82,14 @@ COLUMNAS_UUID_AMPLIADAS = (
     ("programas.EntregaKit", "uuid_cliente", "programas_entregakit", "uuid_cliente", "programas.0136"),
     # Análisis 010: el identificador de toda operación de stock (idempotencia, RN-010-18).
     ("programas.OperacionStock", "uuid_cliente", "programas_operacionstock", "uuid_cliente", "programas.0145"),
+    # Cambio 685: el identificador con que el link público pide las imágenes de una apariencia.
+    (
+        "programas.AparienciaLinkPublico",
+        "clave_publica",
+        "programas_apariencialinkpublico",
+        "clave_publica",
+        "programas.0152",
+    ),
     ("users.SolicitudCambioEmail", "token", "users_solicitudcambioemail", "token", "users.0023"),
     ("legajos.LegajoAtencion", "id", "legajos_legajoatencion", "id", "legajos.0007"),
     ("legajos.AlertaCiudadano", "legajo", "legajos_alertaciudadano", "legajo_id", "legajos.0007"),

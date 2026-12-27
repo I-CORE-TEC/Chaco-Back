@@ -297,6 +297,19 @@ CATALOGO = [
         ],
     },
     {
+        "modulo": "becas_apariencias",
+        "label": "Becas — Apariencia del link público",
+        "tab": "becas",
+        "programas": ("BECAS",),  # SEC-06
+        "alcance": "programa",
+        "capacidades": [
+            (
+                "becas.apariencia.gestionar",
+                "Crear, editar y archivar las apariencias del link público (colores, textos y logos)",
+            ),
+        ],
+    },
+    {
         "modulo": "becas_revision",
         "label": "Becas — Revisión",
         "tab": "becas",

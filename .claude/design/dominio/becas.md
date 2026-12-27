@@ -285,6 +285,12 @@ En `programas/templates/programas/becas/relevamientos/relevamiento_detail.html`,
 público rotula **«Cupo ocupado (sin rechazadas)»** y lee `lugares_ocupados`; el territorial sigue con
 «Personas relevadas». La solapa muestra siempre el total de casos.
 
+Con link público, la caja del link suma **«Ver cómo se ve»** (`btn-secondary btn-base`, abre las pantallas del link sin
+inscribir a nadie) y la línea «Apariencia: <nombre>» con su paleta; y entre los formularios de la columna, «Apariencia
+del link» con un `select` (`componentes/apariencia_link.md`). El listado de apariencias clona la golden de Listado: la
+fila de DATAÑACH («Sistema») no se edita, solo se mira o se usa como punto de partida. El detalle de una apariencia y
+«Cómo se ve el link» son encabezado más la pieza de vista previa, sin solapas ni secciones propias.
+
 La misma pantalla lleva **«Importar personas»** en el encabezado (`btn-tertiary btn-sm`, solo con
 `becas.relevamiento.importar` y si hoy se le puede importar) y, debajo de los datos, la sección
 «Importaciones» (`_importaciones.html`): tabla densa sin columna de acciones, con el avance en

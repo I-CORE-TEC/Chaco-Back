@@ -211,6 +211,25 @@ def _importacion_de_becas(user, ruta):
     return rbac.puede(user, CAP_RELEVAMIENTO_IMPORTAR, programa=programa_becas(user))
 
 
+def _imagen_de_apariencia(user, ruta):
+    """El logo o el fondo de una apariencia del link público: quien ve ese programa en Becas.
+
+    La persona que se inscribe no pasa por acá: ``portal:apariencia_archivo`` los entrega sin sesión.
+    """
+    from django.db.models import Q
+
+    from programas.models import AparienciaLinkPublico
+    from programas.selectors.apariencia import apariencias_visibles
+    from programas.services.autorizacion import CAP_APARIENCIA_GESTIONAR, programa_becas
+
+    duenio = Q(logo=ruta) | Q(logo_secundario=ruta) | Q(imagen_fondo=ruta)
+    if not AparienciaLinkPublico.objects.filter(duenio).exists():
+        return None
+    if not rbac.puede_alguna(user, (CAP_APARIENCIA_GESTIONAR, "becas.relevamiento.ver"), programa=programa_becas(user)):
+        return False
+    return apariencias_visibles(user).filter(duenio).exists()
+
+
 def _archivo_de_campana(user, ruta):
     """El Excel y el HTML de una campaña: los mira quien ve las campañas.
 
@@ -410,6 +429,7 @@ REGLAS = (
     (rutas.PREFIJO_ADJUNTO_BECAS, _adjunto_de_becas),
     (rutas.PREFIJO_PADRON_BECAS, _padron_de_becas),
     (rutas.PREFIJO_IMPORTACION_BECAS, _importacion_de_becas),
+    (rutas.PREFIJO_APARIENCIA_BECAS, _imagen_de_apariencia),
     (rutas.PREFIJO_ADJUNTO_LEGAJO, _adjunto_de_legajo),
     (rutas.PREFIJO_FOTO_CIUDADANO, _foto_de_ciudadano),
     (rutas.PREFIJO_CONTACTO, _archivo_de_contacto),
