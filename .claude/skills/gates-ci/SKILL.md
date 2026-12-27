@@ -8,9 +8,9 @@ description: Qué corre el CI de Chaco en cada PR y en el release, qué bloquea 
 Movido desde `CLAUDE.md` (sección *Gates de CI*) para que cargue solo cuando hace falta. Las reglas que no pueden faltar nunca siguen en `CLAUDE.md`.
 
 Los PRs van contra `development`. Los checks obligatorios
-**tienen que estar en verde y la rama al día** para que GitHub deje mergear: lo exigen los
-dos rulesets aplicados el 27/12/2026 y versionados en
-[`docs/internal/rulesets/`](docs/internal/rulesets.md). Si cambia uno, se cambia el JSON y
+**tienen que estar en verde y la rama al día** para que GitHub deje mergear: lo exige el
+ruleset de `development`, aplicado el 27/12/2026. El de `main` solo impide borrarla o reescribirla.
+Los dos están versionados en [`docs/internal/rulesets/`](../../../docs/internal/rulesets.md). Si cambia uno, se cambia el JSON y
 el dueño del repo lo vuelve a aplicar.
 
 - **Backend CI** — `manage.py check --deploy` (`Django System Check`),

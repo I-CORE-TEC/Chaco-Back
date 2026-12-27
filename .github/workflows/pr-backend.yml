@@ -1,10 +1,9 @@
 name: Backend CI
 
-# También en `push` (RED-20, punto 4): hasta que estén aplicados los rulesets de
-# `docs/internal/rulesets/`, un `git push origin development` directo entra sin disparar
-# ningún workflow de verificación —todos son `on: pull_request`— pero sí dispara
-# `publish-main.yml`, que regenera `main` y es lo que se espeja a ECOM. Con esto un push
-# directo deja al menos un check rojo visible antes del espejo.
+# También en `push` (RED-20, punto 4), como defensa en profundidad: los rulesets de
+# `docs/internal/rulesets/` rechazan el push directo a `development`. Si alguna vez se
+# desactivan, un push directo dispararía `publish-main.yml`, que regenera `main` y es lo que
+# se espeja a ECOM; con esto deja al menos un check rojo visible antes del espejo.
 on:
   pull_request:
     branches:
@@ -89,7 +88,7 @@ jobs:
       # RED-14, RED-19 y RED-57. Va acá, adentro del job que ya es obligatorio en el
       # ruleset, y no como check nuevo: es el mismo tema (que las migraciones del PR estén
       # bien), tarda menos de un segundo, no necesita base ni dependencias, y un `context`
-      # nuevo hay que agregarlo a mano al ruleset del repo —que todavía no está aplicado—.
+      # nuevo hay que agregarlo a mano al ruleset del repo.
       # Revisa solo los archivos **agregados** respecto de la base: las migraciones ya
       # aplicadas en producción no se reescriben.
       - name: Contrato de las migraciones nuevas
@@ -193,7 +192,7 @@ jobs:
       #
       # Va como paso del job que ya es obligatorio y no como check nuevo: es el mismo
       # tema (la cobertura de este PR), reusa la medición que ya se hizo y no hay que
-      # tocar el ruleset del repo, que todavía no está aplicado.
+      # tocar el ruleset del repo.
       - name: Coverage por módulo crítico
         run: >
           coverage report --fail-under=90

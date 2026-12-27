@@ -89,7 +89,8 @@ docker compose -f docker-compose.prod.yml exec web python manage.py createsuperu
 
 > ⚠️ Si el ambiente se sembró con una versión anterior al 11/08/2026, puede existir un usuario
 > `admin` creado por un comando que se retiró. Cambiale la contraseña con
-> `python manage.py changepassword admin` o deshabilitalo.
+> `docker compose -f docker-compose.prod.yml exec web python manage.py changepassword admin`
+> o deshabilitalo.
 
 ## Actualización (deploys posteriores)
 

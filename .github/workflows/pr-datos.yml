@@ -1,7 +1,7 @@
 name: Datos
 
-# También en `push`, no solo en el PR: hasta que RED-20 cree los rulesets de rama,
-# un `git push origin development` directo entra sin disparar ningún workflow de
+# También en `push`, no solo en el PR: si se desactivan los rulesets de rama,
+# un `git push origin development` directo entraría sin disparar ningún workflow de
 # verificación, y el `--arbol` de `publish-main` mira el árbol **después** del
 # `export-ignore`. Sin este disparador, un `scripts/*.sql` forzado al índice se
 # quedaría en el repositorio sin que ningún check lo marque.

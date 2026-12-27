@@ -142,14 +142,21 @@ el mes en curso: cuando el mes en curso cambia, se mueve ahí también.
 
 ## 7. Publicá
 
-Commit a `development` (el sitio se publica solo con **Docs Auto Deploy**). El
-checkout es compartido con otras sesiones: **verificá la rama en el mismo comando
-que el commit** y, si estás en otra, usá un worktree desde `origin/development`.
+Por PR contra `development`: las reglas de la rama rechazan el push directo. El checkout es
+compartido con otras sesiones: **verificá la rama en el mismo comando que el commit** y, si
+estás en otra, usá un worktree desde `origin/development`.
 
 ```bash
-git add docs/client && [ "$(git branch --show-current)" = "development" ] \
-  && git commit -q -F <mensaje> && git push -q origin development
-gh run list --branch development --limit 2      # Docs Auto Deploy en verde
+git fetch origin development && git switch -c docs/horas-<AAAA-MM> origin/development
+git add docs/client && [ "$(git branch --show-current)" = "docs/horas-<AAAA-MM>" ] \
+  && git commit -q -F <mensaje> && git push -q -u origin docs/horas-<AAAA-MM>
+gh pr create --repo I-CORE-TEC/Chaco-Back --base development --fill
+```
+
+Se mergea como cualquier otro PR (`/auditoria pr <N>` y CI en verde) y el sitio se publica solo:
+
+```bash
+gh run list --repo I-CORE-TEC/Chaco-Back --branch development --limit 2   # Docs Auto Deploy en verde
 ```
 
 Cerrá la respuesta con lo cargado, los totales nuevos, el impacto en el

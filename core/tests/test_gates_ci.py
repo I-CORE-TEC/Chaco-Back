@@ -242,15 +242,12 @@ class RulesetsPropuestosTests(SimpleTestCase):
     def test_el_ruleset_de_development_no_deja_pasar_a_nadie_por_arriba(self):
         self.assertEqual(self.development["bypass_actors"], [])
 
-    def test_el_ruleset_de_main_bloquea_todo_salvo_github_actions(self):
-        """`main` es una release generada: la escribe `publish-main.yml` y nadie más."""
+    def test_el_ruleset_de_main_protege_la_historia_y_deja_publicar(self):
+        """`update` dejaría afuera a `publish-main.yml`: GitHub no acepta a la app de Actions como excepción."""
         tipos = {regla["type"] for regla in self.main["rules"]}
 
-        self.assertEqual(tipos, {"deletion", "non_fast_forward", "update"})
-        self.assertEqual(
-            self.main["bypass_actors"],
-            [{"actor_id": 15368, "actor_type": "Integration", "bypass_mode": "always"}],
-        )
+        self.assertEqual(tipos, {"deletion", "non_fast_forward"})
+        self.assertEqual(self.main["bypass_actors"], [])
 
     def test_el_ruleset_de_development_exige_exactamente_estos_checks(self):
         """Sacar un `context` del JSON no puede pasar en silencio.
@@ -322,7 +319,7 @@ class RulesetsPropuestosTests(SimpleTestCase):
 
 
 class PushDirectoADevelopmentTests(SimpleTestCase):
-    """Mientras no estén los rulesets, un push directo tiene que dejar un check rojo visible."""
+    """Defensa en profundidad: sin rulesets, un push directo tiene que dejar un check rojo visible."""
 
     def test_backend_y_performance_tambien_corren_en_push_a_development(self):
         for nombre in ("pr-backend.yml", "pr-performance.yml"):
@@ -748,8 +745,7 @@ class ContratoDeMigracionesTests(SimpleTestCase):
 
     No se agregó un check nuevo a propósito: el paso vive adentro de `Migration Check`,
     que ya está en `CHECKS_OBLIGATORIOS`. Un `context` nuevo hay que sumarlo a mano al
-    ruleset del repo —que todavía no está aplicado (RED-20, pendiente del dueño)—, así
-    que hasta entonces un job nuevo sería un check que nadie exige. El paso es
+    ruleset del repo: hasta entonces un job nuevo es un check que nadie exige. El paso es
     determinista y tarda menos de un segundo: no hay motivo para separarlo.
     """
 
@@ -801,7 +797,7 @@ class CoberturaTests(SimpleTestCase):
 
     Mismo molde que `ContratoDeMigracionesTests`: el paso vive adentro de
     `Tests & Coverage`, que ya está en `CHECKS_OBLIGATORIOS`, así que no hace falta
-    sumar un `context` nuevo al ruleset —que todavía no está aplicado—.
+    sumar un `context` nuevo al ruleset.
 
     Lo medido el 07-10-2026 con la suite completa, Python 3.12 + Django 5.2.17: 81 %
     con ramas sobre 23.315 sentencias y 6.192 ramas; los nueve módulos críticos, 94 %.

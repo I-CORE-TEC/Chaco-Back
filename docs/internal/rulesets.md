@@ -128,11 +128,14 @@ el JSON de acá: que cada `context` exista como job y que su workflow no filtre.
 
 `main` no es una rama de trabajo: la escribe `publish-main.yml` en cada push a
 `development` y de ahí sale el espejo al GitLab de ECOM y la imagen de PRD
-(ver [`branching.md`](branching.md)). El ruleset prohíbe `deletion`,
-`non_fast_forward` y `update` —o sea, **nadie la empuja**— con un único bypass: la
-app de GitHub Actions (`actor_id: 15368`, el id de `/apps/github-actions`), que es
-quien publica. Si alguna vez hay que tocar `main` a mano, el procedimiento es
-corregir `development` y dejar que el workflow republique.
+(ver [`branching.md`](branching.md)). El ruleset prohíbe `deletion` y `non_fast_forward`:
+nadie la borra ni reescribe su historia.
+
+**No frena un push directo.** Para eso haría falta `update` con una excepción para quien
+publica, y GitHub la rechaza: *«Actor GitHub Actions integration must be part of the ruleset
+source or owner organization»* (422, 27/12/2026). La salida completa es una GitHub App propia
+de la organización que publique en lugar del token de Actions. Mientras tanto, que nadie
+empuje `main` a mano es una regla del proceso: se corrige `development` y el workflow republica.
 
 ## 4. Workflows que también corren en `push`
 

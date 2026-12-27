@@ -20,8 +20,8 @@ runtime requeridos.
    estar protegida, o el bot no podrá pushear.
 3. Cambiar la rama por defecto del repositorio a `development` y re-apuntar los
    PR abiertos.
-4. Proteger `main` con un ruleset: restringir actualizaciones y bloquear force
-   pushes, con bypass solo para la app GitHub Actions.
+4. Proteger `main` con un ruleset contra borrado y force push
+   ([`rulesets.md`](rulesets.md)).
 5. Verificar en el servidor que `git status` esté limpio antes del primer pull.
 
 Nota: el disparo manual por `workflow_dispatch` (botón **Run workflow**) queda
