@@ -16,7 +16,7 @@ from django.db.models import Count, Q
 from django.templatetags.static import static
 from django.urls import reverse
 
-from core.colores import es_color, opacidad_de_capa
+from core.colores import es_color
 from core.db import q_uuid_en_texto
 from programas.models import AparienciaLinkPublico, Relevamiento
 from programas.services.autorizacion import programas_siis_visibles
@@ -91,11 +91,6 @@ class AparienciaEfectiva:
     @property
     def paleta(self):
         return [self.color_principal, self.segundo_color, self.color_pie]
-
-    @property
-    def opacidad_capa(self):
-        """La capa del color principal que va sobre la imagen de fondo, con punto decimal para CSS."""
-        return f"{opacidad_de_capa(self.color_principal):.2f}"
 
     @property
     def aclaracion_propia(self):

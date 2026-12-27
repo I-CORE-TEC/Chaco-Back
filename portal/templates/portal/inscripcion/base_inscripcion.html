@@ -33,13 +33,14 @@
             padding: 16px 20px 22px;
         }
 
-        /* Imagen de fondo: la imagen, una capa del color principal con la opacidad que mantiene
-           legible el texto blanco (la calcula el servidor) y arriba el contenido. */
+        /* Imagen de fondo: reemplaza el degradé. El velo es neutro, no tiñe, y alcanza para que el texto
+           blanco se lea hasta sobre una foto blanca (4,5:1, medido en test_apariencia_link). */
         .di-panel-head--fondo { position: relative; background: var(--di-color-1); }
         .di-panel-head--fondo > :not(.di-panel-fondo) { position: relative; }
         .di-panel-fondo { position: absolute; inset: 0; overflow: hidden; }
         .di-panel-fondo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .di-panel-fondo::after { content: ""; position: absolute; inset: 0; background: var(--di-color-1); opacity: var(--di-capa); }
+        .di-panel-fondo::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / .55); }
+        .di-panel-head--fondo :is(.di-brand__tag, .di-panel-label, .di-panel-lead, .di-step__circle, .di-step__label small) { opacity: 1; }
 
         .di-brand { display: flex; align-items: center; gap: 12px; }
         .di-brand__logo {
@@ -172,9 +173,9 @@
 </head>
 <body{% if vista_previa %} inert{% endif %}>
     {% if gtm_container_id and not vista_previa %}{% include "portal/inscripcion/_gtm_body.html" %}{% endif %}
-    {% comment %}Los tres colores y la capa son lo único de la apariencia que llega a CSS: el
-    selector solo deja pasar `#rrggbb` y la opacidad la calcula el servidor (análisis 011).{% endcomment %}
-    <div class="di-shell" style="--di-color-1: {{ apariencia.color_principal }}; --di-color-2: {{ apariencia.segundo_color }}; --di-color-pie: {{ apariencia.color_pie }}; --di-capa: {{ apariencia.opacidad_capa }}">
+    {% comment %}Los tres colores son lo único de la apariencia que llega a CSS: el
+    selector solo deja pasar `#rrggbb` (análisis 011).{% endcomment %}
+    <div class="di-shell" style="--di-color-1: {{ apariencia.color_principal }}; --di-color-2: {{ apariencia.segundo_color }}; --di-color-pie: {{ apariencia.color_pie }}">
         <aside class="di-panel-head{% if apariencia.imagen_fondo %} di-panel-head--fondo{% endif %}{% if apariencia.logo_secundario %} di-panel-head--logo2{% endif %}">
             {% if apariencia.imagen_fondo or vista_previa %}
             <div class="di-panel-fondo" data-vista-imagen="imagen_fondo" data-vista-clase="di-panel-head--fondo"{% if not apariencia.imagen_fondo %} hidden{% endif %}><img{% if apariencia.imagen_fondo %} src="{{ apariencia.imagen_fondo }}"{% endif %} alt=""></div>

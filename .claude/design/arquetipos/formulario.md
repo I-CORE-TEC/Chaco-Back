@@ -120,7 +120,8 @@ solo pone etiqueta y error.
 
 - **Formulario con vista previa** (editor de la apariencia del link): grilla
   `grid grid-cols-1 xl:grid-cols-2 gap-5 items-start`, el `<form>` como contenedor `space-y-5` con una sola surface
-  (secciones con `h2` y `border-t border-light mt-5 pt-4`) y el pie fuera de ella; al lado, un
+  (secciones con `h2` y `border-t border-light mt-5 pt-4`; la que necesita explicarse lleva bajo el `h2` una nota
+  `mt-1 mb-4 text-xs text-body-subtle`, como «Fondo del panel») y el pie fuera de ella; al lado, un
   `aside min-w-0 xl:sticky xl:top-20` con `components/_vista_previa_link.html` (`componentes/apariencia_link.md`). Se apila
   hasta `xl`. Si guardar cambia algo que ya está publicado, la alerta `warning` que lo nombra va antes de la grilla.
   Se declara con `{# arquetipo: formulario + vistaprevia #}`. Evidencia:
