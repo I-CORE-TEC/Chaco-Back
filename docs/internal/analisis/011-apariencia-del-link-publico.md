@@ -45,7 +45,7 @@ Lo que se parametriza, agrupado como en el mockup:
 | Colores | Color principal | `#5059bc` | Hexadecimal; se valida contraste con texto blanco (WCAG AA ≥ 4,5:1) |
 | Colores | Color secundario del degradé | `#f98dff` | Si se deja vacío, el panel va de color sólido |
 | Colores | Color del pie | `#252f40` | Contraste AA con texto blanco |
-| Colores | Imagen de fondo del panel (opcional) | — | Se dibuja con una capa del color principal encima para mantener el contraste |
+| Colores | Imagen de fondo del panel (opcional) | — | Reemplaza el degradé, bajo un velo negro fijo que mantiene el contraste (Cambio 692) |
 | Textos | Etiqueta (sobre el título) | «Programa +Más Futuro, Incentivo al Mérito» | Hasta 80 |
 | Textos | Título | «Preinscripción alumnos del último año» | Hasta 90 |
 | Textos | Bajada | «Completá la inscripción en tres pasos…» | Hasta 200 |
@@ -223,7 +223,7 @@ Capacidad nueva `becas.apariencia.gestionar` (alcance programa) en `core/rbac.py
 | 2 | ¿Hace falta historial de cambios de una apariencia? | No en v1; queda `modificado` y quién | PM | Resuelta con la propuesta (Cambio 685) |
 | 3 | ¿Quién gestiona: solo el admin del programa o también el operador de convocatorias? | Solo quien tenga `becas.apariencia.gestionar` | PM | Resuelta con la propuesta (Cambio 685) |
 | 4 | ¿El correo de comprobante usa la misma apariencia? | Sí | PM | Resuelta con la propuesta (Cambio 685) |
-| 5 | ¿Se permite imagen de fondo en el panel? | Sí, opcional, con capa de color para el contraste | PM / Diseño | Resuelta con la propuesta (Cambio 685) |
+| 5 | ¿Se permite imagen de fondo en el panel? | Sí, opcional: reemplaza el degradé, con un velo negro para el contraste | PM / Diseño | Resuelta (Cambios 685 y 692) |
 
 ---
 

@@ -203,8 +203,8 @@ contenido blanca a la derecha.
 **El panel lo define la apariencia del link** (`apariencia`, `programas/selectors/apariencia.py`): degradé
 `--di-color-1` → `--di-color-2`, pie `--di-color-pie`, logo, segundo logo, imagen de fondo, textos y contacto. Los
 colores entran por propiedades en `.di-shell`, siempre `#rrggbb` ya validados; sin apariencia propia son los de
-DATAÑACH, iguales a los de siempre. La imagen de fondo va bajo una capa del color principal con la opacidad
-`--di-capa`, que calcula `core/colores.py` para que el texto blanco se lea sobre cualquier imagen. La columna de
+DATAÑACH, iguales a los de siempre. La imagen de fondo reemplaza el degradé, bajo un velo negro fijo (55 %) que
+no la tiñe y mantiene el texto blanco en 4,5:1 sobre cualquier foto; el pie conserva `--di-color-pie`. La columna de
 contenido no cambia nunca. Con `vista_previa` el `<body>` va `inert`, sin scripts ni analítica, y las imágenes llevan
 `data-vista-imagen` (`componentes/apariencia_link.md`).
 

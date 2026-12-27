@@ -45,19 +45,6 @@ def contraste_legible(relacion):
     return f"{int(relacion * 10) / 10:.1f}".replace(".", ",")
 
 
-def opacidad_de_capa(color):
-    """Opacidad mínima (0,70 a 1) de una capa de ``color`` para que el texto blanco se lea sobre **cualquier** imagen.
-
-    El peor caso es un pixel blanco debajo de la capa. Un color justo en el mínimo da 1: la imagen no se ve.
-    """
-    canales = _canales(color)
-    for centesimas in range(70, 100):
-        alfa = centesimas / 100
-        if _contra_blanco(tuple(c * alfa + 255 * (1 - alfa) for c in canales)) >= CONTRASTE_MINIMO:
-            return alfa
-    return 1.0
-
-
 def validar_color(valor):
     if not es_color(valor):
         raise ValidationError(MENSAJE_COLOR)
