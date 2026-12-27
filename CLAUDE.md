@@ -351,8 +351,9 @@ como `design/componentes/<pieza>.md`, sin la carpeta. Lo que llega a ECOM lo con
 
 ## Gates de CI
 
-Los PRs van contra `development`. El repo **no tiene protección de rama**: no mergear en
-rojo es una regla del proceso, no un mecanismo. Un check rojo que el merge deja pasar
+Los PRs van contra `development`. Las dos ramas tienen reglas en GitHub
+([`rulesets.md`](docs/internal/rulesets.md)): a `development` se entra solo por PR, con los checks
+obligatorios en verde y la rama al día; a `main` la escribe solo `Publish main`. Un check rojo que el merge deja pasar
 («no bloqueante») **igual frena `Publish main` y el `Release gate`**, así que se deja en verde.
 Tocar `programas/api/serializers.py`, `definicion_formulario` o una clave que el front lee a
 mano obliga a actualizar el test de contrato en el mismo diff.

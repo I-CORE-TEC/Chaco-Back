@@ -72,7 +72,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 Al arrancar, el contenedor `web` ejecuta automáticamente (según variables de entorno):
 **migraciones** (`RUN_MIGRATIONS`), **collectstatic** (`RUN_COLLECTSTATIC`) y el
-**bootstrap** (`LOCAL_BOOTSTRAP_COMMANDS`: crea superadmin, datos base y programas).
+**bootstrap** (`LOCAL_BOOTSTRAP_COMMANDS`: datos base y programas; no crea usuarios).
 
 **6. Verificá el health check** (debe responder `200`):
 
@@ -80,15 +80,16 @@ Al arrancar, el contenedor `web` ejecuta automáticamente (según variables de e
 curl -i http://localhost/health/
 ```
 
-**7. Login inicial y cambio de contraseña — IMPORTANTE.** El bootstrap crea un
-superusuario con credenciales **fijas y conocidas**:
+**7. Creá el usuario administrador.** Ningún comando lo crea solo: elegís usuario, correo y
+contraseña en el momento.
 
-- usuario: `admin`
-- contraseña: `mkdir123`
+```bash
+docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser
+```
 
-> ⚠️ **Cambiá esa contraseña inmediatamente** tras el primer login (o creá un admin
-> propio y deshabilitá `admin`). Está hardcodeada en el repositorio, así que en
-> producción es un riesgo hasta que la cambies.
+> ⚠️ Si el ambiente se sembró con una versión anterior al 11/08/2026, puede existir un usuario
+> `admin` creado por un comando que se retiró. Cambiale la contraseña con
+> `python manage.py changepassword admin` o deshabilitalo.
 
 ## Actualización (deploys posteriores)
 

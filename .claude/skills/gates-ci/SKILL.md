@@ -7,11 +7,11 @@ description: Qué corre el CI de Chaco en cada PR y en el release, qué bloquea 
 
 Movido desde `CLAUDE.md` (sección *Gates de CI*) para que cargue solo cuando hace falta. Las reglas que no pueden faltar nunca siguen en `CLAUDE.md`.
 
-Los PRs van contra `development`. Estos checks **tienen que estar en verde** —y salen
-rojos si no lo están—, pero hoy el merge no los exige todavía: el repo no tiene
-protección de rama. Los dos rulesets que la encienden están versionados en
-[`docs/internal/rulesets/`](docs/internal/rulesets.md) y **los aplica el dueño del
-repo**; hasta entonces, no mergear en rojo es una regla del proceso, no un mecanismo.
+Los PRs van contra `development`. Los checks obligatorios
+**tienen que estar en verde y la rama al día** para que GitHub deje mergear: lo exigen los
+dos rulesets aplicados el 27/12/2026 y versionados en
+[`docs/internal/rulesets/`](docs/internal/rulesets.md). Si cambia uno, se cambia el JSON y
+el dueño del repo lo vuelve a aplicar.
 
 - **Backend CI** — `manage.py check --deploy` (`Django System Check`),
   `makemigrations --check --dry-run` + `scripts/check_migraciones.py` sobre las
@@ -61,7 +61,7 @@ mismo conjunto. En local: `& $env:PY_VENV -m mypy` (se instala con
 `pip install -r requirements-ci.txt`).
 
 `Backend CI`, `Performance Guard` y `Datos` corren además en `push` a `development`,
-para que un push directo deje un check rojo visible mientras no haya ruleset.
+como defensa en profundidad: con los rulesets, un push directo ya no entra.
 
 `Release gate` (`release-gate.yml`) no corre en los PRs: se dispara a mano con el SHA de
 `main` que se va a espejar y verifica **ese release** —CI verde del PR que lo originó,

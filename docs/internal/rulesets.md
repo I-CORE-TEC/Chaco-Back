@@ -13,7 +13,7 @@ Los dos rulesets que lo cierran están versionados acá:
 - [`rulesets/ruleset-development.json`](rulesets/ruleset-development.json)
 - [`rulesets/ruleset-main.json`](rulesets/ruleset-main.json)
 
-**Los aplica el dueño del repo**, a mano, una sola vez. No hay workflow que los
+**Aplicados el 27/12/2026** (Cambio 682). Los aplica el dueño del repo, a mano, una sola vez. No hay workflow que los
 cree: un automatismo con permiso para escribir rulesets puede borrarlos.
 
 ---
@@ -56,11 +56,11 @@ gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT \
   --input docs/internal/rulesets/ruleset-development.json
 ```
 
-Para aflojarlo en una emergencia **sin borrarlo**, pasarlo a `evaluate` (registra
-pero no bloquea) y volverlo a `active` apenas se resuelve:
+Para aflojarlo en una emergencia **sin borrarlo**, pasarlo a `disabled`
+(`evaluate` existe solo en el plan Enterprise) y volverlo a `active` apenas se resuelve:
 
 ```bash
-gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=evaluate
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=disabled
 gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=active
 ```
 
@@ -134,10 +134,9 @@ app de GitHub Actions (`actor_id: 15368`, el id de `/apps/github-actions`), que 
 quien publica. Si alguna vez hay que tocar `main` a mano, el procedimiento es
 corregir `development` y dejar que el workflow republique.
 
-## 4. Mientras tanto
+## 4. Workflows que también corren en `push`
 
-Hasta que los rulesets estén aplicados, `pr-backend.yml`, `pr-performance.yml` y
-`pr-datos.yml` corren **también** en `push` a `development`, para que un push
-directo deje al menos un check rojo visible antes del espejo a ECOM. Es una
-barrera que avisa, no una que frena. Una vez aplicados los rulesets el push
-directo ya no entra y esos disparadores quedan como defensa en profundidad.
+`pr-backend.yml`, `pr-performance.yml` y `pr-datos.yml` corren **también** en `push` a
+`development`. Nacieron cuando no había rulesets, para que un push directo dejara al menos
+un check rojo visible. Con los rulesets aplicados el push directo ya no entra y esos
+disparadores quedan como defensa en profundidad.
