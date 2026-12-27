@@ -8,8 +8,10 @@ Programa: {{ segmento }}
 {% if documento %}Documento: {{ documento }}
 {% endif %}Fecha de envío: {{ enviado_el }}
 
-Qué sigue: el equipo del programa va a revisar tu formulario. Si hace falta algún dato, se van a comunicar con vos por los datos de contacto que dejaste. No hace falta que hagas nada más.
-
+Qué sigue: {% if apariencia.confirmacion_propia %}{{ apariencia.texto_confirmacion|safe }}{% else %}el equipo del programa va a revisar tu formulario.{% endif %} Si hace falta algún dato, se van a comunicar con vos por los datos de contacto que dejaste. No hace falta que hagas nada más.
+{% if apariencia.propia %}
+Consultas: {{ apariencia.contacto_email }}{% if apariencia.contacto_whatsapp %} · WhatsApp {{ apariencia.contacto_whatsapp }}{% endif %}. {{ apariencia.contacto_aclaracion|safe }}
+{% endif %}
 Este mensaje se envió automáticamente y no hace falta responderlo.
 
 --

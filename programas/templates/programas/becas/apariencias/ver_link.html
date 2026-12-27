@@ -1,0 +1,17 @@
+{% extends "includes/base.html" %}
+{% load nodo_ui static %}
+{% block title %}Becas · Cómo se ve el link{% endblock %}
+
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-apariencia.css' %}">{% endblock %}
+
+{% block main-content %}
+<div class="space-y-5">
+  {% url 'becas:relevamiento_detalle' relevamiento.pk as url_relevamiento %}
+  {% page_header titulo="Cómo se ve el link" eyebrow=relevamiento.nombre volver_url=url_relevamiento volver_label="relevamiento" %}
+    {% bajada %}Apariencia «{{ efectiva.nombre }}»{% if not relevamiento.apariencia_id %}, la que le toca por no tener una elegida{% endif %}.{% endbajada %}
+  {% endpage_header %}
+  {% include "components/_vista_previa_link.html" with vista=vista_previa only %}
+</div>
+{% endblock %}
+
+{% block customJS %}<script src="{% static 'custom/js/nodo-apariencia.js' %}"></script>{% endblock %}

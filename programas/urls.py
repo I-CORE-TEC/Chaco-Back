@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from programas.views import apariencias as apa
 from programas.views import configuracion as cfg
 from programas.views import cupo as cpo
 from programas.views import dashboard_becas as dsh
@@ -204,6 +205,35 @@ urlpatterns = [
     ),
     path("relevamientos/<int:pk>/reprogramar/", rel.relevamiento_reprogramar, name="relevamiento_reprogramar"),
     path("relevamientos/<int:pk>/cupo/", rel.relevamiento_modificar_cupo, name="relevamiento_modificar_cupo"),
+    # --- Apariencia del link público (análisis 011) ---
+    path("config/apariencias/", apa.apariencia_lista, name="apariencias"),
+    path("config/apariencias/nueva/", apa.apariencia_crear, name="apariencia_crear"),
+    path("config/apariencias/vista-previa/", apa.apariencia_vista_previa_edicion, name="apariencia_vista_previa_nueva"),
+    path("config/apariencias/<int:pk>/", apa.apariencia_detalle, name="apariencia_detalle"),
+    path("config/apariencias/<int:pk>/editar/", apa.apariencia_editar, name="apariencia_editar"),
+    path("config/apariencias/<int:pk>/vista-previa/", apa.apariencia_vista_previa, name="apariencia_vista_previa"),
+    path(
+        "config/apariencias/<int:pk>/editar/vista-previa/",
+        apa.apariencia_vista_previa_edicion,
+        name="apariencia_vista_previa_edicion",
+    ),
+    path("config/apariencias/<int:pk>/duplicar/", apa.apariencia_duplicar, name="apariencia_duplicar"),
+    path("config/apariencias/<int:pk>/archivar/", apa.apariencia_archivar, name="apariencia_archivar"),
+    path("config/apariencias/<int:pk>/reactivar/", apa.apariencia_reactivar, name="apariencia_reactivar"),
+    path(
+        "config/apariencias/<int:pk>/predeterminada/", apa.apariencia_predeterminada, name="apariencia_predeterminada"
+    ),
+    path("relevamientos/<int:pk>/ver-link/", apa.relevamiento_ver_link, name="relevamiento_ver_link"),
+    path(
+        "relevamientos/<int:pk>/ver-link/vista-previa/",
+        apa.relevamiento_vista_previa,
+        name="relevamiento_vista_previa",
+    ),
+    path(
+        "relevamientos/<int:pk>/apariencia/",
+        apa.relevamiento_cambiar_apariencia,
+        name="relevamiento_cambiar_apariencia",
+    ),
     # --- Revisión de casos ---
     path("revision/", rev.RevisionPersonasListView.as_view(), name="revision"),
     path("revision/renaper/pendientes/", rev.RenaperPendientesListView.as_view(), name="renaper_pendientes"),

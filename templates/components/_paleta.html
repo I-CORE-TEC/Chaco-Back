@@ -1,0 +1,7 @@
+{% comment %}
+Los colores de una apariencia como círculos superpuestos.
+  {% include "components/_paleta.html" with colores=apariencia.paleta only %}
+Contexto:
+  colores  lista de `#rrggbb` ya validados por el servidor. Sin colores no se dibuja nada.
+Es decorativa (`aria-hidden`): el nombre va siempre al lado. Necesita nodo-apariencia.css.
+{% endcomment %}{% if colores %}<span class="nodo-paleta" aria-hidden="true">{% for color in colores %}<span style="--c: {{ color }}"></span>{% endfor %}</span>{% endif %}

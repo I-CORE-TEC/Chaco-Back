@@ -1,0 +1,12 @@
+{% comment %}
+`OpcionesAparienciaSelect` (programas/forms_apariencia.py): las apariencias como tarjetas con miniatura.
+Son radios: el teclado y el POST son los de siempre.
+{% endcomment %}<div class="nodo-opciones-apariencia" role="radiogroup"{% if widget.attrs.id %} id="{{ widget.attrs.id }}" aria-labelledby="{{ widget.attrs.id }}-etiqueta"{% endif %} data-opciones-apariencia>
+  {% for group, options, index in widget.optgroups %}{% for option in options %}{% with a=option.apariencia %}
+  <label class="nodo-opcion-apariencia"{% if a and not a.es_sistema %} data-programa="{{ a.programa_id }}"{% endif %}>
+    <input type="radio" name="{{ option.name }}" value="{{ option.value|default_if_none:'' }}"{% if option.selected %} checked{% endif %}{% if option.attrs.id %} id="{{ option.attrs.id }}"{% endif %}>
+    <span class="nodo-opcion-apariencia__mini"{% if a.paleta %} style="--c1: {{ a.paleta.0 }}; --c2: {{ a.paleta.1 }}; --c3: {{ a.paleta.2 }}"{% endif %} aria-hidden="true"></span>
+    <span class="nodo-opcion-apariencia__nombre">{{ option.label }}</span>
+    <span class="nodo-opcion-apariencia__nota">{% if not a %}O DATAÑACH, si no hay{% elif a.es_sistema %}Sistema{% elif a.es_predeterminada %}Predeterminada{% else %}Activa{% endif %}</span>
+  </label>{% endwith %}{% endfor %}{% endfor %}
+</div>

@@ -65,14 +65,15 @@ CLAVES_ROLES_BECAS = {
     "becas.territorial": ROL_TERRITORIAL,
 }
 
-# Capacidades opt-in (Cambio 104): solo el Administrador recibe por seed el link público
-# y la importación (``CAPS_EXTRA_ADMIN_BECAS``); en los demás roles se encienden
+# Capacidades opt-in (Cambio 104): solo el Administrador recibe por seed el link público,
+# la importación y la apariencia del link (``CAPS_EXTRA_ADMIN_BECAS``); en los demás roles se encienden
 # tildándolas en la pantalla de Roles, y el seed las **conserva** en los roles que
 # ya las tienen. Antes cada arranque las borraba (``permissions.set``).
 # becas.relevamiento.publico: RN-P13, análisis #289 (Cambios 41 y 91).
 # Las cuatro ``*.eliminar`` (baja lógica en cascada) tampoco las siembra nadie: se tildan
 # a mano desde Roles y el arranque las conserva (decisión del usuario, 18/11/2026).
 # becas.relevamiento.importar: misma regla (#1471); crea casos de a cientos, se tilda a quien corresponda.
+# becas.apariencia.gestionar: misma regla (análisis 011); cambia lo que ve la persona en los links abiertos.
 CAPACIDADES_OPT_IN = frozenset(
     {
         "becas.relevamiento.publico",
@@ -81,12 +82,17 @@ CAPACIDADES_OPT_IN = frozenset(
         "becas.convocatoria.eliminar",
         "becas.relevamiento.eliminar",
         "becas.relevamiento.importar",
+        "becas.apariencia.gestionar",
     }
 )
 
 
 # Opt-in para el resto, pero de base en el Administrador (decisión del PM, Cambio 674).
-CAPS_EXTRA_ADMIN_BECAS = ["becas.relevamiento.publico", "becas.relevamiento.importar"]
+CAPS_EXTRA_ADMIN_BECAS = [
+    "becas.relevamiento.publico",
+    "becas.relevamiento.importar",
+    "becas.apariencia.gestionar",
+]
 
 
 def _capacidades_admin_becas():
@@ -101,7 +107,7 @@ def _capacidades_admin_becas():
     ``permissions.set()``, una corrida del seed revertiría el traspaso de ``users.0020``.
     """
     # Las ``*.eliminar`` se excluyen a propósito: se tildan a mano desde Roles. El link
-    # público y la importación entran por ``CAPS_EXTRA_ADMIN_BECAS``.
+    # público, la importación y la apariencia entran por ``CAPS_EXTRA_ADMIN_BECAS``.
     excluidas = {"becas.campo", *CAPACIDADES_OPT_IN}
     finas = [c for c in rbac.codigos_de_capacidad() if c.startswith("becas.") and c not in excluidas]
     return finas + CAPS_EXTRA_ADMIN_BECAS + list(rbac.CAPS_ADMIN_PROGRAMA_USUARIOS)

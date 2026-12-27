@@ -18,13 +18,14 @@ from core.rbac import puede, requiere
 # Las capacidades van literales a propósito: importarlas de los otros módulos de
 # `views/` sería una arista vista→vista, que es justo lo que el ratchet de
 # `programas.tests.test_arquitectura.CapasTests` no deja crecer. Cada módulo de
-# vistas declara su propia constante con el mismo código; que estas cuatro sigan
+# vistas declara su propia constante con el mismo código; que estas sigan
 # coincidiendo con las de allá lo verifica `test_inicio_becas`.
 DESTINOS = (
     ("becas.segmento.ver", "becas:segmentos"),
     ("becas.convocatoria.ver", "becas:convocatorias"),
     ("becas.relevamiento.ver", "becas:relevamientos"),
     ("becas.revision.ver", "becas:revision"),
+    ("becas.apariencia.gestionar", "becas:apariencias"),
 )
 
 
@@ -33,12 +34,12 @@ def inicio(request):
     """Manda al primer listado de Becas que el usuario puede ver.
 
     El decorador resuelve los dos bordes con el mismo criterio que el resto de
-    Becas: anónimo va al login, y un usuario de backoffice sin ninguna de las
-    cuatro capacidades vuelve al inicio con el mensaje de siempre (JSON 403 si
+    Becas: anónimo va al login, y un usuario de backoffice sin ninguna de
+    esas capacidades vuelve al inicio con el mensaje de siempre (JSON 403 si
     la petición es AJAX). Nunca un 404 ni un 500.
     """
     for capacidad, destino in DESTINOS:
         if puede(request.user, capacidad):
             return redirect(destino)
-    # Inalcanzable: `@requiere` ya exigió al menos una de las cuatro.
+    # Inalcanzable: `@requiere` ya exigió al menos una de ellas.
     return redirect("core:inicio")

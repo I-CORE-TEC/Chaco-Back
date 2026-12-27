@@ -2,6 +2,8 @@
 {% load rbac static nodo_ui %}
 {% block title %}Becas · Relevamientos{% endblock %}
 
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-apariencia.css' %}">{% endblock %}
+
 {% block main-content %}
 <style>[x-cloak]{display:none!important}</style>
 <div class="mb-8" x-data="{ modalRel: false, tipoRel: 'TERRITORIAL' }">
@@ -228,6 +230,7 @@
               {{ form_crear.cupo_maximo }}
               <p class="text-xs text-body-subtle mt-1">El link deja de aceptar inscripciones al llenarse el cupo.</p>
             </div>
+            {% include "components/_field.html" with field=form_crear.apariencia wrapper_class="" %}
             <p class="text-xs text-body-subtle">El padrón de habilitados se carga en la convocatoria (solapa Información general) y vale para el link y para la app de campo.</p>
           </fieldset>
           {% endif %}
@@ -255,4 +258,5 @@
 
 {% block customJS %}
 <script src="{% static 'custom/js/becas-modal.js' %}"></script>
+<script src="{% static 'custom/js/nodo-apariencia.js' %}"></script>
 {% endblock %}

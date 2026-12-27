@@ -1,0 +1,2 @@
+{% comment %}Estado de una apariencia del link. Contexto: `apariencia`.{% endcomment %}
+{% if apariencia.es_sistema %}<span class="badge badge-brand badge-dot">Sistema</span>{% elif apariencia.archivada %}<span class="badge badge-gray badge-dot">Archivada</span>{% else %}<span class="badge badge-success badge-dot">Activa</span>{% endif %}

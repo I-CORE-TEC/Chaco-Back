@@ -29,6 +29,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from programas.models import AdjuntoFormulario, Convocatoria, Formulario, Relevamiento
+from programas.selectors.apariencia import apariencia_efectiva
 from programas.services.becas import (
     formulario_por_client_uuid,
     resolver_ciudadano_offline,
@@ -319,6 +320,8 @@ def enviar_confirmacion_inscripcion(formulario, *, protocol="https", domain=""):
         **contexto_pie(),
     }
     try:
+        # La misma apariencia que vio en el link (análisis 011).
+        contexto["apariencia"] = apariencia_efectiva(relevamiento)
         cuerpo = render_to_string("portal/inscripcion/email/confirmacion_body.txt", contexto)
         html = render_to_string("portal/inscripcion/email/confirmacion_body.html", contexto)
         mensaje = EmailMultiAlternatives(

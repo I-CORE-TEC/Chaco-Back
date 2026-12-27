@@ -375,6 +375,7 @@ class CatalogoProgramaTests(TestCase):
                 "becas_beneficiarios",
                 "becas_reportes",
                 "becas_campo",
+                "becas_apariencias",
             },
         )
 

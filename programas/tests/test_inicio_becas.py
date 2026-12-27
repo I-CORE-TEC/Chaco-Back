@@ -55,6 +55,7 @@ class InicioBecasTests(TestCase):
     def test_las_capacidades_son_las_que_exigen_los_listados(self):
         """`inicio_becas` repite los códigos en literal para no importar otras vistas
         (ratchet de `CapasTests`): acá se verifica que no se despeguen."""
+        from programas.services.autorizacion import CAP_APARIENCIA_GESTIONAR
         from programas.views.configuracion import CAP_SEGMENTO_VER
         from programas.views.inicio_becas import DESTINOS
         from programas.views.relevamientos import CAP_CONVOCATORIA_VER, CAP_RELEVAMIENTO_VER
@@ -62,7 +63,7 @@ class InicioBecasTests(TestCase):
 
         self.assertEqual(
             [capacidad for capacidad, _ in DESTINOS],
-            [CAP_SEGMENTO_VER, CAP_CONVOCATORIA_VER, CAP_RELEVAMIENTO_VER, CAP_REVISION_VER],
+            [CAP_SEGMENTO_VER, CAP_CONVOCATORIA_VER, CAP_RELEVAMIENTO_VER, CAP_REVISION_VER, CAP_APARIENCIA_GESTIONAR],
         )
 
     def test_cada_capacidad_lleva_a_su_listado(self):
@@ -71,6 +72,7 @@ class InicioBecasTests(TestCase):
             ("becas.convocatoria.ver", "becas:convocatorias"),
             ("becas.relevamiento.ver", "becas:relevamientos"),
             ("becas.revision.ver", "becas:revision"),
+            ("becas.apariencia.gestionar", "becas:apariencias"),
         )
         for capacidad, destino in casos:
             with self.subTest(capacidad=capacidad):

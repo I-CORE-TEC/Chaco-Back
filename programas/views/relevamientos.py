@@ -32,7 +32,9 @@ from programas.forms import (
     ReprogramarForm,
     VolverACampoForm,
 )
+from programas.forms_apariencia import AparienciaRelevamientoForm
 from programas.models import Convocatoria, Formulario, ListaEspera, Relevamiento, q_con_identidad
+from programas.selectors.apariencia import apariencia_efectiva
 from programas.selectors.convocatorias import convocatorias_listado_qs
 from programas.selectors.importaciones import contexto_importaciones
 from programas.services.autorizacion import (
@@ -849,7 +851,7 @@ class RelevamientoDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, Detail
     # Los dos niveles del padrón en la misma consulta (Cambio 74): el propio
     # del relevamiento y el de la convocatoria que heredaría si no tiene.
     queryset = Relevamiento.objects.select_related(
-        "convocatoria__segmento__programa", "convocatoria__subsegmento", "territorial"
+        "convocatoria__segmento__programa", "convocatoria__subsegmento", "territorial", "apariencia"
     ).annotate(
         n_padron_propio=Count("convocatoria__padron", filter=Q(convocatoria__padron__relevamiento_id=F("pk"))),
         n_padron_convocatoria=Count("convocatoria__padron", filter=Q(convocatoria__padron__relevamiento__isnull=True)),
@@ -887,6 +889,9 @@ class RelevamientoDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, Detail
             convocatoria=rel.convocatoria,
         )
         ctx["form_cupo"] = CupoRelevamientoForm(instance=rel)
+        if rel.es_publico:
+            ctx["apariencia_link"] = apariencia_efectiva(rel)
+            ctx["form_apariencia"] = AparienciaRelevamientoForm(relevamiento=rel)
         ctx["form_volver_a_campo"] = VolverACampoForm(convocatoria=rel.convocatoria)
         ctx["aviso_cierre_automatico"] = _aviso_cierre_automatico(
             rel, puede(self.request.user, CAP_RELEVAMIENTO_EDITAR)

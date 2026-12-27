@@ -1,0 +1,8 @@
+{% comment %}
+`ColorInput` (core/widgets.py). La muestra no tiene `name`: no viaja en el POST. Sin JS queda oculta y se
+escribe el color a mano.
+{% endcomment %}<span class="nodo-color" data-nodo-color>
+  <input type="color" class="nodo-color__muestra" value="{{ widget.muestra|default:'#ffffff' }}" aria-label="Elegir el color en la paleta" tabindex="-1" data-color-muestra hidden>
+  {% include "django/forms/widgets/input.html" %}
+  {% if widget.contraste %}<span class="badge badge-gray" role="status" data-color-contraste hidden></span>{% endif %}
+</span>
