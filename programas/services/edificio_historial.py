@@ -20,7 +20,7 @@ Costo
 
 Constante en el volumen de eventos. La barra de solapas, que muestra el total con cualquier solapa abierta, paga **una**
 consulta (:meth:`FeedAuditoria.total`, un ``UNION ALL``). Con la solapa abierta: el alcance de asignación (1), un
-``COUNT`` y una lectura por fuente (10 como mucho) y los turnos del dispositivo (1), que sitúan cada evento en su turno
+``COUNT``, una lectura de claves y otra de filas por fuente (15 como mucho) y los turnos del dispositivo (1), que sitúan cada evento en su turno
 sin consultar por fila.
 """
 

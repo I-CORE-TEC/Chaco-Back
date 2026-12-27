@@ -1439,7 +1439,7 @@ def relevamiento_terminar(request, pk):
             # como pendiente —sigue en ENVIADO— el relevamiento no se podía
             # terminar nunca, y el cierre por vencimiento tampoco lo destraba.
             sin_revisar = rel.formularios.filter(estado=Formulario.Estado.ENVIADO)
-            en_espera = sin_revisar.filter(lista_espera__promovido=False).distinct().count()
+            en_espera = sin_revisar.filter(lista_espera__promovido=False).values("pk").distinct().count()
             pendientes = sin_revisar.exclude(lista_espera__promovido=False).count()
             if pendientes:
                 aclaracion = f" ({en_espera} en lista de espera no cuentan)" if en_espera else ""

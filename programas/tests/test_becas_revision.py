@@ -551,6 +551,36 @@ class ReportesBecasTests(_BaseRevisionTest):
         self.assertEqual(rows[0], ["Posición", "Nombre", "DNI", "Segmento", "Fecha de ingreso"])
         self.assertEqual(rows[1][0:3], ["1", "Ana Pérez", "70700700"])
 
+    def test_lista_espera_no_trae_lo_que_no_exporta_ni_consulta_por_fila(self):
+        """5.000 filas con la definición del formulario adentro tardaban 3 s (Cambio 688)."""
+
+        ListaEspera.objects.create(formulario=self.form_a, segmento=self.seg_a, posicion=1)
+        self.client.force_login(self.admin)
+        url = reverse("becas:convocatoria_export_lista_espera", args=[self.conv_a.pk])
+        with CaptureQueriesContext(connection) as una:
+            self.client.get(url)
+
+        for posicion in (2, 3):
+            anonimo = Formulario.objects.create(
+                relevamiento=self.rel_a,
+                celular="1",
+                email_contacto="espera@example.com",
+                datos_identificacion={"nombre": "Eva", "apellido": "Ruiz", "dni": f"3000000{posicion}"},
+            )
+            ListaEspera.objects.create(formulario=anonimo, segmento=self.seg_a, posicion=posicion)
+        with CaptureQueriesContext(connection) as tres:
+            filas = self._csv(self.client.get(url))
+
+        self.assertEqual(
+            [fila[:3] for fila in filas[2:]], [["2", "Eva Ruiz", "30000002"], ["3", "Eva Ruiz", "30000003"]]
+        )
+        # El primer pedido además calienta el caché de permisos: lo que no puede pasar es que suba.
+        self.assertLessEqual(len(tres), len(una))
+        lecturas = [c["sql"] for c in tres if 'FROM "programas_listaespera"' in c["sql"]]
+        self.assertEqual(len(lecturas), 1)
+        for columna in ('"definicion"', '"data"', '"observaciones"'):
+            self.assertNotIn(columna, lecturas[0])
+
     def test_coordinador_exporta_su_convocatoria_y_no_la_ajena(self):
         """Cambio 335: el Coordinador sembrado baja el CSV de **su** convocatoria.
 
