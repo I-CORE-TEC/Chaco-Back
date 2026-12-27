@@ -5,13 +5,13 @@ import csv
 from asgiref.sync import sync_to_async
 from django.core.handlers.asgi import ASGIRequest
 from django.http import HttpResponse, HttpResponseBadRequest, StreamingHttpResponse
-from openpyxl import Workbook
 
 # `celda_segura` es transversal (la usan también los CSV de `legajos`, que no exportan
 # nada de Becas) y vive en `core.exportacion`. Se re-exporta acá porque la usan las dos
 # funciones de abajo y porque la importan por este camino las vistas y los tests de
 # `programas`.
 from core.exportacion import celda_segura
+from core.planilla import escribir_libro
 
 #: Lo que se acumula antes de mandar un trozo del CSV al cliente. Fila por fila son
 #: decenas de miles de escrituras por archivo —y bajo ASGI, decenas de miles de saltos
@@ -37,41 +37,27 @@ def _nombre_hoja(nombre):
 def respuesta_libro(hojas, nombre, alcance=""):
     """XLSX de varias hojas: ``hojas`` es una lista de ``(nombre_hoja, Reporte)``.
 
-
-
     Cada hoja arranca con el alcance aplicado (RN-16 del análisis #366) para que un
-
     archivo descargado sea reconstruible, una fila en blanco, y después el reporte.
-
     Complementa a :func:`respuesta_reporte`, que sigue sirviendo a una hoja sola.
-
     """
-
-    libro = Workbook(write_only=True)
-
-    for nombre_hoja, reporte in hojas:
-        hoja = libro.create_sheet(_nombre_hoja(nombre_hoja))
-
-        if alcance:
-            hoja.append([celda_segura(f"Alcance: {alcance}")])
-
-            hoja.append([])
-
-        # SEC-20: los encabezados no son fijos —en «respuestas por persona» son los
-        # textos de las preguntas, que los carga un operador—, así que pasan por el
-        # mismo saneo que las celdas.
-        hoja.append([celda_segura(valor) for valor in reporte.encabezados])
-
-        for fila in reporte.filas:
-            hoja.append([celda_segura(valor) for valor in fila])
-
     response = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-
     response["Content-Disposition"] = f'attachment; filename="{nombre}.xlsx"'
-
-    libro.save(response)
-
+    escribir_libro(
+        response, [(_nombre_hoja(nombre_hoja), _filas_seguras(reporte, alcance)) for nombre_hoja, reporte in hojas]
+    )
     return response
+
+
+def _filas_seguras(reporte, alcance):
+    """Las filas de la hoja, con cada celda saneada. SEC-20: los encabezados también, porque
+    no son fijos —en «respuestas por persona» son los textos que cargó un operador—."""
+    if alcance:
+        yield [celda_segura(f"Alcance: {alcance}")]
+        yield []
+    yield [celda_segura(valor) for valor in reporte.encabezados]
+    for fila in reporte.filas:
+        yield [celda_segura(valor) for valor in fila]
 
 
 class _Eco:
@@ -174,26 +160,6 @@ def respuesta_reporte(reporte, formato, nombre, alcance=""):
         return response
 
     if formato == "xlsx":
-        libro = Workbook(write_only=True)
-
-        hoja = libro.create_sheet("Reporte")
-
-        if alcance:
-            hoja.append([celda_segura(f"Alcance: {alcance}")])
-
-            hoja.append([])
-
-        hoja.append([celda_segura(valor) for valor in reporte.encabezados])
-
-        for fila in filas:
-            hoja.append(fila)
-
-        response = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-
-        response["Content-Disposition"] = f'attachment; filename="{nombre}.xlsx"'
-
-        libro.save(response)
-
-        return response
+        return respuesta_libro([("Reporte", reporte)], nombre, alcance)
 
     return HttpResponseBadRequest("Formato de exportación no válido.")

@@ -37,6 +37,7 @@ from programas.models import Convocatoria, Formulario, ListaEspera, Relevamiento
 from programas.selectors.apariencia import apariencia_efectiva
 from programas.selectors.convocatorias import convocatorias_listado_qs
 from programas.selectors.importaciones import contexto_importaciones
+from programas.services import estados_relevamiento
 from programas.services.autorizacion import (
     assert_alcance_relevamiento,
     aviso_sin_segmentos_becas,
@@ -642,9 +643,17 @@ def convocatoria_export_lista_espera(request, pk):
             prefijo="formulario__",
         )
         .select_related("formulario__ciudadano", "segmento")
-        # El CSV no abre las respuestas del formulario; traerlas es ancho de fila
-        # y un json.loads por entrada.
-        .defer("formulario__data")
+        # Solo lo que va al CSV: con las otras columnas JSON del caso (la definición sola son ~7 KB)
+        # la lectura de 5.000 filas pasaba de 0,06 a 2,9 s (Cambio 688).
+        .only(
+            "posicion",
+            "fecha_ingreso",
+            "segmento__nombre",
+            "formulario__datos_identificacion",
+            "formulario__ciudadano__nombre",
+            "formulario__ciudadano__apellido",
+            "formulario__ciudadano__dni",
+        )
         .order_by("posicion")
     )
     for entrada in entradas:
@@ -929,14 +938,10 @@ def relevamiento_finalizar(request, pk):
     assert_alcance_relevamiento(request.user, rel)
     if _rechazar_si_pausado(request, rel):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
-    if rel.estado != Relevamiento.Estado.EN_CURSO:
+    if estados_relevamiento.finalizar(rel, desde=(Relevamiento.Estado.EN_CURSO,)):
+        messages.success(request, "Relevamiento finalizado.")
+    else:
         messages.error(request, "Solo se puede finalizar un relevamiento en curso.")
-        return redirect("becas:relevamiento_detalle", pk=rel.pk)
-
-    rel.estado = Relevamiento.Estado.FINALIZADO
-    rel.fecha_finalizado = timezone.now()
-    rel.save(update_fields=["estado", "fecha_finalizado", "modificado"])
-    messages.success(request, "Relevamiento finalizado.")
     return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
 
@@ -959,19 +964,18 @@ def relevamiento_reabrir(request, pk):
     assert_alcance_relevamiento(request.user, rel)
     if _rechazar_si_pausado(request, rel):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
-    if rel.estado not in (Relevamiento.Estado.FINALIZADO, Relevamiento.Estado.EN_REVISION):
+    if rel.estado not in estados_relevamiento.CAMPO_CERRADO:
         messages.error(request, "Solo se puede volver a campo un relevamiento finalizado o en revisión.")
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
-    convocatoria = rel.convocatoria
-    if not convocatoria.activo or convocatoria.esta_vencida:
+    if not estados_relevamiento.convocatoria_admite_campo(rel):
         messages.error(
             request,
             "La convocatoria está cerrada o vencida: extendé su fecha de fin antes de volver el relevamiento a campo.",
         )
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
-    form = VolverACampoForm(request.POST, convocatoria=convocatoria)
+    form = VolverACampoForm(request.POST, convocatoria=rel.convocatoria)
     if not form.is_valid():
         messages.error(request, next(iter(form.errors.values()))[0])
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
@@ -985,11 +989,9 @@ def relevamiento_reabrir(request, pk):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
     estado_anterior = rel.estado
-    rel.estado = Relevamiento.Estado.EN_CURSO
-    rel.fecha_finalizado = None
-    rel.fecha_hasta = fecha_hasta
-    rel.cerrado_automaticamente_en = None
-    rel.save(update_fields=["estado", "fecha_finalizado", "fecha_hasta", "cerrado_automaticamente_en", "modificado"])
+    if not estados_relevamiento.volver_a_campo(rel, desde=estados_relevamiento.CAMPO_CERRADO, fecha_hasta=fecha_hasta):
+        messages.error(request, "Solo se puede volver a campo un relevamiento finalizado o en revisión.")
+        return redirect("becas:relevamiento_detalle", pk=rel.pk)
     # El relevamiento no tiene traza propia (a diferencia de los casos y los
     # dispositivos): hasta que exista, la reapertura queda en el log.
     logger.info(
@@ -1045,7 +1047,9 @@ def _clave_resumen_padron(clave):
 def _informar_carga_padron(request, clave, resumen, prefijo=""):
     """Un solo aviso por carga, con el nivel del peor resultado, y el resumen
     fijo en sesión (reemplaza al de la carga anterior del mismo objeto)."""
-    hay_problemas = bool(resumen.rechazadas or resumen.fechas_invalidas or resumen.localidades_no_reconocidas)
+    hay_problemas = bool(
+        resumen.rechazadas or resumen.fechas_invalidas or resumen.localidades_no_reconocidas or resumen.cruce_incompleto
+    )
     nivel = messages.WARNING if hay_problemas else messages.SUCCESS
     messages.add_message(request, nivel, prefijo + resumen.mensaje())
     request.session[_clave_resumen_padron(clave)] = {
@@ -1054,6 +1058,7 @@ def _informar_carga_padron(request, clave, resumen, prefijo=""):
         "rechazadas": resumen.rechazadas,
         "fechas_invalidas": resumen.fechas_invalidas,
         "casos_validados": resumen.casos_validados,
+        "cruce_incompleto": resumen.cruce_incompleto,
         "localidades_total": len(resumen.localidades_no_reconocidas),
         "localidades": list(resumen.localidades_no_reconocidas[:PADRON_LOCALIDADES_MAX]),
     }
@@ -1065,6 +1070,8 @@ def _resumen_fijo_padron(request, clave):
     datos = sesion.get(_clave_resumen_padron(clave)) if sesion is not None else None
     if not datos:
         return None
+    from programas.services.padron import AVISO_CRUCE_INCOMPLETO
+
     partes = [f"{datos['validas']} habilitados", f"{datos['con_identidad']} con identidad completa"]
     if datos["rechazadas"]:
         partes.append(f"{datos['rechazadas']} filas ignoradas")
@@ -1081,7 +1088,13 @@ def _resumen_fijo_padron(request, clave):
             f" Localidades que no coinciden con el catálogo ({datos['localidades_total']}, quedan como texto): "
             f"{muestra}. Corregí el Excel si querés que se vinculen al legajo."
         )
-    hay_problemas = bool(datos["rechazadas"] or datos["fechas_invalidas"] or datos["localidades_total"])
+    # Con `get`: un resumen guardado en la sesión antes de este cambio no trae la clave.
+    cruce_incompleto = datos.get("cruce_incompleto", False)
+    if cruce_incompleto:
+        texto += f" {AVISO_CRUCE_INCOMPLETO}"
+    hay_problemas = bool(
+        datos["rechazadas"] or datos["fechas_invalidas"] or datos["localidades_total"] or cruce_incompleto
+    )
     return {"tono": "warning" if hay_problemas else "success", "titulo": "Última carga del padrón", "texto": texto}
 
 

@@ -182,9 +182,9 @@ def programa_dashboard_respuestas(request, pk, convocatoria_pk, formato):
     del backoffice.
 
     Los dos formatos salen del **mismo** reporte: mismas columnas, mismo orden y mismos
-    valores. El CSV existe porque armar el xlsx de 20.000 casos son ~7 s de CPU con el
-    GIL tomado y el mismo contenido en CSV son ~0,7 s (PERF-03, banco `mariadb:10.11`);
-    quien necesite la planilla la sigue bajando igual.
+    valores. Con 20.000 casos la planilla tarda 4,5 s (3,2 s de armar las filas y 1,3 s de
+    escribir el xlsx, Cambio 689), y mientras tanto ocupa la CPU del proceso. El CSV
+    ahorra casi todo lo segundo y además se transmite.
 
     Las filas se arman **por lotes mientras se escribe el archivo** (PERF-03 punto 3), y
     el CSV además se transmite con `StreamingHttpResponse`: una convocatoria de 40.000

@@ -50,6 +50,7 @@ from programas.selectors.revision import (
     contexto_respuestas,
     contexto_siis,
 )
+from programas.services import estados_relevamiento
 from programas.services.acreditacion import acreditar_caso_sin_legajo
 from programas.services.autorizacion import (
     assert_alcance_formulario,
@@ -1041,8 +1042,15 @@ def formulario_resolver_duplicado(request, pk):
 
     decision = request.POST.get("decision")
     with transaction.atomic():
-        formulario = Formulario.objects.select_for_update().get(pk=formulario.pk)
-        previo = Formulario.objects.select_for_update().filter(pk=formulario.duplicado_de_id).first()
+        # Las dos cargas en una consulta y por pk: es el orden en que las toma el cruce del
+        # padrón, y al revés los dos se esperarían entre sí (Cambio 687).
+        cargas = {
+            carga.pk: carga
+            for carga in Formulario.objects.select_for_update()
+            .filter(pk__in=[formulario.pk, formulario.duplicado_de_id])
+            .order_by("pk")
+        }
+        formulario, previo = cargas[formulario.pk], cargas.get(formulario.duplicado_de_id)
         if previo is None:
             messages.error(request, "No se encontró la carga anterior vinculada.")
             return redirect(url_del_caso(request, formulario))
@@ -1403,28 +1411,18 @@ def formulario_forzar_identidad(request, pk):
     return redirect(url_del_caso(request, formulario))
 
 
-# Estados desde los que se puede cerrar la revisión: el campo ya está cerrado,
-# sea porque alguien finalizó el relevamiento o porque se venció la fecha. A
-# EN_REVISION solo se llega por fecha (decisión del PM, 27/08/2026): no hay
-# forma manual de marcar un relevamiento «en revisión», así que terminar
-# también tiene que poder hacerse desde FINALIZADO o el cierre quedaría
-# esperando el vencimiento.
-ESTADOS_TERMINABLES = (Relevamiento.Estado.FINALIZADO, Relevamiento.Estado.EN_REVISION)
-
-
 @login_required
 @requiere(CAP_REVISION_EDITAR)
 def relevamiento_terminar(request, pk):
     rel = get_object_or_404(Relevamiento.objects.select_related("convocatoria__segmento"), pk=pk)
     assert_alcance_relevamiento(request.user, rel)
     if request.method == "POST":
-        if rel.estado not in ESTADOS_TERMINABLES:
+        if rel.estado not in estados_relevamiento.CAMPO_CERRADO:
             messages.error(request, "Solo se puede terminar un relevamiento finalizado o en revisión.")
         elif rel.convocatoria.es_informativa:
             # Análisis #1509 (RF-6): en una convocatoria informativa los casos no se
             # resuelven, así que ninguno queda «sin revisar».
-            _terminar(rel)
-            messages.success(request, "Relevamiento terminado.")
+            _terminar(request, rel)
         else:
             # BEC-10 (decisión D-B10): un caso en lista de espera **ya está
             # revisado**. Entró, se le miró el cupo y no había: queda esperando
@@ -1432,18 +1430,18 @@ def relevamiento_terminar(request, pk):
             # como pendiente —sigue en ENVIADO— el relevamiento no se podía
             # terminar nunca, y el cierre por vencimiento tampoco lo destraba.
             sin_revisar = rel.formularios.filter(estado=Formulario.Estado.ENVIADO)
-            en_espera = sin_revisar.filter(lista_espera__promovido=False).distinct().count()
+            en_espera = sin_revisar.filter(lista_espera__promovido=False).values("pk").distinct().count()
             pendientes = sin_revisar.exclude(lista_espera__promovido=False).count()
             if pendientes:
                 aclaracion = f" ({en_espera} en lista de espera no cuentan)" if en_espera else ""
                 messages.error(request, f"Quedan {pendientes} caso(s) sin revisar{aclaracion}.")
             else:
-                _terminar(rel)
-                messages.success(request, "Relevamiento terminado.")
+                _terminar(request, rel)
     return redirect("becas:revision_formularios", relevamiento_pk=rel.pk)
 
 
-def _terminar(rel):
-    rel.estado = Relevamiento.Estado.TERMINADO
-    rel.cerrado_automaticamente_en = None
-    rel.save(update_fields=["estado", "cerrado_automaticamente_en", "modificado"])
+def _terminar(request, rel):
+    if estados_relevamiento.terminar(rel):
+        messages.success(request, "Relevamiento terminado.")
+    else:
+        messages.error(request, "Solo se puede terminar un relevamiento finalizado o en revisión.")
