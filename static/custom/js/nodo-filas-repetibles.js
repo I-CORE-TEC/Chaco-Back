@@ -13,6 +13,9 @@
  *    con el `valorDe(caja)` de cada pantalla, y `aplicarEnFilas` oculta y deshabilita, fila por fila,
  *    lo que `NodoCondiciones.evaluarFila` decide (lo oculto no viaja en el POST).
  *
+ * 3. En la tabla resumen, abrir y cerrar el detalle de cada fila (`[data-loop-abrir]`). Una fila nueva
+ *    nace abierta y cierra las demás; un control que el navegador marca inválido abre la suya.
+ *
  * Va por delegación y se puede cargar más de una vez.
  */
 (function (global) {
@@ -41,8 +44,20 @@
     return lista ? Array.prototype.filter.call(lista.children, function (el) { return el.hasAttribute('data-loop-fila'); }) : [];
   }
 
+  function abrir(fila, abierta) {
+    var boton = fila.querySelector('[data-loop-abrir]');
+    if (!boton) { return; }
+    fila.classList.toggle('nodo-fila-repetible--abierta', abierta);
+    boton.setAttribute('aria-expanded', String(abierta));
+  }
+
   function actualizar(loop) {
     var actuales = filas(loop);
+    // La primera vez, también si el loop llegó con contenido reemplazado: recién con JS el detalle se puede cerrar.
+    if (loop.classList.contains('nodo-filas-repetibles--resumen') && !loop.classList.contains('nodo-filas-repetibles--plegable')) {
+      actuales.forEach(function (fila) { abrir(fila, fila.classList.contains('nodo-fila-repetible--abierta')); });
+      loop.classList.add('nodo-filas-repetibles--plegable');
+    }
     var oculto = loop.querySelector('[data-loop-filas]');
     if (oculto) { oculto.value = actuales.map(function (f) { return f.getAttribute('data-loop-fila'); }).join(','); }
     var etiqueta = loop.getAttribute('data-loop-etiqueta') || 'Fila';
@@ -51,6 +66,8 @@
       if (titulo) { titulo.textContent = etiqueta + ' ' + (i + 1); }
       var quitar = fila.querySelector('[data-loop-quitar]');
       if (quitar) { quitar.setAttribute('aria-label', 'Quitar ' + etiqueta + ' ' + (i + 1)); }
+      var masDatos = fila.querySelector('[data-loop-abrir]');
+      if (masDatos) { masDatos.setAttribute('aria-label', 'Más datos de ' + etiqueta + ' ' + (i + 1)); }
     });
     var maximo = Number(loop.getAttribute('data-loop-max')) || 50;
     var lleno = actuales.length >= maximo;
@@ -75,7 +92,9 @@
     var caja = document.createElement('div');
     caja.innerHTML = html.trim();
     var nueva = caja.firstElementChild;
+    filas(loop).forEach(function (fila) { abrir(fila, false); });
     lista.appendChild(nueva);
+    abrir(nueva, true);
     actualizar(loop);
     if (global.nodoBuscador && typeof global.nodoBuscador.montar === 'function') { global.nodoBuscador.montar(nueva); }
     var primero = nueva.querySelector('input:not([type="hidden"]), select, textarea');
@@ -101,8 +120,15 @@
     var botonAgregar = el.closest('[data-loop-agregar]');
     if (botonAgregar) { agregar(botonAgregar.closest('[data-loop]')); return; }
     var botonQuitar = el.closest('[data-loop-quitar]');
-    if (botonQuitar) { quitar(botonQuitar); }
+    if (botonQuitar) { quitar(botonQuitar); return; }
+    var botonAbrir = el.closest('[data-loop-abrir]');
+    if (botonAbrir) { abrir(botonAbrir.closest('[data-loop-fila]'), botonAbrir.getAttribute('aria-expanded') !== 'true'); }
   });
+  // Un control dentro de un detalle cerrado no puede recibir el foco: el envío se frenaría sin decir por qué.
+  document.addEventListener('invalid', function (e) {
+    var detalle = e.target instanceof Element ? e.target.closest('.nodo-fila-repetible__detalle') : null;
+    if (detalle) { abrir(detalle.closest('[data-loop-fila]'), true); }
+  }, true);
 
   function iniciar(raiz) {
     (raiz || document).querySelectorAll('[data-loop]').forEach(actualizar);

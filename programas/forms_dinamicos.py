@@ -278,7 +278,8 @@ MARCA_FILA_NUEVA = "__FILA__"
 #: Un loop se carga en tabla si tiene hasta estas columnas y todas entran en un renglón.
 #: Si se sube, agregar las columnas nuevas en `nodo-forms.css` (`data-loop-columnas` y `:nth-child`).
 MAXIMO_COLUMNAS_TABLA = 5
-MAXIMO_COLUMNAS_TABLA_ANCHA = 20
+#: Con más preguntas, las que quedan a la vista en la tabla resumen: las primeras del grupo.
+COLUMNAS_RESUMEN = 3
 TIPOS_DE_UN_RENGLON = (TipoCampo.STRING, TipoCampo.INT, TipoCampo.DATE, TipoCampo.SELECTOR)
 
 
@@ -290,21 +291,11 @@ def entra_en_tabla(items):
     )
 
 
-def necesita_tabla_ancha(items):
-    """Si las filas de un loop se cargan en la tabla ancha, que se desplaza de costado: más preguntas
-    de las que entran a la vista (hasta ``MAXIMO_COLUMNAS_TABLA_ANCHA``) o con selector múltiple. Con
-    archivo, firma o textos intercalados son tarjetas, y con buscador también: el desplazamiento
-    recortaría su lista de opciones."""
-    return (
-        0 < len(items) <= MAXIMO_COLUMNAS_TABLA_ANCHA
-        and not entra_en_tabla(items)
-        and all(
-            item.get("tipo_item") == "campo"
-            and item.get("tipo") in (*TIPOS_DE_UN_RENGLON, TipoCampo.SELECTOR_MULTIPLE)
-            and not _es_buscador(item)
-            for item in items
-        )
-    )
+def va_en_resumen(items):
+    """Si las filas de un loop se cargan en la tabla resumen: más preguntas de las que entran en la
+    tabla común, y las primeras ``COLUMNAS_RESUMEN`` de un renglón. El resto, del tipo que sea, va en
+    el detalle que se abre en cada fila."""
+    return len(items) > MAXIMO_COLUMNAS_TABLA and entra_en_tabla(items[:COLUMNAS_RESUMEN])
 
 
 class FilasRepetiblesMixin:
@@ -386,9 +377,17 @@ class FilasRepetiblesMixin:
             return salida
 
         filas = [
-            {"id": fila, "numero": numero, "etiqueta": etiqueta_de_fila(grupo, numero), "items": celdas_de(fila)}
+            {
+                "id": fila,
+                "numero": numero,
+                "etiqueta": etiqueta_de_fila(grupo, numero),
+                "items": celdas_de(fila),
+                "nueva": not self.is_bound and fila not in por_id,
+            }
             for numero, fila in enumerate(ids, start=1)
         ]
+        prototipo = celdas_de(MARCA_FILA_NUEVA, prototipo=True)
+        en_tabla, en_resumen = entra_en_tabla(items), va_en_resumen(items)
         return {
             "tipo": "loop",
             "clave": clave,
@@ -401,10 +400,13 @@ class FilasRepetiblesMixin:
             "maximo": MAXIMO_FILAS,
             "marca": MARCA_FILA_NUEVA,
             "filas": filas,
-            "prototipo": celdas_de(MARCA_FILA_NUEVA, prototipo=True),
+            "prototipo": prototipo,
             "campos": campos,
-            "en_tabla": entra_en_tabla(items),
-            "en_tabla_ancha": necesita_tabla_ancha(items),
+            "en_tabla": en_tabla,
+            "en_resumen": en_resumen,
+            "columnas": prototipo if en_tabla else prototipo[:COLUMNAS_RESUMEN] if en_resumen else [],
+            "corte_columnas": f":{COLUMNAS_RESUMEN}",
+            "corte_detalle": f"{COLUMNAS_RESUMEN}:",
         }
 
     def _filas_de(self, cleaned, serializar, guardadas=None):
