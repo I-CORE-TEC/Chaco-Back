@@ -278,6 +278,7 @@ MARCA_FILA_NUEVA = "__FILA__"
 #: Un loop se carga en tabla si tiene hasta estas columnas y todas entran en un renglón.
 #: Si se sube, agregar las columnas nuevas en `nodo-forms.css` (`data-loop-columnas` y `:nth-child`).
 MAXIMO_COLUMNAS_TABLA = 5
+MAXIMO_COLUMNAS_TABLA_ANCHA = 20
 TIPOS_DE_UN_RENGLON = (TipoCampo.STRING, TipoCampo.INT, TipoCampo.DATE, TipoCampo.SELECTOR)
 
 
@@ -286,6 +287,23 @@ def entra_en_tabla(items):
     textos intercalados. Si no, cada fila es una tarjeta."""
     return 0 < len(items) <= MAXIMO_COLUMNAS_TABLA and all(
         item.get("tipo_item") == "campo" and item.get("tipo") in TIPOS_DE_UN_RENGLON for item in items
+    )
+
+
+def necesita_tabla_ancha(items):
+    """Si las filas de un loop se cargan en la tabla ancha, que se desplaza de costado: más preguntas
+    de las que entran a la vista (hasta ``MAXIMO_COLUMNAS_TABLA_ANCHA``) o con selector múltiple. Con
+    archivo, firma o textos intercalados son tarjetas, y con buscador también: el desplazamiento
+    recortaría su lista de opciones."""
+    return (
+        0 < len(items) <= MAXIMO_COLUMNAS_TABLA_ANCHA
+        and not entra_en_tabla(items)
+        and all(
+            item.get("tipo_item") == "campo"
+            and item.get("tipo") in (*TIPOS_DE_UN_RENGLON, TipoCampo.SELECTOR_MULTIPLE)
+            and not _es_buscador(item)
+            for item in items
+        )
     )
 
 
@@ -386,6 +404,7 @@ class FilasRepetiblesMixin:
             "prototipo": celdas_de(MARCA_FILA_NUEVA, prototipo=True),
             "campos": campos,
             "en_tabla": entra_en_tabla(items),
+            "en_tabla_ancha": necesita_tabla_ancha(items),
         }
 
     def _filas_de(self, cleaned, serializar, guardadas=None):

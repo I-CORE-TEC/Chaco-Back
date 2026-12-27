@@ -21,13 +21,20 @@ vez por fila y agrega las que necesite.
 - **Variante tabla** (`.nodo-filas-repetibles--tabla`, `loop.en_tabla`): los títulos van una sola vez en
   `.nodo-filas-repetibles__encabezado` y cada fila es un renglón con su número, sus campos y la cruz de «Quitar».
   La decide `entra_en_tabla` (`programas/forms_dinamicos.py`): hasta 5 preguntas, todas de texto, número, fecha o
-  selector, sin textos intercalados. Con archivo, firma, selector múltiple o más preguntas quedan las tarjetas.
+  selector, sin textos intercalados. Con más preguntas o selector
+  múltiple pasa a la tabla ancha; con archivo, firma o textos intercalados quedan las tarjetas.
   Se activa por el ancho del componente (`@container`, desde 600px): en el celular siguen las tarjetas. El HTML de
   la fila es el mismo en las dos formas; cada control conserva su `<label>` (oculto a la vista) y el encabezado es
   `aria-hidden`. Un campo oculto por su condición deja su lugar vacío, sin correr las columnas. En el paso 2 la
   columna de contenido pasa de 520 a 760px cuando hay un loop en tabla (`base_inscripcion.html`).
   El tope de columnas está en `MAXIMO_COLUMNAS_TABLA` y en `nodo-forms.css` (una regla por columna): se cambian juntos.
   El grupo con foco va por encima del siguiente, para que no tape la lista de un buscador (Cambio 656).
+- **Tabla ancha** (`.nodo-filas-repetibles--tabla.nodo-filas-repetibles--ancha`, `loop.en_tabla_ancha`): la misma tabla para
+  más de 5 preguntas (hasta 20, `MAXIMO_COLUMNAS_TABLA_ANCHA`, una regla por columna en `nodo-forms.css`) o con selector
+  múltiple (`necesita_tabla_ancha`). Las columnas miden 180px y la tabla se desplaza de
+  costado dentro de `.nodo-filas-repetibles__marco`, nunca la página. Quedan fijos el número, la primera pregunta y
+  «Quitar». Con un selector que use buscador quedan las tarjetas: el marco recortaría su lista. Mismo corte de 600px. En el
+  paso 2 la columna de contenido pasa a 1200px como máximo. La primera pregunta tiene que identificar a la fila.
 - **Íconos:** SVG en línea (`.nodo-filas-repetibles__icono`), porque el portal no carga Font Awesome.
 - **Celda:** la dibuja el parcial del consumidor (`campo_template`), el mismo que usa para un campo suelto
   en esa pantalla. Cada celda conserva `data-item="<clave>"`; lo que la distingue es la fila que la contiene.

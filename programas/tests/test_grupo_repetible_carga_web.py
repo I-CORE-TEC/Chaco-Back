@@ -5,9 +5,13 @@ campo, filas que dice el oculto ``…__filas``, condiciones fila por fila, archi
 forma de las filas, y el componente canónico que las dibuja.
 """
 
+import re
 import time
 import uuid
+from pathlib import Path
+from unittest.mock import patch
 
+from django.conf import settings
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
 
@@ -15,8 +19,10 @@ from portal.forms.inscripcion import InscripcionPaso2Form
 from programas.forms_dinamicos import (
     MARCA_FILA_NUEVA,
     MAXIMO_COLUMNAS_TABLA,
+    MAXIMO_COLUMNAS_TABLA_ANCHA,
     RespuestasDisenoForm,
     entra_en_tabla,
+    necesita_tabla_ancha,
     sin_archivos,
 )
 from programas.models import AdjuntoRespuestaAlta, Dispositivo
@@ -176,6 +182,39 @@ class FormularioDelTipoTests(SimpleTestCase):
         self.assertFalse(entra_en_tabla([_campo("cp-m", "Varias", tipo="SELECTOR_MULTIPLE")]))
         self.assertFalse(entra_en_tabla([_campo("cp-f", "Firma", tipo="FIRMA")]))
         self.assertFalse(entra_en_tabla([]))
+
+    def test_muchas_preguntas_van_en_la_tabla_ancha(self):
+        foto = foto_hogar()
+        foto["items"][0]["items"] += [
+            _campo("cp-sit", "Situaciones", tipo="SELECTOR_MULTIPLE", opciones=["Discapacidad", "Otro"]),
+            *[_campo(f"cp-{n}", f"Campo {n}") for n in range(4)],
+        ]
+        [loop] = RespuestasDisenoForm(None, None, foto=foto, prefix="formulario").grupos()
+        html = render_to_string("programas/dispositivos/legajo/_formulario_tipo_filas.html", {"grupo": loop})
+        self.assertIn("nodo-filas-repetibles--tabla nodo-filas-repetibles--ancha", html)
+        self.assertNotIn("data-loop-columnas", html, "el ancho de cada columna es fijo")
+        [encabezado] = re.findall(r"nodo-filas-repetibles__encabezado.*?data-loop-lista", html, re.S)
+        for hijo in foto["items"][0]["items"]:
+            self.assertIn(hijo["texto"], encabezado)
+
+    def test_que_grupos_van_en_la_tabla_ancha(self):
+        campos = [_campo(f"cp-{n}", f"Campo {n}") for n in range(MAXIMO_COLUMNAS_TABLA + 1)]
+        varias = _campo("cp-m", "Varias", tipo="SELECTOR_MULTIPLE")
+        self.assertTrue(necesita_tabla_ancha(campos))
+        self.assertTrue(necesita_tabla_ancha([varias]))
+        self.assertFalse(necesita_tabla_ancha(campos[:-1]), "entra en la tabla común")
+        self.assertFalse(necesita_tabla_ancha([]))
+        muchos = [_campo(f"cp-{n}", f"Campo {n}") for n in range(MAXIMO_COLUMNAS_TABLA_ANCHA + 1)]
+        self.assertTrue(necesita_tabla_ancha(muchos[:-1]))
+        self.assertFalse(necesita_tabla_ancha(muchos), "una columna de más")
+        css = (Path(settings.BASE_DIR) / "static/custom/css/nodo-forms.css").read_text(encoding="utf-8")
+        for n in range(1, MAXIMO_COLUMNAS_TABLA_ANCHA + 1):
+            self.assertIn(f":nth-child({n}) {{ grid-column: {n}; }}", css, "cada columna tiene su regla")
+        self.assertFalse(necesita_tabla_ancha([*campos, {"tipo_item": "texto", "clave": "t-1", "texto": "Aclaración"}]))
+        for tipo in ("ARCHIVO", "FIRMA"):
+            self.assertFalse(necesita_tabla_ancha([*campos, _campo("cp-x", "Otro", tipo=tipo)]), tipo)
+        with patch("programas.forms_dinamicos._es_buscador", return_value=True):
+            self.assertFalse(necesita_tabla_ancha(campos), "el desplazamiento recortaría la lista del buscador")
 
 
 class PasoDosDelLinkTests(SimpleTestCase):

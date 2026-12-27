@@ -295,6 +295,8 @@ input[type="checkbox"].nodo-switch:disabled {
 .nodo-filas-repetibles--tabla[data-loop-columnas="3"] { --nodo-columnas: 3; }
 .nodo-filas-repetibles--tabla[data-loop-columnas="4"] { --nodo-columnas: 4; }
 .nodo-filas-repetibles--tabla[data-loop-columnas="5"] { --nodo-columnas: 5; }
+/* Fuera del `@container`: un contenedor no se consulta a sí mismo. */
+.nodo-filas-repetibles--ancha { --nodo-columna: 180px; --nodo-columna-numero: 36px; --nodo-columna-quitar: 38px; }
 @container (min-width: 600px) {
     .nodo-filas-repetibles--tabla .nodo-filas-repetibles__encabezado,
     .nodo-filas-repetibles--tabla .nodo-fila-repetible {
@@ -367,6 +369,91 @@ input[type="checkbox"].nodo-switch:disabled {
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos .nodo-field { padding-left: 8px; padding-right: 6px; font-size: 13px; }
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos input[type="date"].nodo-field { padding-left: 4px; padding-right: 2px; }
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos .nodo-buscador__input { min-width: 0; }
+
+    /* Tabla ancha (Cambio 696): columnas de ancho fijo y desplazamiento de costado dentro del marco. El número, la
+       primera pregunta y «Quitar» quedan fijos. El `scroll-padding` deja a la vista el control que toma el foco. */
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__marco {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr);
+        overflow-x: auto;
+        border: 1px solid var(--border-base);
+        border-radius: var(--radius-lg);
+        scroll-padding-inline: calc(var(--nodo-columna-numero) + var(--nodo-columna) + 8px) var(--nodo-columna-quitar);
+    }
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado,
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible,
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible:last-child {
+        grid-template-columns: var(--nodo-columna-numero) 1fr var(--nodo-columna-quitar);
+        gap: 0;
+        padding: 0;
+        border-width: 0;
+        border-radius: 0;
+        align-items: stretch;
+    }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible { border-top: 1px solid var(--border-base); }
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado::before,
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado::after { content: ""; grid-row: 1; }
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado::before { grid-column: 1; }
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado::after { grid-column: 3; }
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado > .nodo-fila-repetible__campos { grid-row: 1; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: var(--nodo-columna);
+        gap: 0;
+    }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > * { padding: 8px 4px; }
+    /* Cada campo en su columna, también con uno oculto antes. Hasta `MAXIMO_COLUMNAS_TABLA_ANCHA` (forms_dinamicos.py). */
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(6) { grid-column: 6; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(7) { grid-column: 7; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(8) { grid-column: 8; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(9) { grid-column: 9; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(10) { grid-column: 10; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(11) { grid-column: 11; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(12) { grid-column: 12; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(13) { grid-column: 13; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(14) { grid-column: 14; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(15) { grid-column: 15; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(16) { grid-column: 16; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(17) { grid-column: 17; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(18) { grid-column: 18; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(19) { grid-column: 19; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :nth-child(20) { grid-column: 20; }
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado::before,
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__titulo,
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: inherit;
+    }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__cabecera,
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos { background: inherit; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos > :first-child {
+        left: var(--nodo-columna-numero);
+        border-right: 1px solid var(--border-base);
+    }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__titulo { padding: 8px 0 0 10px; }
+    .nodo-filas-repetibles--ancha .nodo-filas-repetibles__encabezado::after,
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__quitar {
+        position: sticky;
+        right: 0;
+        z-index: 2;
+        background: inherit;
+        border-radius: 0;
+    }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__quitar { height: auto; align-items: flex-start; padding-top: 22px; }
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__quitar:focus-visible { outline-offset: -3px; }
+    /* Las opciones de un selector múltiple conservan su texto: solo se oculta el título del campo. */
+    .nodo-filas-repetibles--ancha .nodo-fila-repetible__campos .nodo-checks label:has(input) {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+        font-size: 13px;
+    }
 }
 .nodo-filas-repetibles__tope {
     margin-top: 6px;
