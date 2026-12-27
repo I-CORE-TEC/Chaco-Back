@@ -147,10 +147,11 @@ compartido con otras sesiones: **verificá la rama en el mismo comando que el co
 estás en otra, usá un worktree desde `origin/development`.
 
 ```bash
-git fetch origin development && git switch -c docs/horas-<AAAA-MM> origin/development
-git add docs/client && [ "$(git branch --show-current)" = "docs/horas-<AAAA-MM>" ] \
-  && git commit -q -F <mensaje> && git push -q -u origin docs/horas-<AAAA-MM>
-gh pr create --repo I-CORE-TEC/Chaco-Back --base development --fill
+# un nombre por carga: <AAAA-MM-DD-HHMM> del momento, el mismo en los tres lugares
+git fetch origin development && git switch -c docs/horas-<AAAA-MM-DD-HHMM> origin/development \
+  && git add docs/client && [ "$(git branch --show-current)" = "docs/horas-<AAAA-MM-DD-HHMM>" ] \
+  && git commit -q -F <mensaje> && git push -q -u origin docs/horas-<AAAA-MM-DD-HHMM> \
+  && gh pr create --repo I-CORE-TEC/Chaco-Back --base development --fill
 ```
 
 Se mergea como cualquier otro PR (`/auditoria pr <N>` y CI en verde) y el sitio se publica solo:

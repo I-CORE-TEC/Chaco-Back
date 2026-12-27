@@ -68,6 +68,5 @@ Si el usuario pide **cerrar** el mes (esto sí escribe, y va a `development`):
 4. `mkdocs.yml` → sumar la página del mes nuevo al nav (`nav:` → financiero).
 5. `detalle-tareas.md` → nota de cierre al pie de la sección del mes y
    aclaración en el contador total (esfuerzo real vs imputación).
-6. Commit a `development` (worktree desde `origin/development` si la sesión está
-   en otra rama; **verificar la rama en el mismo comando que el commit**) y
-   verificar que **Docs Auto Deploy** termine en verde.
+6. Publicar por PR contra `development`, con la receta de la sección 7 de
+   [`cargarhoras.md`](cargarhoras.md) (sumar `mkdocs.yml` al `git add`), y verificar que **Docs Auto Deploy** termine en verde.
