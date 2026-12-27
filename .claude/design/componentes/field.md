@@ -54,7 +54,7 @@ Render de cada campo:
   (si no, cada campo se leería con una descripción vacía); con errores el control lleva
   además `aria-invalid="true"`. Lo pone `{% campo_control field %}`, porque una plantilla no
   puede llamar a `BoundField.as_widget(attrs=…)`.
-- En AJAX, el 400 suma ese ARIA (deriva `<id del control>-error` si falta), enfoca el primer campo con error y limpia al corregir/reenviar, conservando la ayuda.
+- En AJAX, el 400 suma ese ARIA (deriva `<id del control>-error` si falta), dispara `invalid` en cada control con error (abre el detalle cerrado de una fila repetible), enfoca el primero y limpia al corregir/reenviar, conservando la ayuda.
 
 ## La clase del control la pone el widget
 
