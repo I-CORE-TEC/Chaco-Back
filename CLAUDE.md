@@ -173,7 +173,8 @@ templates/   presentación
 
 En `programas` el dominio está partido por producto dentro de `services/` y
 `views/` (`becas.py`, `dispositivos.py`, `cupo.py`, `siis.py`…).
-Los modelos de los dos productos conviven en `programas/models/__init__.py`.
+Los modelos están partidos por producto en `programas/models/` y se importan siempre desde
+`programas.models`.
 
 ### Autorización: capacidades, no grupos
 

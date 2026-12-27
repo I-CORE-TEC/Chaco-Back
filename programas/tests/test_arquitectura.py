@@ -150,6 +150,12 @@ def _nodos_de_nivel_de_modulo(arbol):
     return tope
 
 
+def _unidad(modulo):
+    """`programas.models` está partido por producto, pero se importa entero: contar cada
+    submódulo por separado escondería los ciclos entre los modelos y los servicios."""
+    return "programas.models" if modulo.startswith("programas.models.") else modulo
+
+
 @lru_cache(maxsize=1)
 def _grafo_de_imports():
     """`{(origen, destino): {"modulo"|"diferido"}}` sobre los módulos del repo.
@@ -168,8 +174,10 @@ def _grafo_de_imports():
                 continue
             cuando = "modulo" if id(nodo) in tope else "diferido"
             for destino in _destinos_del_import(nodo, nombre):
-                if destino in conocidos and destino != nombre:
-                    aristas[(nombre, destino)].add(cuando)
+                if destino in conocidos:
+                    arista = (_unidad(nombre), _unidad(destino))
+                    if arista[0] != arista[1]:
+                        aristas[arista].add(cuando)
     return dict(aristas)
 
 
