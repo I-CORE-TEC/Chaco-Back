@@ -630,7 +630,7 @@ def validar_casos_pendientes(objetivo, usuario=None, resumen=None):
 
     Va por tandas, cada una en su transacción (Cambio 687): quien edite uno de esos casos
     espera una tanda y no el cruce entero. ``resumen`` va sumando cada tanda confirmada: si
-    el cruce se corta, dice cuántos se llegaron a validar.
+    el cruce se corta, dice cuántos se llegaron a validar. Lo que se devuelve es ese acumulado.
     """
     resumen = resumen or ResumenPadron()
     # El padrón entero en memoria (está acotado a 2 MB, cientos de filas): el

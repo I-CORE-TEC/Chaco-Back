@@ -1525,12 +1525,10 @@ class EnvioSiisAlAprobarTests(_BaseAprobacionTest):
         self.programa.siis_funcion_id = 4
         self.programa.save()
         self.enviar = patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis").start()
-        self.enviar_cupo = self.enviar
         self.addCleanup(patch.stopall)
-        for mock in (self.enviar, self.enviar_cupo):
-            mock.return_value = EnvioSIIS(
-                formulario=self.form_a, estado=EnvioSIIS.Estado.INCOMPLETO, detalles={"loc_actual": "x"}
-            )
+        self.enviar.return_value = EnvioSIIS(
+            formulario=self.form_a, estado=EnvioSIIS.Estado.INCOMPLETO, detalles={"loc_actual": "x"}
+        )
 
     def test_aprobar_con_cupo_dispara_el_envio(self):
         self.client.post(reverse("becas:formulario_aprobar", args=[self.form_a.pk]))
@@ -1561,7 +1559,7 @@ class EnvioSiisAlAprobarTests(_BaseAprobacionTest):
 
         self.form_a.refresh_from_db()
         self.assertEqual(self.form_a.estado, Formulario.Estado.APROBADO)
-        self.enviar_cupo.assert_called_once()
+        self.enviar.assert_called_once()
 
     def test_una_falla_del_envio_no_revierte_la_aprobacion(self):
         self.enviar.side_effect = RuntimeError("boom")
@@ -2378,7 +2376,6 @@ class ProgramaSinSiisTests(_BaseAprobacionTest):
         self.programa.save()
         self.validacion.delete()
         self.enviar = patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis").start()
-        self.enviar_cupo = self.enviar
         self.addCleanup(patch.stopall)
 
     def _traza_siis(self):
@@ -2467,7 +2464,7 @@ class ProgramaSinSiisTests(_BaseAprobacionTest):
 
         self.form_a.refresh_from_db()
         self.assertEqual(self.form_a.estado, Formulario.Estado.APROBADO)
-        self.enviar_cupo.assert_not_called()
+        self.enviar.assert_not_called()
         self.validar_compatibilidad.assert_not_called()
 
     def test_un_segmento_sin_programa_sigue_bloqueando(self):
