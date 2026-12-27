@@ -492,6 +492,10 @@ class CandadoRechazoTests(_BaseAprobacionTest):
             resp = self._rechazar()
 
         self.assertEqual(resp.status_code, 302)
+        self.assertEqual(
+            [str(m) for m in get_messages(resp.wsgi_request)],
+            ["Otro usuario resolvió este caso mientras lo rechazabas. No se cambió nada."],
+        )
         self.form_a.refresh_from_db()
         self.assertEqual(self.form_a.estado, Formulario.Estado.APROBADO)
         self.assertEqual(self.form_a.motivo_rechazo, "")
@@ -526,8 +530,12 @@ class CandadoDuplicadoTests(_BaseAprobacionTest):
     def test_conservar_previo_no_descarta_una_carga_que_ya_aprobaron(self):
         Formulario.objects.filter(pk=self.form_a.pk).update(estado=Formulario.Estado.APROBADO)
 
-        self._resolver()
+        resp = self._resolver()
 
+        self.assertEqual(
+            [str(m) for m in get_messages(resp.wsgi_request)],
+            ["Esta carga ya fue resuelta y no puede descartarse desde aquí."],
+        )
         self.form_a.refresh_from_db()
         self.assertEqual(self.form_a.estado, Formulario.Estado.APROBADO)
         self.assertFalse(self.form_a.conflicto_resuelto)

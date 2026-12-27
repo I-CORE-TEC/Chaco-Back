@@ -633,10 +633,13 @@ class ResumenFijoPadronTests(_BasePadronTest):
 
         with (
             patch("programas.services.padron.validar_casos_pendientes", side_effect=OperationalError("corte")),
+            patch("programas.services.padron.connection") as conexion,
             self.assertLogs("programas.services.padron", "ERROR"),
         ):
             resp = self._cargar([("30123456", "F", "Ana", "Paz")])
 
+        # Con la conexión rota, guardar la sesión con el aviso daría el 500 que se quiere evitar.
+        conexion.close_if_unusable_or_obsolete.assert_called_once_with()
         self.assertRedirects(resp, self.detalle, fetch_redirect_response=False)
         self.assertEqual(self.convocatoria.padron.count(), 1)
         aviso = list(get_messages(resp.wsgi_request))[0]

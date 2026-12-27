@@ -182,7 +182,7 @@ class PromoverExigeEnviadoTests(_BaseEsperaTest):
             self._trazas_espera(self.form_a), [("Posición 4 en Seg A", "Cerrada: el caso ya estaba rechazado")]
         )
 
-    @patch("programas.views.cupo.enviar_beneficiario_a_siis")
+    @patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis")
     @patch("programas.views.cupo.enviar_aviso_resolucion")
     def test_la_vista_no_avisa_ni_informa_a_siis(self, aviso, enviar):
         self._rechazado()
