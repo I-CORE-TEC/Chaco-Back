@@ -179,13 +179,13 @@ class FormularioDelTipoTests(SimpleTestCase):
         self.assertFalse(entra_en_tabla([_campo("cp-f", "Firma", tipo="FIRMA")]))
         self.assertFalse(entra_en_tabla([]))
 
-    def _loop_resumen(self, data=None, guardadas=None):
+    def _loop_resumen(self, data=None, guardadas=None, files=None):
         foto = foto_hogar(archivo=True)
         foto["items"][0]["items"] += [
             _campo("cp-sit", "Situaciones", tipo="SELECTOR_MULTIPLE", opciones=["Discapacidad", "Otro"]),
             _campo("cp-hijos", "Cantidad de hijos", tipo="INT"),
         ]
-        form = RespuestasDisenoForm(data, None, foto=foto, guardadas=guardadas, prefix="formulario")
+        form = RespuestasDisenoForm(data, files, foto=foto, guardadas=guardadas, prefix="formulario")
         return form.grupos()[0]
 
     def _html(self, loop):
@@ -216,6 +216,11 @@ class FormularioDelTipoTests(SimpleTestCase):
         fila = {"_fila": FILA_A, "cp-nombre": "Ana", "cp-edad": "40"}
         self.assertFalse(abierta(self._loop_resumen(_post({**fila, "cp-hijos": "2"}))), "sin errores")
         self.assertTrue(abierta(self._loop_resumen(_post({**fila, "cp-hijos": "dos"}))), "error en el detalle")
+        # El navegador no conserva el archivo: si la página vuelve por otro error, el campo vacío tiene que verse.
+        archivo = {f"formulario-cp-dni__{FILA_A}": _pdf("dni.pdf")}
+        self.assertTrue(
+            abierta(self._loop_resumen(_post({**fila, "cp-edad": "no"}), files=archivo)), "perdió su archivo"
+        )
 
     def test_que_grupos_van_en_la_tabla_resumen(self):
         campos = [_campo(f"cp-{n}", f"Campo {n}") for n in range(MAXIMO_COLUMNAS_TABLA + 1)]

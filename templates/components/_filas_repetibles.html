@@ -3,8 +3,8 @@ Grupo repetible (loop) de un formulario armado desde el constructor (issue 1495,
 Pieza canónica: lo dibujan el paso 2 del link público y el formulario del tipo de dispositivo.
 Ficha: `design/componentes/filas_repetibles.md`.
 
-  loop            el dict de `FilasRepetiblesMixin._preparar_loop`: clave, repetible, filas, prototipo,
-                  nombre_filas, ids, maximo, marca, etiqueta_prototipo.
+  loop            el dict de `FilasRepetiblesMixin._preparar_loop`: clave, repetible, filas, fila_prototipo,
+                  columnas, nombre_filas, ids, maximo, marca.
   campo_template  el parcial que dibuja UNA celda (recibe `fila`, el dict del campo, igual que un campo suelto).
   grilla          opcional: clases de la grilla de los campos de cada fila (por defecto una columna).
 
@@ -30,11 +30,11 @@ Sin JS se ve y se envía la(s) fila(s) que trajo el servidor.
   {% endif %}
   <div class="nodo-filas-repetibles__lista" data-loop-lista>
     {% for fila_loop in loop.filas %}
-    {% include "components/_fila_repetible.html" with fila_id=fila_loop.id etiqueta=fila_loop.etiqueta celdas=fila_loop.items abierta=fila_loop.nueva %}
+    {% include "components/_fila_repetible.html" %}
     {% endfor %}
   </div>
   <template data-loop-prototipo>
-    {% include "components/_fila_repetible.html" with fila_id=loop.marca etiqueta=loop.etiqueta_prototipo celdas=loop.prototipo abierta=True %}
+    {% include "components/_fila_repetible.html" with fila_loop=loop.fila_prototipo %}
   </template>
   <button type="button" class="btn-nodo btn-secondary btn-sm nodo-filas-repetibles__agregar" data-loop-agregar><svg class="nodo-filas-repetibles__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> {{ loop.repetible.texto_boton|default:"Agregar otro" }}</button>
   <p class="nodo-filas-repetibles__tope" data-loop-tope hidden>Llegaste al máximo de {{ loop.maximo }} filas.</p>

@@ -1,7 +1,7 @@
 /**
  * Grupo repetible (loop) de un formulario del constructor (issue 1495, épica 1491).
  *
- * Pieza canónica con `templates/components/_filas_repetibles.html`. Hace dos cosas:
+ * Pieza canónica con `templates/components/_filas_repetibles.html`. Hace tres cosas:
  *
  * 1. Agregar y quitar filas. «Agregar» clona el `<template data-loop-prototipo>` y reemplaza la
  *    marca (`data-loop-marca`) por un uuid nuevo en nombres, ids y `for`; «Quitar» saca la fila.
@@ -14,7 +14,7 @@
  *    lo que `NodoCondiciones.evaluarFila` decide (lo oculto no viaja en el POST).
  *
  * 3. En la tabla resumen, abrir y cerrar el detalle de cada fila (`[data-loop-abrir]`). Una fila nueva
- *    nace abierta y cierra las demás; un control que el navegador marca inválido abre la suya.
+ *    nace abierta y cierra las demás; un control inválido (el navegador, o `_ajax_js.html` con un error del servidor) abre la suya.
  *
  * Va por delegación y se puede cargar más de una vez.
  */

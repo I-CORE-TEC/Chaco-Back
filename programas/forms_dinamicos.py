@@ -376,37 +376,46 @@ class FilasRepetiblesMixin:
                 salida.append(self._campo_de_celda(item, nombre, guardada, prototipo))
             return salida
 
-        filas = [
-            {
+        en_tabla, en_resumen = entra_en_tabla(items), va_en_resumen(items)
+        corte = COLUMNAS_RESUMEN if en_resumen else len(items)
+
+        def fila_de(fila, numero, celdas, abierta):
+            """Lo que dibuja ``_fila_repetible.html``: ``visibles`` en el renglón y ``detalle`` en lo que se abre."""
+            return {
                 "id": fila,
                 "numero": numero,
                 "etiqueta": etiqueta_de_fila(grupo, numero),
-                "items": celdas_de(fila),
-                "nueva": not self.is_bound and fila not in por_id,
+                "items": celdas,
+                "visibles": celdas[:corte],
+                "detalle": celdas[corte:],
+                "abierta": abierta,
             }
-            for numero, fila in enumerate(ids, start=1)
-        ]
-        prototipo = celdas_de(MARCA_FILA_NUEVA, prototipo=True)
-        en_tabla, en_resumen = entra_en_tabla(items), va_en_resumen(items)
+
+        def nace_abierta(fila):
+            """Una fila nueva, o una que vuelve del servidor sin el archivo que traía: hay que adjuntarlo otra vez."""
+            if not self.is_bound:
+                return fila not in por_id
+            return any(self.add_prefix(self.nombre_de_celda(campo["clave"], fila)) in self.files for campo in campos)
+
+        filas = [fila_de(fila, numero, celdas_de(fila), nace_abierta(fila)) for numero, fila in enumerate(ids, start=1)]
+        prototipo = fila_de(MARCA_FILA_NUEVA, MARCA_FILA_NUEVA, celdas_de(MARCA_FILA_NUEVA, prototipo=True), True)
         return {
             "tipo": "loop",
             "clave": clave,
             "titulo": grupo.get("titulo", ""),
             "subtitulo": grupo.get("subtitulo", ""),
             "repetible": grupo.get("repetible") or {},
-            "etiqueta_prototipo": etiqueta_de_fila(grupo, MARCA_FILA_NUEVA),
             "nombre_filas": self.add_prefix(f"{clave}__filas"),
             "ids": ",".join(ids),
             "maximo": MAXIMO_FILAS,
             "marca": MARCA_FILA_NUEVA,
             "filas": filas,
-            "prototipo": prototipo,
+            "prototipo": prototipo["items"],
+            "fila_prototipo": prototipo,
             "campos": campos,
             "en_tabla": en_tabla,
             "en_resumen": en_resumen,
-            "columnas": prototipo if en_tabla else prototipo[:COLUMNAS_RESUMEN] if en_resumen else [],
-            "corte_columnas": f":{COLUMNAS_RESUMEN}",
-            "corte_detalle": f"{COLUMNAS_RESUMEN}:",
+            "columnas": prototipo["visibles"] if en_tabla or en_resumen else [],
         }
 
     def _filas_de(self, cleaned, serializar, guardadas=None):

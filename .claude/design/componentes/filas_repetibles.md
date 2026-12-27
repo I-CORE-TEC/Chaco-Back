@@ -32,7 +32,8 @@ vez por fila y agrega las que necesite.
 - **Tabla resumen** (`.nodo-filas-repetibles--tabla.nodo-filas-repetibles--resumen`, `loop.en_resumen`): para más de 5
   preguntas (`va_en_resumen`). Las primeras 3 (`COLUMNAS_RESUMEN`) son las columnas y tienen que ser de un renglón; el
   resto, del tipo que sea, va en `.nodo-fila-repetible__detalle`, abajo de la fila, en dos columnas. «Más datos»
-  (`[data-loop-abrir]`, con `aria-expanded`) lo abre y lo cierra. Nace abierto en una fila nueva o con un error adentro;
+  (`[data-loop-abrir]`, con `aria-expanded`) lo abre y lo cierra. Nace abierto en una fila nueva, con un error adentro o si traía un
+  archivo que hay que volver a adjuntar; un error por AJAX también lo abre (evento `invalid`);
   agregar una fila cierra las demás. Sin desplazamiento de costado. Mismo corte de 600px: angosto o sin JS, el detalle
   está siempre a la vista. Las primeras preguntas tienen que identificar a la fila.
 - **Íconos:** SVG en línea (`.nodo-filas-repetibles__icono`), porque el portal no carga Font Awesome.
