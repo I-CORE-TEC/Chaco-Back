@@ -168,6 +168,22 @@ class ReportesBecasTests(TestCase):
         self.assertEqual(cantidades["Rechazo backoffice: Documentación"], 1)
         self.assertEqual(cantidades["Rechazo SIIS: Rechazado. La persona ya posee un beneficio"], 1)
 
+    def test_embudo_cuenta_la_espera_una_vez_por_caso_y_sin_traer_las_respuestas(self):
+        """El conteo hacía un ``DISTINCT`` sobre las columnas JSON del caso (Cambio 686)."""
+
+        formulario = self._formulario(self.rel_propio)
+        for posicion in (1, 2):
+            ListaEspera.objects.create(formulario=formulario, segmento=self.segmento, posicion=posicion)
+        promovido = self._formulario(self.rel_propio)
+        ListaEspera.objects.create(formulario=promovido, segmento=self.segmento, posicion=3, promovido=True)
+
+        with CaptureQueriesContext(connection) as consultas:
+            reporte = reporte_embudo(self.admin, convocatoria_id=self.conv_propia.pk)
+
+        self.assertEqual({fila[0]: fila[1] for fila in reporte.filas}["Lista de espera"], 1)
+        for consulta in consultas:
+            self.assertNotIn("datos_identificacion", consulta["sql"])
+
     def test_avance_y_produccion_calculan_conteos_y_periodo_solapado(self):
         self._formulario(self.rel_propio, Formulario.Estado.APROBADO)
         self._formulario(self.rel_propio, Formulario.Estado.RECHAZADO)

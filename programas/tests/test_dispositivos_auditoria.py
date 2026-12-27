@@ -12,7 +12,7 @@ Lo que se fija acá, y por qué:
 3. **Ordenado y paginado sin huecos**: de lo más nuevo a lo más viejo, y recorrer todas
    las páginas devuelve todos los eventos una sola vez.
 4. **Alcance**: lo de otra institución no aparece; lo del predio compartido, sí.
-5. **Consultas fijas**: ocho, sin importar el largo del historial.
+5. **Consultas fijas**: doce como mucho, sin importar el largo del historial.
 """
 
 import json
@@ -22,6 +22,7 @@ from datetime import time
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
+from django.db.models.signals import post_init
 from django.test import tag
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -59,6 +60,8 @@ from programas.services.inspecciones import (
 from programas.tests.test_dispositivos_alertas import PRESUPUESTOS, BaseAlertas, Criticidad
 
 CLAVE_PRESUPUESTO = "dispositivos_auditoria"
+#: Los modelos de las cuatro fuentes del historial.
+FUENTES = (TrazaDispositivo, MovimientoEstadia, EntradaBitacora, TrazaInspeccion)
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64
 
 
@@ -379,6 +382,39 @@ class OrdenYPaginasTests(BaseAuditoria):
         claves = [(e["cuando"], e["titulo"], e["detalle"]) for e in vistos]
         self.assertEqual(len(set(claves)), total, "ningún evento repetido entre páginas")
         self.assertEqual(Counter(e["titulo"] for e in vistos), Counter(_titulos(self.cis)))
+
+    def test_una_pagina_solo_carga_las_filas_que_muestra(self):
+        """La última página de una institución con años de historia no puede levantar toda la historia (Cambio 686)."""
+
+        self._historial_largo()
+        feed = auditoria_del_dispositivo(self.cis)
+        total = feed.count()
+        cargadas = []
+
+        def anotar(sender, instance, **kwargs):
+            if sender in FUENTES:
+                cargadas.append(instance.pk)
+
+        post_init.connect(anotar)
+        self.addCleanup(post_init.disconnect, anotar)
+        eventos = feed[total - 3 : total]
+
+        self.assertEqual(len(eventos), 3)
+        self.assertEqual(len(cargadas), 3)
+
+    def test_con_la_misma_fecha_el_orden_no_cambia_entre_tramos(self):
+        self._historial_largo()
+        ahora = timezone.now()
+        for modelo, campo in ((TrazaDispositivo, "creado_en"), (TrazaInspeccion, "creado_en")):
+            # Las trazas son inmutables y su manager no ofrece `update`: la fecha se empareja por SQL.
+            with connection.cursor() as cursor:
+                cursor.execute(f"UPDATE {modelo._meta.db_table} SET {campo} = %s", [ahora])
+        entero = _todo(self.cis)
+        feed = auditoria_del_dispositivo(self.cis, puede_ver_personas=True)
+
+        de_a_tres = [evento for desde in range(0, len(entero), 3) for evento in feed[desde : desde + 3]]
+
+        self.assertEqual(de_a_tres, entero)
 
 
 class AlcanceTests(BaseAuditoria):

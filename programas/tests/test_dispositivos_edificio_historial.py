@@ -441,10 +441,14 @@ class PresupuestoDelHistorialTests(BaseHistorial):
         techo = json.loads(PRESUPUESTOS.read_text(encoding="utf-8"))["servicios"][CLAVE_PRESUPUESTO]
         self.assertLessEqual(despues, techo["consultas_fijas"])
 
-    def test_la_segunda_pagina_cuesta_lo_mismo_que_la_primera(self):
+    def test_la_segunda_pagina_respeta_el_mismo_techo_que_la_primera(self):
+        # No es una igualdad: cada fuente suma su lectura de filas solo si aparece en esa página (Cambio 686).
         self._crecer()
+        techo = json.loads(PRESUPUESTOS.read_text(encoding="utf-8"))["servicios"][CLAVE_PRESUPUESTO]
 
-        self.assertEqual(self._medir(tab="historial"), self._medir(tab="historial", historial_page=2))
+        for pagina in (1, 2):
+            with self.subTest(pagina=pagina):
+                self.assertLessEqual(self._medir(tab="historial", historial_page=pagina), techo["consultas_fijas"])
 
     def test_el_contador_de_las_otras_solapas_es_una_consulta_y_no_crece(self):
         antes = self._medir(tab="estadias")
