@@ -141,6 +141,8 @@
 
   function marcarInvalido(control, errorId) {
     control.setAttribute('aria-invalid', 'true');
+    // Avisa como la validación nativa: `nodo-filas-repetibles.js` abre el detalle cerrado que tapa este error.
+    control.dispatchEvent(new Event('invalid'));
     if (!errorId) return;
     var ids = describedby(control);
     if (ids.indexOf(errorId) !== -1) return;

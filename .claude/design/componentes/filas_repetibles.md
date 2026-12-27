@@ -1,7 +1,7 @@
 # Componente · Filas repetibles (grupo repetible / loop)
 
 **Clasificación:** Canónico reutilizable. Pieza única (grupo repetible del constructor, épica 1491, issue 1495).
-**Evidencia:** `templates/components/_filas_repetibles.html`, `static/custom/js/nodo-filas-repetibles.js`,
+**Evidencia:** `templates/components/_filas_repetibles.html` (cada fila, `_fila_repetible.html`), `static/custom/js/nodo-filas-repetibles.js`,
 `static/custom/css/nodo-forms.css` (`.nodo-filas-repetibles__*`, `.nodo-fila-repetible*`),
 `programas/forms_dinamicos.py` (`FilasRepetiblesMixin`).
 **Consumidores de referencia:** formulario del tipo de dispositivo
@@ -21,13 +21,21 @@ vez por fila y agrega las que necesite.
 - **Variante tabla** (`.nodo-filas-repetibles--tabla`, `loop.en_tabla`): los títulos van una sola vez en
   `.nodo-filas-repetibles__encabezado` y cada fila es un renglón con su número, sus campos y la cruz de «Quitar».
   La decide `entra_en_tabla` (`programas/forms_dinamicos.py`): hasta 5 preguntas, todas de texto, número, fecha o
-  selector, sin textos intercalados. Con archivo, firma, selector múltiple o más preguntas quedan las tarjetas.
+  selector, sin textos intercalados. Con archivo, firma o selector múltiple
+  quedan las tarjetas; con más preguntas pasa a la tabla resumen.
   Se activa por el ancho del componente (`@container`, desde 600px): en el celular siguen las tarjetas. El HTML de
   la fila es el mismo en las dos formas; cada control conserva su `<label>` (oculto a la vista) y el encabezado es
   `aria-hidden`. Un campo oculto por su condición deja su lugar vacío, sin correr las columnas. En el paso 2 la
   columna de contenido pasa de 520 a 760px cuando hay un loop en tabla (`base_inscripcion.html`).
   El tope de columnas está en `MAXIMO_COLUMNAS_TABLA` y en `nodo-forms.css` (una regla por columna): se cambian juntos.
   El grupo con foco va por encima del siguiente, para que no tape la lista de un buscador (Cambio 656).
+- **Tabla resumen** (`.nodo-filas-repetibles--tabla.nodo-filas-repetibles--resumen`, `loop.en_resumen`): para más de 5
+  preguntas (`va_en_resumen`). Las primeras 3 (`COLUMNAS_RESUMEN`) son las columnas y tienen que ser de un renglón; el
+  resto, del tipo que sea, va en `.nodo-fila-repetible__detalle`, abajo de la fila, en dos columnas. «Más datos»
+  (`[data-loop-abrir]`, con `aria-expanded`) lo abre y lo cierra. Nace abierto en una fila nueva, con un error adentro o si traía un
+  archivo que hay que volver a adjuntar; un error por AJAX también lo abre (evento `invalid`);
+  agregar una fila cierra las demás. Sin desplazamiento de costado. Mismo corte de 600px: angosto o sin JS, el detalle
+  está siempre a la vista. Las primeras preguntas tienen que identificar a la fila.
 - **Íconos:** SVG en línea (`.nodo-filas-repetibles__icono`), porque el portal no carga Font Awesome.
 - **Celda:** la dibuja el parcial del consumidor (`campo_template`), el mismo que usa para un campo suelto
   en esa pantalla. Cada celda conserva `data-item="<clave>"`; lo que la distingue es la fila que la contiene.

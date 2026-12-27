@@ -5,6 +5,7 @@ campo, filas que dice el oculto ``…__filas``, condiciones fila por fila, archi
 forma de las filas, y el componente canónico que las dibuja.
 """
 
+import re
 import time
 import uuid
 
@@ -18,6 +19,7 @@ from programas.forms_dinamicos import (
     RespuestasDisenoForm,
     entra_en_tabla,
     sin_archivos,
+    va_en_resumen,
 )
 from programas.models import AdjuntoRespuestaAlta, Dispositivo
 from programas.services import constructor
@@ -176,6 +178,58 @@ class FormularioDelTipoTests(SimpleTestCase):
         self.assertFalse(entra_en_tabla([_campo("cp-m", "Varias", tipo="SELECTOR_MULTIPLE")]))
         self.assertFalse(entra_en_tabla([_campo("cp-f", "Firma", tipo="FIRMA")]))
         self.assertFalse(entra_en_tabla([]))
+
+    def _loop_resumen(self, data=None, guardadas=None, files=None):
+        foto = foto_hogar(archivo=True)
+        foto["items"][0]["items"] += [
+            _campo("cp-sit", "Situaciones", tipo="SELECTOR_MULTIPLE", opciones=["Discapacidad", "Otro"]),
+            _campo("cp-hijos", "Cantidad de hijos", tipo="INT"),
+        ]
+        form = RespuestasDisenoForm(data, files, foto=foto, guardadas=guardadas, prefix="formulario")
+        return form.grupos()[0]
+
+    def _html(self, loop):
+        return render_to_string("programas/dispositivos/legajo/_formulario_tipo_filas.html", {"grupo": loop})
+
+    def test_muchas_preguntas_van_en_la_tabla_resumen(self):
+        html = self._html(self._loop_resumen())
+        self.assertIn("nodo-filas-repetibles--tabla nodo-filas-repetibles--resumen", html)
+        self.assertIn('data-loop-columnas="3"', html)
+        [encabezado] = re.findall(r"nodo-filas-repetibles__encabezado.*?data-loop-lista", html, re.S)
+        self.assertIn("Escuela", encabezado)
+        self.assertNotIn("Foto del DNI", encabezado)
+        fila, prototipo = html.split("<template data-loop-prototipo>")
+        for parte in (fila, prototipo):
+            columnas, detalle = parte.split("nodo-fila-repetible__detalle")
+            self.assertIn('data-item="cp-escuela"', columnas)
+            for clave in ("cp-dni", "cp-sit", "cp-hijos"):
+                self.assertNotIn(f'data-item="{clave}"', columnas)
+                self.assertEqual(detalle.count(f'data-item="{clave}"'), 1)
+
+    def test_el_detalle_nace_abierto_en_una_fila_nueva_o_con_un_error_adentro(self):
+        def abierta(loop):
+            return "nodo-fila-repetible--abierta" in self._html(loop).split("<template data-loop-prototipo>")[0]
+
+        self.assertTrue(abierta(self._loop_resumen()), "fila nueva")
+        guardadas = {"g-hogar": [{"_fila": FILA_A, "cp-nombre": "Ana"}]}
+        self.assertFalse(abierta(self._loop_resumen(guardadas=guardadas)), "ya cargada")
+        fila = {"_fila": FILA_A, "cp-nombre": "Ana", "cp-edad": "40"}
+        self.assertFalse(abierta(self._loop_resumen(_post({**fila, "cp-hijos": "2"}))), "sin errores")
+        self.assertTrue(abierta(self._loop_resumen(_post({**fila, "cp-hijos": "dos"}))), "error en el detalle")
+        # El navegador no conserva el archivo: si la página vuelve por otro error, el campo vacío tiene que verse.
+        archivo = {f"formulario-cp-dni__{FILA_A}": _pdf("dni.pdf")}
+        self.assertTrue(
+            abierta(self._loop_resumen(_post({**fila, "cp-edad": "no"}), files=archivo)), "perdió su archivo"
+        )
+
+    def test_que_grupos_van_en_la_tabla_resumen(self):
+        campos = [_campo(f"cp-{n}", f"Campo {n}") for n in range(MAXIMO_COLUMNAS_TABLA + 1)]
+        archivo = _campo("cp-a", "Archivo", tipo="ARCHIVO")
+        self.assertTrue(va_en_resumen(campos))
+        self.assertTrue(va_en_resumen([*campos[:-1], archivo]), "el detalle acepta cualquier tipo")
+        self.assertFalse(va_en_resumen(campos[:-1]), "entra en la tabla común")
+        self.assertFalse(va_en_resumen([archivo, *campos]), "una columna que no es de un renglón")
+        self.assertFalse(va_en_resumen([]))
 
 
 class PasoDosDelLinkTests(SimpleTestCase):

@@ -37,7 +37,7 @@ COPIAR_JS = "programas/becas/relevamientos/_copiar_link_js.html"
 # nativos registrados. Se antepone al script real (redeclara lo del harness).
 _DOM = r"""
 __log.toasts = []; __log.confirm = []; __log.prompt = []; __log.fetches = [];
-__log.eventos = []; __log.requestSubmit = 0; __log.seleccionados = [];
+__log.eventos = []; __log.avisos = []; __log.requestSubmit = 0; __log.seleccionados = [];
 function __sync(valor, fallo) {
   if (!fallo && valor && valor.__sync) return valor;
   return {
@@ -89,6 +89,7 @@ function __nodo(tag) {
     querySelector: function (sel) { return __buscar(this, sel)[0] || null; },
     querySelectorAll: function (sel) { return __buscar(this, sel); },
     addEventListener: function () {}, removeEventListener: function () {},
+    dispatchEvent: function (ev) { __log.avisos.push(ev.type); return true; },
     contains: function (o) { return o === this; },
     focus: function () {}, select: function () { __log.seleccionados.push(this.value); },
     getBoundingClientRect: function () { return {top: 100, bottom: 130, left: 50, right: 150, width: 100}; }
@@ -112,6 +113,7 @@ var document = {
 var addEventListener = function () {};
 var dispatchEvent = function (ev) { __log.eventos.push(ev.type); };
 function CustomEvent(t) { this.type = t; }
+function Event(t) { this.type = t; }
 var location = {href: ''};
 var innerWidth = 1440, innerHeight = 900, scrollX = 0, scrollY = 0;
 function FormData(form) {
@@ -366,6 +368,8 @@ class AjaxJsAccesibilidadDeErroresTests(SimpleTestCase):
         self.assertEqual(log["inline"]["motivo"], "El motivo es obligatorio.")
         self.assertEqual(log["aria"], ["true", "id_motivo-error"])
         self.assertEqual(log["focos"], ["motivo"])
+        # Con `invalid`, `nodo-filas-repetibles.js` abre el detalle cerrado que taparía el error (Cambio 696).
+        self.assertEqual(log["avisos"], ["invalid"])
 
     def test_el_describedby_de_la_ayuda_no_se_pisa(self):
         log = self._correr(
