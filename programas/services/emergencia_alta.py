@@ -280,15 +280,8 @@ def _par_de_coordenadas(datos, campo_latitud, campo_longitud):
     return latitud, longitud
 
 
-def _validar_formulario1(datos):
-    """Las reglas del Formulario 1 que valen para cualquier origen. Devuelve los datos limpios.
-
-    Levanta un ``ValidationError`` con los errores **por campo**, todos juntos: quien
-    corrige un envío rechazado desde el teléfono no puede ir de a uno.
-    """
-
-    errores = {}
-    limpio = {}
+def _limpiar_traslado(datos, limpio, errores):
+    """Quién traslada a la familia."""
 
     limpio["traslado"] = _texto(datos, "traslado")
     limpio["traslado_otro"] = _texto(datos, "traslado_otro")
@@ -299,11 +292,9 @@ def _validar_formulario1(datos):
     elif limpio["traslado"] != GrupoFamiliar.Traslado.OTRA:
         limpio["traslado_otro"] = ""
 
-    limpio["dni"] = normalizar_dni(datos.get("dni"))
-    # Solo el formato: el largo lo decide `_responsable`. Se mira el valor crudo, porque en el
-    # normalizado la letra ya se borró (#1441).
-    if not limpio["dni"] or not dni_bien_escrito(datos.get("dni")):
-        errores["dni"] = MENSAJE_DNI_INVALIDO
+
+def _limpiar_cantidades(datos, limpio, errores):
+    """Cuántas personas son, con los topes de cada grupo."""
 
     for campo in (*GrupoFamiliar.CANTIDADES, "dependientes", "mayores_dependientes", "lactantes"):
         limpio[campo] = _entero(datos, campo, errores)
@@ -328,7 +319,9 @@ def _validar_formulario1(datos):
             if limpio["lactantes"] > menores:
                 errores.setdefault("lactantes", "No puede haber más lactantes que menores.")
 
-    limpio["necesidades"] = {clave: bool(datos.get(clave)) for clave in NECESIDADES}
+
+def _limpiar_ubicacion(datos, limpio, errores):
+    """Dirección, GPS del teléfono y punto del domicilio."""
 
     # RN-1.12: sin GPS se puede enviar; sin dirección, no.
     limpio["direccion"] = _texto(datos, "direccion")
@@ -365,6 +358,10 @@ def _validar_formulario1(datos):
         if punto is not None:
             limpio["domicilio_latitud"], limpio["domicilio_longitud"] = punto
 
+
+def _limpiar_localidad(datos, limpio, errores):
+    """La localidad, si vino."""
+
     localidad = datos.get("localidad")
     limpio["localidad"] = None
     if localidad not in (None, ""):
@@ -381,6 +378,10 @@ def _validar_formulario1(datos):
         if limpio["localidad"] is None:
             errores["localidad"] = "Elegí una localidad de la lista."
 
+
+def _limpiar_fotos(datos, limpio, errores):
+    """Las fotos de la vivienda y del acceso."""
+
     fotos = datos.get("fotos") or {}
     desconocidas = set(fotos) - set(AdjuntoCaso.Tipo.values)
     if desconocidas:
@@ -390,6 +391,10 @@ def _validar_formulario1(datos):
         problemas = _problemas_de_las_fotos(limpio["fotos"])
         if problemas:
             errores["fotos"] = problemas
+
+
+def _limpiar_situacion(datos, limpio, errores):
+    """Teléfono, observaciones y documento extraviado."""
 
     limpio["situacion"] = {}
     for clave in ("telefono", "observaciones"):
@@ -403,6 +408,33 @@ def _validar_formulario1(datos):
             errores["telefono"] = error.messages[0]
     if datos.get("documento_extraviado"):
         limpio["situacion"]["documento_extraviado"] = True
+
+
+def _validar_formulario1(datos):
+    """Las reglas del Formulario 1 que valen para cualquier origen. Devuelve los datos limpios.
+
+    Levanta un ``ValidationError`` con los errores **por campo**, todos juntos: quien
+    corrige un envío rechazado desde el teléfono no puede ir de a uno.
+    """
+
+    errores = {}
+    limpio = {}
+
+    _limpiar_traslado(datos, limpio, errores)
+
+    limpio["dni"] = normalizar_dni(datos.get("dni"))
+    # Solo el formato: el largo lo decide `_responsable`. Se mira el valor crudo, porque en el
+    # normalizado la letra ya se borró (#1441).
+    if not limpio["dni"] or not dni_bien_escrito(datos.get("dni")):
+        errores["dni"] = MENSAJE_DNI_INVALIDO
+
+    _limpiar_cantidades(datos, limpio, errores)
+    limpio["necesidades"] = {clave: bool(datos.get(clave)) for clave in NECESIDADES}
+
+    _limpiar_ubicacion(datos, limpio, errores)
+    _limpiar_localidad(datos, limpio, errores)
+    _limpiar_fotos(datos, limpio, errores)
+    _limpiar_situacion(datos, limpio, errores)
 
     if errores:
         raise ValidationError(errores)
