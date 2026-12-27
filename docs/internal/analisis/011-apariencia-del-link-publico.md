@@ -165,7 +165,7 @@ Lo que **no** se parametriza: la estructura (panel a la izquierda, stepper de 3 
 
 ### 6.4 Archivos públicos
 
-Vista nueva `portal:apariencia_archivo` (`/portal/apariencia/<clave_publica>/<logo|logo2|fondo>/`), sin login, que busca con `q_uuid_en_texto("clave_publica", ...)` como el token del link público, que entrega el archivo solo si la apariencia es del sistema, está activa o está asignada a un relevamiento público; cabeceras `Cache-Control: public, max-age=3600` y `X-Content-Type-Options: nosniff`. Además hay que sumar la regla del nuevo `ImageField` en `media_protegida` (el test `core/tests/test_media_protegida.py` exige regla para todo FileField) para que el backoffice también lo vea.
+Vista nueva `portal:apariencia_archivo` (`/portal/inscripcion/apariencia/<clave_publica>/<logo|logo2|fondo>/`), sin login, que busca con `q_uuid_en_texto("clave_publica", ...)` como el token del link público, que entrega el archivo solo si la apariencia es del sistema, está activa o está asignada a un relevamiento público; cabeceras `Cache-Control: public, max-age=3600` y `X-Content-Type-Options: nosniff`. Además hay que sumar la regla del nuevo `ImageField` en `media_protegida` (el test `core/tests/test_media_protegida.py` exige regla para todo FileField) para que el backoffice también lo vea.
 
 ### 6.5 Permisos
 

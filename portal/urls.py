@@ -29,6 +29,7 @@ urlpatterns = [
     path("inscripcion/<uuid:token>/", inscripcion_paso1, name="inscripcion_paso1"),
     path("inscripcion/<uuid:token>/formulario/", inscripcion_paso2, name="inscripcion_paso2"),
     path("inscripcion/<uuid:token>/confirmacion/", inscripcion_confirmacion, name="inscripcion_confirmacion"),
-    # Logos y fondo de la apariencia del link (análisis 011): los pide la página pública y el correo.
-    path("apariencia/<uuid:clave>/<slug:pieza>/", apariencia_archivo, name="apariencia_archivo"),
+    # Logos y fondo de la apariencia del link: los piden la página pública y el correo. Cuelga de `inscripcion/`
+    # porque el firewall de ECOM bloquea desde internet las rutas públicas de prefijo nuevo (Cambio 292).
+    path("inscripcion/apariencia/<uuid:clave>/<slug:pieza>/", apariencia_archivo, name="apariencia_archivo"),
 ]
