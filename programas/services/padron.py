@@ -68,6 +68,9 @@ LOTE_PADRON = 2000
 #: todavía resuelve como lista; más arriba lo convierte en tabla derivada.
 LOTE_CASOS = 1000
 
+#: Casos que el cruce valida por transacción (Cambio 687): lo que otro request puede llegar a esperar.
+TANDA_CRUCE = 1000
+
 # Encabezados de la plantilla, en el orden de las columnas.
 COLUMNAS = ("documento", "sexo", "nombre", "apellido", "fecha de nacimiento", "localidad")
 
@@ -407,7 +410,6 @@ def _borrar_archivo_tras_commit(campo_archivo, nombre):
     transaction.on_commit(lambda: storage.delete(nombre))
 
 
-@transaction.atomic
 def cargar_padron(objetivo, archivo, entradas, usuario=None):
     """Reemplaza el padrón de ``objetivo`` por ``entradas`` (reemplazo total,
     no merge), guarda el Excel original para trazabilidad y **valida los casos
@@ -416,25 +418,14 @@ def cargar_padron(objetivo, archivo, entradas, usuario=None):
     Cambio 74: con una convocatoria, es el padrón que heredan sus
     relevamientos sin padrón propio; con un relevamiento, es el padrón propio
     de **ese** relevamiento y deja de heredar. Devuelve el ``ResumenPadron``.
+
+    Cambio 687: el reemplazo va en una transacción y el cruce después, en las suyas. Cada
+    inscripción del link público espera el candado de la convocatoria: con el cruce adentro,
+    50.000 filas y 6.700 pendientes la dejaban esperando casi 7 s, contra los 10 s del ``read_timeout``.
+    Si el cruce se corta, el padrón ya quedó cargado y repetir la carga valida lo que faltó.
     """
     convocatoria = _convocatoria_de(objetivo)
     relevamiento = objetivo if _es_relevamiento(objetivo) else None
-    # BEC-15: el dueño del padrón se bloquea **antes** de borrar y volver a
-    # insertar. La carga es un reemplazo total (DELETE + bulk_create) y sin
-    # candado dos cargas en paralelo se intercalan: la segunda borra lo que la
-    # primera estaba insertando y el padrón queda con filas de las dos tandas, o
-    # con el `unique` de `(convocatoria, relevamiento, dni)` reventando en un 500
-    # —en MySQL y MariaDB ese índice ni siquiera aplica cuando `relevamiento` es
-    # NULL, así que el final normal es duplicados silenciosos—. Es el mismo
-    # objeto sobre el que después se escribe `padron_archivo`.
-    duenio = relevamiento or convocatoria
-    type(duenio).objects.select_for_update().filter(pk=duenio.pk).first()
-    # El `padron_archivo` que trae el objeto en memoria se leyó **antes** de
-    # esperar el candado: si mientras tanto entró otra carga, ese nombre ya no es
-    # el de la base y el borrado que se programa más abajo apuntaría al Excel
-    # equivocado —dejando el vigente colgado para siempre—. Se relee bajo el
-    # candado, que es el único momento en que el valor no puede cambiar.
-    duenio.refresh_from_db(fields=["padron_archivo"])
     filas = [_entrada(item) for item in entradas]
     resumen = ResumenPadron(validas=len(filas))
     localidades = _indice_localidades() if any(f["localidad_texto"] for f in filas) else {}
@@ -461,23 +452,40 @@ def cargar_padron(objetivo, archivo, entradas, usuario=None):
         )
     resumen.con_identidad = sum(1 for o in objetos if o.tiene_identidad)
 
-    if relevamiento is not None:
-        relevamiento.padron_propio.all().delete()
-    else:
-        convocatoria.padron.filter(relevamiento__isnull=True).delete()
-    PadronHabilitado.objects.bulk_create(objetos, batch_size=LOTE_PADRON)
-    if archivo is not None:
-        # El parser ya consumió el stream: rebobinar antes de persistirlo.
-        if hasattr(archivo, "seek"):
-            archivo.seek(0)
-        anterior = duenio.padron_archivo.name
-        duenio.padron_archivo = archivo
-        duenio.save(update_fields=["padron_archivo", "modificado"])
-        # DAT-05: el Excel que se acaba de reemplazar se va con el commit. Se compara
-        # el nombre final —el storage puede haberle agregado un sufijo— para no
-        # borrar el que se acaba de guardar si resultó ser el mismo.
-        if anterior != duenio.padron_archivo.name:
-            _borrar_archivo_tras_commit(duenio.padron_archivo, anterior)
+    duenio = relevamiento or convocatoria
+    with transaction.atomic():
+        # BEC-15: el dueño del padrón se bloquea **antes** de borrar y volver a
+        # insertar. La carga es un reemplazo total (DELETE + bulk_create) y sin
+        # candado dos cargas en paralelo se intercalan: la segunda borra lo que la
+        # primera estaba insertando y el padrón queda con filas de las dos tandas, o
+        # con el `unique` de `(convocatoria, relevamiento, dni)` reventando en un 500
+        # —en MySQL y MariaDB ese índice ni siquiera aplica cuando `relevamiento` es
+        # NULL, así que el final normal es duplicados silenciosos—. Es el mismo
+        # objeto sobre el que después se escribe `padron_archivo`.
+        type(duenio).objects.select_for_update().filter(pk=duenio.pk).first()
+        # El `padron_archivo` que trae el objeto en memoria se leyó **antes** de
+        # esperar el candado: si mientras tanto entró otra carga, ese nombre ya no es
+        # el de la base y el borrado que se programa más abajo apuntaría al Excel
+        # equivocado —dejando el vigente colgado para siempre—. Se relee bajo el
+        # candado, que es el único momento en que el valor no puede cambiar.
+        duenio.refresh_from_db(fields=["padron_archivo"])
+        if relevamiento is not None:
+            relevamiento.padron_propio.all().delete()
+        else:
+            convocatoria.padron.filter(relevamiento__isnull=True).delete()
+        PadronHabilitado.objects.bulk_create(objetos, batch_size=LOTE_PADRON)
+        if archivo is not None:
+            # El parser ya consumió el stream: rebobinar antes de persistirlo.
+            if hasattr(archivo, "seek"):
+                archivo.seek(0)
+            anterior = duenio.padron_archivo.name
+            duenio.padron_archivo = archivo
+            duenio.save(update_fields=["padron_archivo", "modificado"])
+            # DAT-05: el Excel que se acaba de reemplazar se va con el commit. Se compara
+            # el nombre final —el storage puede haberle agregado un sufijo— para no
+            # borrar el que se acaba de guardar si resultó ser el mismo.
+            if anterior != duenio.padron_archivo.name:
+                _borrar_archivo_tras_commit(duenio.padron_archivo, anterior)
     resumen.casos_validados = validar_casos_pendientes(objetivo, usuario)
     return resumen
 
@@ -603,34 +611,17 @@ def validar_casos_pendientes(objetivo, usuario=None):
 
     B-SEG-04: un caso del link público puede llegar sin legajo. Ahí el padrón le gana a
     lo declarado, y el legajo se crea con esa identidad en el mismo cruce.
-    """
-    from core.performance.cache_utils import invalidar_ciudadanos_tras_commit
-    from legajos.models import Ciudadano
-    from programas.models import TracaFormulario
-    from programas.services.acreditacion import vincular_legajos_del_cruce
-    from programas.services.becas import trazas_de
 
+    Va por tandas, cada una en su transacción (Cambio 687): quien edite uno de esos casos
+    espera una tanda y no el cruce entero.
+    """
     # El padrón entero en memoria (está acotado a 2 MB, cientos de filas): el
     # día que por fin llega un padrón con datos puede haber cientos de casos
     # pendientes acumulados, y una consulta por caso no escala.
     filas = {(fila.dni, fila.sexo): fila for fila in padron_de(objetivo).con_identidad().select_related("localidad")}
     if not filas:
         return 0
-    # Sin las columnas JSON que el cruce no lee (``data``, ``respuestas``,
-    # ``definicion``, ``datos_siis``): son unos 7 KB por caso, y el padrón de una
-    # convocatoria cruza los pendientes de todos sus relevamientos. Con el
-    # público de 20.000 casos eran 6.700 pendientes y 52 MB en una consulta
-    # (1,2 s de SQL en el banco; contra la base de ECOM, más que su
-    # ``read_timeout`` de 10 s); sin ellas, 180 ms. Las escrituras de abajo nombran
-    # sus columnas una por una, así que lo diferido no se toca ni se relee.
-    pendientes = (
-        Formulario.objects.filter(
-            validado_renaper=False,
-            identidad_forzada=False,
-        )
-        .defer("data", "respuestas", "definicion", "datos_siis")
-        .select_related("ciudadano")
-    )
+    pendientes = Formulario.objects.filter(validado_renaper=False, identidad_forzada=False)
     if _es_relevamiento(objetivo):
         pendientes = pendientes.filter(relevamiento=objetivo)
     else:
@@ -639,6 +630,41 @@ def validar_casos_pendientes(objetivo, usuario=None):
                 "relevamiento_id"
             )
         )
+    pks = list(pendientes.order_by("pk").values_list("pk", flat=True))
+    return sum(
+        _cruzar_tanda(pks[inicio : inicio + TANDA_CRUCE], filas, usuario) for inicio in range(0, len(pks), TANDA_CRUCE)
+    )
+
+
+@transaction.atomic
+def _cruzar_tanda(pks, filas, usuario):
+    """Valida los casos de ``pks`` que figuran en ``filas`` (``{(dni, sexo): fila}``). Devuelve cuántos."""
+    from core.performance.cache_utils import invalidar_ciudadanos_tras_commit
+    from legajos.models import Ciudadano
+    from programas.models import TracaFormulario
+    from programas.services.acreditacion import vincular_legajos_del_cruce
+    from programas.services.becas import trazas_de
+
+    # Se vuelve a preguntar con las filas tomadas: desde que se eligieron, otra carga o un
+    # revisor pudo resolver alguno. Sin JOIN, para tomar solo los casos y no los ciudadanos.
+    siguen_pendientes = list(
+        Formulario.objects.select_for_update()
+        .filter(pk__in=pks, validado_renaper=False, identidad_forzada=False)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+    # Sin las columnas JSON que el cruce no lee (``data``, ``respuestas``,
+    # ``definicion``, ``datos_siis``): son unos 7 KB por caso, y el padrón de una
+    # convocatoria cruza los pendientes de todos sus relevamientos. Con el
+    # público de 20.000 casos eran 6.700 pendientes y 52 MB en una consulta
+    # (1,2 s de SQL en el banco; contra la base de ECOM, más que su
+    # ``read_timeout`` de 10 s); sin ellas, 180 ms. Las escrituras de abajo nombran
+    # sus columnas una por una, así que lo diferido no se toca ni se relee.
+    casos = (
+        Formulario.objects.filter(pk__in=siguen_pendientes)
+        .defer("data", "respuestas", "definicion", "datos_siis")
+        .select_related("ciudadano")
+    )
 
     # PERF-04: todas las escrituras salen en lotes y ninguna cuelga del caso. Con el
     # relevamiento público de 20.000 casos eran **13.942 sentencias** (un UPDATE de
@@ -658,25 +684,7 @@ def validar_casos_pendientes(objetivo, usuario=None):
     #: Ids de los ciudadanos escritos, para avisarle a la caché una sola vez al final.
     ciudadanos_tocados = []
 
-    def _descargar_acumulado():
-        """Escribe trazas y ciudadanos de la tanda y vacía los acumuladores.
-
-        Seguimiento MINOR de la revisión de #632: los dos crecían hasta el final del
-        recorrido —tres trazas y un ciudadano por caso—, así que el ``iterator`` acotaba
-        la memoria de la **lectura** y la escritura la volvía a soltar. Lo que se escribe
-        no cambia: son las mismas sentencias, repartidas por tanda.
-        """
-        if trazas:
-            TracaFormulario.objects.bulk_create(trazas, batch_size=1000)
-            trazas.clear()
-        for campos, lista in ciudadanos_por_campos.items():
-            Ciudadano.objects.bulk_update(lista, [*campos, "modificado"], batch_size=500)
-            ciudadanos_tocados.extend(c.pk for c in lista)
-        ciudadanos_por_campos.clear()
-
-    for leidos, formulario in enumerate(pendientes.iterator(chunk_size=2000)):
-        if leidos and leidos % 2000 == 0:
-            _descargar_acumulado()
+    for formulario in casos:
         dni, sexo = identidad_del_caso(formulario)
         fila = filas.get((normalizar_dni(dni), normalizar_sexo(sexo)))
         if fila is None:
@@ -729,7 +737,11 @@ def validar_casos_pendientes(objetivo, usuario=None):
         else:
             solo_constantes.append(formulario.pk)
         trazas.extend(trazas_de(formulario, usuario, cambios))
-    _descargar_acumulado()
+    if trazas:
+        TracaFormulario.objects.bulk_create(trazas, batch_size=1000)
+    for campos, lista in ciudadanos_por_campos.items():
+        Ciudadano.objects.bulk_update(lista, [*campos, "modificado"], batch_size=500)
+        ciudadanos_tocados.extend(c.pk for c in lista)
 
     constantes = {
         "validado_renaper": True,
