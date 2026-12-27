@@ -166,7 +166,7 @@ class UnAvisoPorAccionTests(_BaseAprobacionTest):
     def _mensajes(self, resp):
         return [(m.level_tag, str(m)) for m in resp.context["messages"]]
 
-    @patch("programas.views.revision.enviar_beneficiario_a_siis")
+    @patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis")
     def test_aprobar_con_todo_bien_deja_un_solo_aviso(self, enviar):
         enviar.return_value = EnvioSIIS.objects.create(
             formulario=self.form_a, estado=EnvioSIIS.Estado.ENVIADO, siis_id=99
@@ -181,7 +181,7 @@ class UnAvisoPorAccionTests(_BaseAprobacionTest):
         self.assertIn("Caso aprobado.", texto)
         self.assertIn("Informado a SIIS (ID 99).", texto)
 
-    @patch("programas.views.revision.enviar_beneficiario_a_siis")
+    @patch("programas.services.resolucion_caso.enviar_beneficiario_a_siis")
     def test_el_peor_resultado_manda_el_nivel(self, enviar):
         """Aprobado + SIIS que no valida + alta que se cae: un aviso, y es error."""
         enviar.side_effect = RuntimeError("SIIS caído")
