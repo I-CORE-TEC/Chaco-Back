@@ -30,7 +30,7 @@ from datetime import date, datetime
 from io import BytesIO
 
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 
 # RED-48: la regla de DNI vive en `core/dni.py` —`legajos` y `portal` también la
@@ -497,10 +497,12 @@ def cargar_padron(objetivo, archivo, entradas, usuario=None):
             if anterior != duenio.padron_archivo.name:
                 _borrar_archivo_tras_commit(duenio.padron_archivo, anterior)
     try:
-        resumen.casos_validados = validar_casos_pendientes(objetivo, usuario)
+        validar_casos_pendientes(objetivo, usuario, resumen)
     except DatabaseError:
         logger.exception("El padrón quedó cargado, pero el cruce de casos pendientes se cortó.")
         resumen.cruce_incompleto = True
+        # Si la conexión quedó rota, lo que sigue en el pedido (guardar el aviso) abre otra.
+        connection.close_if_unusable_or_obsolete()
     return resumen
 
 
@@ -613,7 +615,7 @@ def identidad_del_caso(formulario):
     return datos.get("dni", ""), datos.get("sexo") or datos.get("genero") or ""
 
 
-def validar_casos_pendientes(objetivo, usuario=None):
+def validar_casos_pendientes(objetivo, usuario=None, resumen=None):
     """Cruce automático (RN-5): los casos **sin validar** que figuran en el
     padrón efectivo con nombre y apellido pasan a validados por padrón.
 
@@ -627,8 +629,10 @@ def validar_casos_pendientes(objetivo, usuario=None):
     lo declarado, y el legajo se crea con esa identidad en el mismo cruce.
 
     Va por tandas, cada una en su transacción (Cambio 687): quien edite uno de esos casos
-    espera una tanda y no el cruce entero.
+    espera una tanda y no el cruce entero. ``resumen`` va sumando cada tanda confirmada: si
+    el cruce se corta, dice cuántos se llegaron a validar.
     """
+    resumen = resumen or ResumenPadron()
     # El padrón entero en memoria (está acotado a 2 MB, cientos de filas): el
     # día que por fin llega un padrón con datos puede haber cientos de casos
     # pendientes acumulados, y una consulta por caso no escala.
@@ -645,9 +649,9 @@ def validar_casos_pendientes(objetivo, usuario=None):
             )
         )
     pks = list(pendientes.order_by("pk").values_list("pk", flat=True))
-    return sum(
-        _cruzar_tanda(pks[inicio : inicio + TANDA_CRUCE], filas, usuario) for inicio in range(0, len(pks), TANDA_CRUCE)
-    )
+    for inicio in range(0, len(pks), TANDA_CRUCE):
+        resumen.casos_validados += _cruzar_tanda(pks[inicio : inicio + TANDA_CRUCE], filas, usuario)
+    return resumen.casos_validados
 
 
 @transaction.atomic
