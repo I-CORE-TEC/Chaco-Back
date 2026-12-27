@@ -31,13 +31,9 @@ def _luminancia(canales):
     return 0.2126 * rojo + 0.7152 * verde + 0.0722 * azul
 
 
-def _contra_blanco(canales):
-    return 1.05 / (_luminancia(canales) + 0.05)
-
-
 def contraste_con_blanco(color):
     """Relación de contraste WCAG entre ``color`` y el texto blanco, de 1 a 21."""
-    return _contra_blanco(_canales(color))
+    return 1.05 / (_luminancia(_canales(color)) + 0.05)
 
 
 def contraste_legible(relacion):
