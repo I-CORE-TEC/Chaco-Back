@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import logging
 import smtplib
-import threading
 import time
 import uuid
 from dataclasses import dataclass
@@ -37,10 +36,11 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Count, F
 from django.utils import timezone
 
+from core.hilos import en_un_hilo
 from notificaciones.models import Campana, Destinatario, PruebaEnviada
 from notificaciones.services import canal, incrustadas
 from notificaciones.services.campanas import TransicionInvalida
@@ -589,10 +589,6 @@ def correr(campana, *, token=None, dormir=time.sleep):
         return campana
 
 
-def _en_un_hilo(funcion):
-    threading.Thread(target=funcion, daemon=True).start()
-
-
 def lanzar(campana, *, ejecutor=None):
     """Arranca el envío sin hacer esperar al request.
 
@@ -604,10 +600,6 @@ def lanzar(campana, *, ejecutor=None):
     token = campana.corrida
 
     def trabajo():
-        try:
-            correr(Campana.objects.get(pk=campana.pk), token=token)
-        finally:
-            # Django abre una conexión por hilo; sin esto queda colgada.
-            connection.close()
+        correr(Campana.objects.get(pk=campana.pk), token=token)
 
-    (ejecutor or _en_un_hilo)(trabajo)
+    (ejecutor or en_un_hilo)(trabajo)

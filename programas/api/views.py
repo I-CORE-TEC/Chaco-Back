@@ -48,7 +48,7 @@ from programas.api.serializers import (
 # Reexportados: la consulta de Becas y los tests los toman de acá.
 from programas.api.throttles import ConsultaPersonasThrottle, descontar_consulta_de_identidad  # noqa: F401
 from programas.models import Formulario, Relevamiento
-from programas.services import campo
+from programas.services import campo, estados_relevamiento
 from programas.services.becas import (
     alta_incompleta,
     formulario_por_client_uuid_global,
@@ -584,12 +584,9 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
                 )
         if not _captura_habilitada(rel, capturado_en):
             return _error("Solo se puede relevar dentro del período asignado.", campo.CODE_FUERA_DE_PERIODO)
-        if rel.estado == Relevamiento.Estado.EN_CURSO:
-            return Response(RelevamientoListSerializer(rel).data)
-        if rel.estado != Relevamiento.Estado.ASIGNADO:
+        # Idempotente: la app reintenta el inicio tras un corte de red.
+        if not estados_relevamiento.iniciar(rel) and rel.estado != Relevamiento.Estado.EN_CURSO:
             return _error("Solo se puede iniciar un relevamiento asignado.", "RELEVAMIENTO_NO_ASIGNADO")
-        rel.estado = Relevamiento.Estado.EN_CURSO
-        rel.save(update_fields=["estado", "modificado"])
         return Response(RelevamientoListSerializer(rel).data)
 
     @action(detail=True, methods=["post"])
@@ -608,8 +605,8 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
                 )
         if not _captura_habilitada(rel, capturado_en):
             return _error("Solo se puede relevar dentro del período asignado.", campo.CODE_FUERA_DE_PERIODO)
-        ya_cerrado = (Relevamiento.Estado.FINALIZADO, Relevamiento.Estado.EN_REVISION)
-        if rel.estado in ya_cerrado and campo.en_gracia(rel):
+        abiertos = (Relevamiento.Estado.EN_CURSO, Relevamiento.Estado.FINALIZANDO)
+        if not estados_relevamiento.finalizar(rel, desde=abiertos):
             # G1-04: la cola offline sube primero las personas y después el
             # «finalizar». Si el cron cerró el relevamiento en el medio, el
             # cierre ya ocurrió: devolverle un 400 a la app lo deja como
@@ -617,12 +614,9 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
             # hecho. Idempotente, igual que `iniciar` con un EN_CURSO.
             # `FINALIZANDO` **no** entra acá: ese sí tiene que terminar de pasar
             # a `FINALIZADO`, que es el camino normal.
-            return Response(RelevamientoListSerializer(rel).data)
-        if rel.estado not in (Relevamiento.Estado.EN_CURSO, Relevamiento.Estado.FINALIZANDO):
+            if rel.estado in estados_relevamiento.CAMPO_CERRADO and campo.en_gracia(rel):
+                return Response(RelevamientoListSerializer(rel).data)
             return _error("El relevamiento no está en curso.", campo.CODE_NO_EN_CURSO)
-        rel.estado = Relevamiento.Estado.FINALIZADO
-        rel.fecha_finalizado = timezone.now()
-        rel.save(update_fields=["estado", "fecha_finalizado", "modificado"])
         return Response(RelevamientoListSerializer(rel).data)
 
     @action(detail=True, methods=["post"])
@@ -630,13 +624,12 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
         rel = self.get_object()
         if respuesta := _respuesta_pausa(rel):
             return respuesta
-        if not rel.habilitado_en(timezone.now()):
+        # La convocatoria cerrada o vencida responde con el texto que la app instalada ya conoce.
+        if not rel.habilitado_en(timezone.now()) or not estados_relevamiento.convocatoria_admite_campo(rel):
             return _error("Solo se puede relevar dentro del período asignado.", campo.CODE_FUERA_DE_PERIODO)
-        if rel.estado != Relevamiento.Estado.FINALIZADO:
+        # Un EN_REVISION lo cerró la fecha: vuelve a campo desde la web, con fecha nueva (Cambio 54).
+        if not estados_relevamiento.volver_a_campo(rel, desde=(Relevamiento.Estado.FINALIZADO,)):
             return _error("Solo se puede reabrir un relevamiento finalizado.", "RELEVAMIENTO_NO_FINALIZADO")
-        rel.estado = Relevamiento.Estado.EN_CURSO
-        rel.fecha_finalizado = None
-        rel.save(update_fields=["estado", "fecha_finalizado", "modificado"])
         return Response(RelevamientoListSerializer(rel).data)
 
     @action(detail=True, methods=["get", "post"])

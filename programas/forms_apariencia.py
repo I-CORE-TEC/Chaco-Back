@@ -68,15 +68,16 @@ class AparienciaForm(forms.ModelForm):
             "contacto_whatsapp": _texto(inputmode="numeric"),
             "contacto_aclaracion": _texto(),
         }
+        labels = {"imagen_fondo": "Imagen que reemplaza el degradé"}
         help_texts = {
             "nombre": "Solo se ve en el backoffice.",
             "logo": "PNG, JPG o WebP, hasta 1 MB y 2000 px. Va sobre un recuadro blanco. Sin logo se ve el de DATAÑACH.",
             "logo_secundario": "Opcional. Se muestra en el pie sobre un recuadro blanco, por ejemplo el del Ministerio.",
             "imagen_fondo": (
-                "Opcional. Se cubre con el color principal para que el texto se lea: "
-                "cuanto más oscuro el color, más se ve la imagen."
+                "Opcional. PNG, JPG o WebP, hasta 1 MB y 2000 px; conviene vertical. "
+                "Se oscurece para que el texto blanco se lea."
             ),
-            "color_secundario": "Si queda vacío, el panel va de un solo color.",
+            "color_secundario": "El otro extremo del degradé. Si queda vacío, el panel va de un solo color.",
             "titulo": "Hasta 90 caracteres.",
             "contacto_whatsapp": "Solo números, sin 0 ni 15. No se muestra en el paso 1.",
             "contacto_aclaracion": "Debajo del contacto, en el pie.",

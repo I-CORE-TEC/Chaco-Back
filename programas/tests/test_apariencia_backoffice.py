@@ -150,6 +150,8 @@ class EditorTests(PantallaTestCase):
     def test_el_alta_arranca_con_datanach_y_guarda(self):
         inicial = self.client.get(self.url("apariencia_crear"))
         self.assertEqual(self._form(inicial)["titulo"].value(), VALORES_DATANACH["titulo"])
+        self.assertContains(inicial, "Fondo del panel")
+        self.assertContains(inicial, "Imagen que reemplaza el degradé")
         resp = self.client.post(self.url("apariencia_crear"), self.datos(logo=png(), imagen_fondo=png("f.png")))
         self.assertRedirects(resp, self.url("apariencias"))
         nueva = AparienciaLinkPublico.objects.get(nombre="Nueva")
@@ -157,6 +159,7 @@ class EditorTests(PantallaTestCase):
         self.assertEqual(nueva.color_principal, "#1e6e46")
         # El nombre original del archivo no llega al disco.
         self.assertNotIn("logo.png", nueva.logo.name)
+        self.assertTrue(nueva.imagen_fondo)
         self.assertTrue(nueva.logo.name.startswith("becas/apariencias/"))
 
     def test_los_rechazos_van_en_su_campo(self):

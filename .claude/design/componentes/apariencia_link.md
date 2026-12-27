@@ -28,6 +28,7 @@ Son widgets del form: la pantalla usa `components/_field.html` como con cualquie
   decide el servidor; el JS la anticipa. `contraste` va solo donde se escribe texto blanco encima.
 - `ImagenInput`: miniatura sobre blanco, como el recuadro del logo en el link, archivo y «Quitar» si ya hay uno.
   El error de tipo, peso o medida es el del campo.
+- La imagen que reemplaza el degradé tiene sección propia, «Fondo del panel», antes de «Colores».
 
 ## Vista previa
 
