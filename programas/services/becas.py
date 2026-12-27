@@ -304,6 +304,16 @@ def _alcance_requisito(requisito):
     return "segmento" if requisito.segmento_id else "programa"
 
 
+def sigue_sin_inscriptos(convocatoria):
+    """Bloquea la entrada de inscriptos a la convocatoria y dice si todavía no tiene ninguno.
+
+    Toma el candado de sus relevamientos, el mismo que toma el alta de un caso
+    (`Formulario.save`): la respuesta vale hasta que termina la transacción del llamador.
+    """
+    list(convocatoria.relevamientos.select_for_update().order_by("pk").values_list("pk", flat=True))
+    return not any(convocatoria.inscriptos_por_relevamiento())
+
+
 def get_segmentos_coordinador(user):
     """Segmentos sobre los que ``user`` tiene una asignación de coordinador activa."""
     if user is None or not getattr(user, "is_authenticated", False):

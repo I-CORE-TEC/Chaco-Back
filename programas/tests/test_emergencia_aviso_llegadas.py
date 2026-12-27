@@ -70,6 +70,32 @@ class BaseAviso(BaseAlojar):
         return caso, derivacion
 
 
+class VerLaDerivacionTests(BaseAviso):
+    """«Ver la derivación» en Llegadas conserva el edificio desde el que se abrió la pantalla."""
+
+    def setUp(self):
+        super().setUp()
+        self.edificio = self._edificio("A")
+        self.client.force_login(self._admin())
+
+    def test_el_enlace_lleva_el_edificio_de_origen(self):
+        _, derivacion = self._derivado()
+        enlace = f"{self.url_llegadas}?derivacion={derivacion.pk}"
+
+        desde_el_edificio = self.client.get(self.url_llegadas, {"edificio": self.edificio.pk})
+        desde_la_institucion = self.client.get(self.url_llegadas)
+
+        self.assertEqual(desde_el_edificio.context["pendientes"][0]["url"], f"{enlace}&edificio={self.edificio.pk}")
+        self.assertEqual(desde_la_institucion.context["pendientes"][0]["url"], enlace)
+
+    def test_si_la_derivacion_ya_no_esta_vuelve_a_llegadas_del_edificio(self):
+        respuesta = self.client.get(self.url_llegadas, {"derivacion": "999999", "edificio": self.edificio.pk})
+        self.assertRedirects(respuesta, f"{self.url_llegadas}?edificio={self.edificio.pk}")
+
+        respuesta = self.client.get(self.url_llegadas, {"derivacion": "999999", "edificio": "888888"})
+        self.assertRedirects(respuesta, self.url_llegadas)
+
+
 class QuienLoVeTests(BaseAviso):
     def setUp(self):
         super().setUp()
