@@ -18,8 +18,9 @@ Costo
 Constante en el volumen: el ``Censo`` son tres consultas, el contador de estadías una, y
 cada listado paginado dos (el ``COUNT`` y la página) con ``select_related`` de la persona y
 la plaza, así que **no hay una consulta por fila**. Las alertas son una o dos consultas por
-regla (``programas.services.alertas_dispositivos``) y el historial, un ``COUNT`` y una
-lectura por cada una de sus cuatro fuentes (``programas.selectors.auditoria_dispositivo``).
+regla (``programas.services.alertas_dispositivos``) y el historial, un ``COUNT``, una
+lectura de claves y, si aporta a la página, una de filas por cada una de sus cuatro fuentes
+(``programas.selectors.auditoria_dispositivo``).
 """
 
 from collections import defaultdict
