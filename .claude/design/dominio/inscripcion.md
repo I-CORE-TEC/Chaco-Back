@@ -8,6 +8,9 @@ viva del portal: se llega por el link que envía el programa, sin cuenta ni cont
 
 ## Contrato del paso 2
 
+La tarjeta de arriba, con la identidad ya validada, muestra el nacimiento como fecha (`nacimiento|date:"d/m/Y"`):
+en la sesión viaja como texto ISO y no se imprime directo.
+
 El paso 2 **no tiene bloques fijos en el template**: recorre `form.grupos()` y por cada ítem rinde
 
 - un `<section data-item="<clave>">` para el grupo, con `h2` en mayúsculas de 12 px y subtítulo

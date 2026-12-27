@@ -43,6 +43,7 @@ from core.dni import (  # noqa: F401
     normalizar_dni,
 )
 from programas.models import Convocatoria, Formulario, PadronHabilitado, Relevamiento
+from programas.services.bitacora_detalle import plural
 
 logger = logging.getLogger(__name__)
 
@@ -200,22 +201,24 @@ class ResumenPadron:
     casos_validados: int = 0
     cruce_incompleto: bool = False
 
-    def mensaje(self):
-        partes = [f"{self.validas} habilitado{'s' if self.validas != 1 else ''}"]
-        partes.append(f"{self.con_identidad} con identidad completa")
+    def partes(self, *, con_localidades=True):
+        """Los números de la carga, uno por elemento. La pantalla los muestra dos veces (aviso y resumen fijo).
+
+        ``con_localidades=False`` es para el resumen fijo, que las nombra aparte.
+        """
+        partes = [plural(self.validas, "habilitado", "habilitados"), f"{self.con_identidad} con identidad completa"]
         if self.rechazadas:
-            partes.append(
-                f"{self.rechazadas} fila{'s' if self.rechazadas != 1 else ''} ignorada{'s' if self.rechazadas != 1 else ''}"
-            )
+            partes.append(plural(self.rechazadas, "fila ignorada", "filas ignoradas"))
         if self.fechas_invalidas:
-            partes.append(f"{self.fechas_invalidas} fecha{'s' if self.fechas_invalidas != 1 else ''} sin interpretar")
-        if self.localidades_no_reconocidas:
+            partes.append(plural(self.fechas_invalidas, "fecha sin interpretar", "fechas sin interpretar"))
+        if con_localidades and self.localidades_no_reconocidas:
             partes.append(f"{len(self.localidades_no_reconocidas)} localidad(es) no reconocida(s)")
         if self.casos_validados:
-            partes.append(
-                f"{self.casos_validados} caso{'s' if self.casos_validados != 1 else ''} pendiente{'s' if self.casos_validados != 1 else ''} validado{'s' if self.casos_validados != 1 else ''}"
-            )
-        texto = "Padrón cargado: " + " · ".join(partes) + "."
+            partes.append(plural(self.casos_validados, "caso pendiente validado", "casos pendientes validados"))
+        return partes
+
+    def mensaje(self):
+        texto = "Padrón cargado: " + " · ".join(self.partes()) + "."
         return f"{texto} {AVISO_CRUCE_INCOMPLETO}" if self.cruce_incompleto else texto
 
 

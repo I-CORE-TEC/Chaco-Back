@@ -492,7 +492,8 @@ necesita OK. No se clona para una pantalla nueva. Lo que vale como contrato:
 backoffice operativo; la única pieza admitida es `{% hero_inicio %}`, ficha `componentes/hero_inicio.md`). Alpine `dashboardInicio()`: buscador de ciudadanos con typeahead
 (`AbortController` + número de secuencia para descartar respuestas tardías), stat cards, «Mi
 trabajo de hoy» —un solo feed, el de derivaciones pendientes, en una grilla de una columna—,
-accesos rápidos y la grilla «Cobertura por programa» (barras de progreso + tarjeta de tendencias
+accesos rápidos (cada uno con la capacidad de su destino, «Reportes» con `reporte.ver`; sin ninguno, la
+sección no se dibuja) y la grilla «Cobertura por programa» (barras de progreso + tarjeta de tendencias
 con Chart.js vendorizado y carga diferida por `IntersectionObserver`).
 
 **Cada pieza que pide datos a una API con capacidad se esconde con el mismo `puede` que exige esa

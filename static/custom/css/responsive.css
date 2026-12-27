@@ -439,7 +439,9 @@ code,
 
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
-    * {
+    /* La barra del toast queda afuera: es el temporizador del cierre (nodo-toast.js).
+       Con 0.01ms el aviso se cerraba apenas aparecía. */
+    *:where(:not(.toast__progress)) {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;

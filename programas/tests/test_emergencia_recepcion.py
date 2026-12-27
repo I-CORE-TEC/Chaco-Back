@@ -209,6 +209,14 @@ class AceptarDerivacionTests(BaseAlojar):
         self.assertEqual(self._estado(caso), Estado.INGRESO_EN_CURSO)
         self.assertEqual(len(resultado.integrantes), 7, "las filas son las declaradas, no las camas")
 
+    def test_si_falta_una_sola_cama_lo_dice_en_singular(self):
+        _caso, derivacion = self._derivado()
+        self._ocupar(self.club, 3)
+
+        resultado = servicio.aceptar_derivacion(derivacion=derivacion, usuario=self.guardia)
+
+        self.assertEqual(resultado.mensaje, "Reservé 6 de 7 · falta 1 cama")
+
     def test_sin_ninguna_cama_libre_no_se_acepta(self):
         caso, derivacion = self._derivado()
         self._ocupar(self.club, 9)

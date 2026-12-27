@@ -273,6 +273,10 @@ class VistaPreviaTests(PantallaTestCase):
                 self.assertIn("<body inert>", html)
                 self.assertNotIn("GTM-", html)
 
+    def test_el_paso_2_muestra_el_nacimiento_como_en_la_inscripcion(self):
+        html = self._html(self.url("apariencia_vista_previa", self.verde.pk), pantalla="paso2")
+        self.assertIn("Nacimiento 10/05/2008", html)
+
     def test_la_pagina_viaja_escapada_en_el_iframe_sin_permiso_para_scripts(self):
         html = self.client.get(self.url("apariencia_editar", self.verde.pk)).content.decode()
         iframe = re.search(r"<iframe[^>]*>", html).group(0)

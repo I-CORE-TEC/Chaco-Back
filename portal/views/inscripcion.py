@@ -21,6 +21,7 @@ from django.http import FileResponse, Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_safe
 
 from portal.forms.inscripcion import InscripcionPaso1Form, InscripcionPaso2Form
@@ -341,6 +342,8 @@ def inscripcion_paso2(request, token):
             "relevamiento": relevamiento,
             "convocatoria": relevamiento.convocatoria,
             "identificacion": identificacion,
+            # En la sesión viaja como texto ISO; la pantalla la muestra como fecha.
+            "nacimiento": parse_date(str((identificacion.get("datos") or {}).get("fecha_nacimiento") or "")),
             "form": form,
             "requiere_gps": definicion["requiere_gps"],
             # Los items con sus condiciones para el motor del navegador (Cambio 58).
