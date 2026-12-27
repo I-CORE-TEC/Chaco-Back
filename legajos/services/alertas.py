@@ -523,24 +523,6 @@ class AlertasService:
         )
 
     @staticmethod
-    def generar_alerta_seguimiento_vencido(seguimiento):
-        """Genera alerta por seguimiento vencido."""
-        if not seguimiento or not seguimiento.legajo:
-            return None
-
-        ciudadano = seguimiento.legajo.ciudadano
-        if not ciudadano:
-            return None
-
-        return AlertasService._crear_alerta(
-            ciudadano,
-            seguimiento.legajo,
-            "SEGUIMIENTO_VENCIDO",
-            "ALTA",
-            "Seguimiento con fecha vencida",
-        )
-
-    @staticmethod
     def generar_alerta_evento_critico(legajo, tipo_evento, descripcion):
         """Genera alerta por evento crítico."""
         if not legajo:

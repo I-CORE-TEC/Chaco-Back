@@ -1,9 +1,7 @@
 import re
 import unicodedata
 
-from django.db.models import Q
-
-from ..models import DerivacionPrograma, InscripcionPrograma, Programa
+from ..models import InscripcionPrograma
 from .inscripciones import activar_inscripcion
 
 
@@ -105,44 +103,6 @@ class SolapasService:
         return solapas_final
 
     @classmethod
-    def obtener_programas_activos(cls, ciudadano):
-        return (
-            InscripcionPrograma.objects.filter(
-                ciudadano=ciudadano,
-                estado__in=["ACTIVO", "EN_SEGUIMIENTO"],
-            )
-            .select_related("programa")
-            .order_by("programa__orden")
-        )
-
-    @classmethod
-    def obtener_programas_disponibles_derivacion(cls, ciudadano, programa_origen=None):
-        programas_inscritos = InscripcionPrograma.objects.filter(
-            ciudadano=ciudadano,
-            estado__in=["ACTIVO", "EN_SEGUIMIENTO"],
-        ).values_list("programa_id", flat=True)
-
-        qs = Programa.objects.filter(estado="ACTIVO").exclude(id__in=programas_inscritos)
-        if programa_origen:
-            qs = qs.exclude(id=programa_origen.id)
-        return qs.order_by("orden", "nombre")
-
-    @classmethod
-    def tiene_derivaciones_pendientes(cls, ciudadano, programa=None):
-        query = Q(ciudadano=ciudadano, estado="PENDIENTE")
-        if programa:
-            query &= Q(programa_destino=programa)
-        return DerivacionPrograma.objects.filter(query).exists()
-
-    @classmethod
-    def obtener_derivaciones_pendientes(cls, ciudadano):
-        return (
-            DerivacionPrograma.objects.filter(ciudadano=ciudadano, estado="PENDIENTE")
-            .select_related("programa_origen", "programa_destino", "derivado_por")
-            .order_by("-creado")
-        )
-
-    @classmethod
     def obtener_badges_ciudadano(cls, ciudadano, alertas_activas=None):
         badges = {}
 
@@ -175,14 +135,6 @@ class SolapasService:
         # Con una inscripción previa no activa la fila ya existe (`unique_together`):
         # se revive en vez de crear otra, que daba `IntegrityError` (LEG-02).
         return activar_inscripcion(ciudadano, programa, via="DIRECTO", usuario=responsable, notas=notas)
-
-    @classmethod
-    def obtener_historial_programas(cls, ciudadano):
-        return (
-            InscripcionPrograma.objects.filter(ciudadano=ciudadano)
-            .select_related("programa", "responsable")
-            .order_by("-fecha_inscripcion")
-        )
 
     @classmethod
     def cerrar_inscripcion(cls, inscripcion, motivo_cierre, usuario):
