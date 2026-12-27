@@ -97,6 +97,12 @@ def _hora(momento):
     return f"{timezone.localtime(momento):%H:%M}"
 
 
+def falta_o_faltan(cantidad):
+    """El verbo de los avisos de camas: «falta 1», «faltan 2»."""
+
+    return "falta" if cantidad == 1 else "faltan"
+
+
 def _cerrar(caso, motivo, observacion="", momento=None):
     """Pasa el caso a ``CERRADO`` con su motivo, su observación y la fecha del cierre. Quien llama lo traza."""
 

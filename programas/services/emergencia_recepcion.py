@@ -21,7 +21,7 @@ from programas.models import (
 from programas.selectors.emergencia_alojar import camas_libres
 from programas.services.dispositivos import q_edificios_en_alcance
 from programas.services.emergencia import EstadoCambio
-from programas.services.emergencia_comun import _bloquear_caso, _hora, _nombre_de, _trazar
+from programas.services.emergencia_comun import _bloquear_caso, _hora, _nombre_de, _trazar, falta_o_faltan
 from programas.services.emergencia_familia import (
     caso_abierto_de_la_familia,
     resumen_del_caso_abierto,
@@ -382,7 +382,7 @@ def aceptar_derivacion(*, derivacion, usuario):
         derivacion.edificio_id,
     )
     mensaje = f"Reservé {reservadas} de {pedidas}"
-    mensaje = f"{mensaje} · faltan {_camas(faltantes)}" if faltantes else f"{mensaje} camas"
+    mensaje = f"{mensaje} · {falta_o_faltan(faltantes)} {_camas(faltantes)}" if faltantes else f"{mensaje} camas"
     return ResultadoAceptacion(
         caso=caso,
         derivacion=derivacion,

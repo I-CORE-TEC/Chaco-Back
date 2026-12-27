@@ -1070,16 +1070,16 @@ def _resumen_fijo_padron(request, clave):
     datos = sesion.get(_clave_resumen_padron(clave)) if sesion is not None else None
     if not datos:
         return None
-    from programas.services.padron import AVISO_CRUCE_INCOMPLETO
+    from programas.services.padron import AVISO_CRUCE_INCOMPLETO, ResumenPadron
 
-    partes = [f"{datos['validas']} habilitados", f"{datos['con_identidad']} con identidad completa"]
-    if datos["rechazadas"]:
-        partes.append(f"{datos['rechazadas']} filas ignoradas")
-    if datos["fechas_invalidas"]:
-        partes.append(f"{datos['fechas_invalidas']} fechas sin interpretar")
-    if datos["casos_validados"]:
-        partes.append(f"{datos['casos_validados']} casos pendientes validados")
-    texto = " · ".join(partes) + "."
+    carga = ResumenPadron(
+        validas=datos["validas"],
+        con_identidad=datos["con_identidad"],
+        rechazadas=datos["rechazadas"],
+        fechas_invalidas=datos["fechas_invalidas"],
+        casos_validados=datos["casos_validados"],
+    )
+    texto = " · ".join(carga.partes(con_localidades=False)) + "."
     if datos["localidades_total"]:
         muestra = ", ".join(datos["localidades"])
         if datos["localidades_total"] > len(datos["localidades"]):

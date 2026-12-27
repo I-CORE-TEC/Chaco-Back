@@ -658,12 +658,12 @@ class ResumenFijoPadronTests(_BasePadronTest):
         for _ in range(2):  # persiste entre visitas
             resp = self.client.get(self.detalle)
             self.assertContains(resp, "Última carga del padrón")
-            self.assertContains(resp, "1 habilitados")
-            self.assertContains(resp, "1 filas ignoradas")
+            self.assertContains(resp, "1 habilitado ·")
+            self.assertContains(resp, "1 fila ignorada.")
         self._cargar([("30123456", "F", "Ana", "Paz"), ("30123457", "M", "Luis", "Paz")])
         resp = self.client.get(self.detalle)
         self.assertContains(resp, "2 habilitados")
-        self.assertNotContains(resp, "filas ignoradas")
+        self.assertNotContains(resp, "fila ignorada")
 
     def test_el_detalle_del_relevamiento_muestra_su_resumen(self):
         from django.contrib.auth.models import Permission
@@ -711,7 +711,7 @@ class ResumenFijoPadronTests(_BasePadronTest):
         request = self.client.get(self.detalle).wsgi_request
 
         self.assertIn(_clave_resumen_padron(clave), request.session)
-        self.assertIn("1 habilitados", _resumen_fijo_padron(request, clave)["texto"])
+        self.assertIn("1 habilitado ·", _resumen_fijo_padron(request, clave)["texto"])
 
 
 class IdentidadDelPadronTests(_BasePadronTest):
