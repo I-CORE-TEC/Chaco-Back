@@ -29,7 +29,7 @@ class PantallasDelLinkTests(AparienciaTestCase):
         self.assertContains(resp, "Título de Verde")
         self.assertContains(resp, "--di-color-1: #1e6e46")
         self.assertContains(resp, "nachec@example.com")
-        self.assertContains(resp, f"/portal/apariencia/{self.verde.clave_publica}/logo/")
+        self.assertContains(resp, f"/portal/inscripcion/apariencia/{self.verde.clave_publica}/logo/")
         self.assertNotContains(resp, "data-vista-imagen")
 
     def test_sin_propia_muestra_lo_de_siempre(self):
@@ -116,7 +116,7 @@ class CorreoTests(AparienciaTestCase):
         servicio.asignar(self.link, verde)
         html, texto = self._html(self.link)
         self.assertIn("#1e6e46", html)
-        self.assertIn(f"https://datanach.example/portal/apariencia/{verde.clave_publica}/logo/", html)
+        self.assertIn(f"https://datanach.example/portal/inscripcion/apariencia/{verde.clave_publica}/logo/", html)
         self.assertIn("ÑACHEC", html)
         self.assertIn("nachec@example.com", html)
         self.assertNotIn("#5059bc", html)
@@ -126,4 +126,4 @@ class CorreoTests(AparienciaTestCase):
         html, _ = self._html(self.otro_link)
         self.assertIn("#5059bc", html)
         self.assertIn("https://datanach.example/static/", html)
-        self.assertNotIn("/portal/apariencia/", html)
+        self.assertNotIn("/portal/inscripcion/apariencia/", html)
