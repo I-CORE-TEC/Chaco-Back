@@ -1,4 +1,4 @@
-"""Lo que pasa con un caso cuando alguien lo resuelve desde una pantalla (Cambio 692).
+"""Lo que pasa con un caso cuando alguien lo resuelve desde una pantalla (Cambio 695).
 
 Aprobar y promover viven en :mod:`programas.services.cupo`. Acá están el rechazo, el
 descarte de una carga duplicada y el alta en SIIS que sigue a una aprobación. Los errores
