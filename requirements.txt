@@ -63,7 +63,8 @@ openpyxl==3.1.5
 # (`_bind_value`, `check_string`) y el saneo de SEC-20, que lxml no toca—. Entra igual
 # porque no cuesta una línea de código y vale para todos los xlsx del producto; el
 # salto grande de esa descarga es el CSV (~10 ×). `OPENPYXL_LXML=False` la desactiva
-# sin desinstalarla.
+# sin desinstalarla. Las descargas grandes de Becas ya no pasan por ahí: las escribe
+# `core/planilla.py` (Cambio 689). Los demás xlsx, sí.
 lxml==6.1.3
 # Notificaciones (análisis 007): sanea el HTML que sube el operador para las campañas
 # de correo —saca scripts, eventos `on*`, iframes, formularios y `javascript:`— y deriva
