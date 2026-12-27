@@ -8,11 +8,9 @@ from django.test import SimpleTestCase
 from PIL import Image
 
 from core.colores import (
-    CONTRASTE_MINIMO,
     contraste_con_blanco,
     contraste_legible,
     es_color,
-    opacidad_de_capa,
     validar_color,
     validar_contraste,
 )
@@ -48,16 +46,6 @@ class ColoresTests(SimpleTestCase):
         # Truncado: redondeado diría «4,5:1; mínimo 4,5:1».
         self.assertIn("4,4:1", caso.exception.messages[0])
         self.assertEqual(contraste_legible(4.49), "4,4")
-
-    def test_la_capa_alcanza_para_leer_sobre_un_pixel_blanco(self):
-        for color in ("#000000", "#5059bc", "#1e6e46", "#767676"):
-            with self.subTest(color=color):
-                opacidad = opacidad_de_capa(color)
-                self.assertGreaterEqual(opacidad, 0.70)
-                self.assertLessEqual(opacidad, 1)
-                mezcla = [round(int(color[i : i + 2], 16) * opacidad + 255 * (1 - opacidad)) for i in (1, 3, 5)]
-                resultado = contraste_con_blanco("#{:02x}{:02x}{:02x}".format(*mezcla))
-                self.assertGreaterEqual(resultado, CONTRASTE_MINIMO - 0.05)
 
 
 class ImagenDeMarcaTests(SimpleTestCase):

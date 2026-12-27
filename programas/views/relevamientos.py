@@ -37,6 +37,7 @@ from programas.models import Convocatoria, Formulario, ListaEspera, Relevamiento
 from programas.selectors.apariencia import apariencia_efectiva
 from programas.selectors.convocatorias import convocatorias_listado_qs
 from programas.selectors.importaciones import contexto_importaciones
+from programas.services import estados_relevamiento
 from programas.services.autorizacion import (
     assert_alcance_relevamiento,
     aviso_sin_segmentos_becas,
@@ -937,14 +938,10 @@ def relevamiento_finalizar(request, pk):
     assert_alcance_relevamiento(request.user, rel)
     if _rechazar_si_pausado(request, rel):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
-    if rel.estado != Relevamiento.Estado.EN_CURSO:
+    if estados_relevamiento.finalizar(rel, desde=(Relevamiento.Estado.EN_CURSO,)):
+        messages.success(request, "Relevamiento finalizado.")
+    else:
         messages.error(request, "Solo se puede finalizar un relevamiento en curso.")
-        return redirect("becas:relevamiento_detalle", pk=rel.pk)
-
-    rel.estado = Relevamiento.Estado.FINALIZADO
-    rel.fecha_finalizado = timezone.now()
-    rel.save(update_fields=["estado", "fecha_finalizado", "modificado"])
-    messages.success(request, "Relevamiento finalizado.")
     return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
 
@@ -967,19 +964,18 @@ def relevamiento_reabrir(request, pk):
     assert_alcance_relevamiento(request.user, rel)
     if _rechazar_si_pausado(request, rel):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
-    if rel.estado not in (Relevamiento.Estado.FINALIZADO, Relevamiento.Estado.EN_REVISION):
+    if rel.estado not in estados_relevamiento.CAMPO_CERRADO:
         messages.error(request, "Solo se puede volver a campo un relevamiento finalizado o en revisión.")
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
-    convocatoria = rel.convocatoria
-    if not convocatoria.activo or convocatoria.esta_vencida:
+    if not estados_relevamiento.convocatoria_admite_campo(rel):
         messages.error(
             request,
             "La convocatoria está cerrada o vencida: extendé su fecha de fin antes de volver el relevamiento a campo.",
         )
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
-    form = VolverACampoForm(request.POST, convocatoria=convocatoria)
+    form = VolverACampoForm(request.POST, convocatoria=rel.convocatoria)
     if not form.is_valid():
         messages.error(request, next(iter(form.errors.values()))[0])
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
@@ -993,11 +989,9 @@ def relevamiento_reabrir(request, pk):
         return redirect("becas:relevamiento_detalle", pk=rel.pk)
 
     estado_anterior = rel.estado
-    rel.estado = Relevamiento.Estado.EN_CURSO
-    rel.fecha_finalizado = None
-    rel.fecha_hasta = fecha_hasta
-    rel.cerrado_automaticamente_en = None
-    rel.save(update_fields=["estado", "fecha_finalizado", "fecha_hasta", "cerrado_automaticamente_en", "modificado"])
+    if not estados_relevamiento.volver_a_campo(rel, desde=estados_relevamiento.CAMPO_CERRADO, fecha_hasta=fecha_hasta):
+        messages.error(request, "Solo se puede volver a campo un relevamiento finalizado o en revisión.")
+        return redirect("becas:relevamiento_detalle", pk=rel.pk)
     # El relevamiento no tiene traza propia (a diferencia de los casos y los
     # dispositivos): hasta que exista, la reapertura queda en el log.
     logger.info(

@@ -1,17 +1,9 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from ..models import Ciudadano
 from ..models.contactos import (
     HistorialContacto,
-    VinculoFamiliar,
 )
-
-
-class CiudadanoBasicoSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Ciudadano
-        fields = ["id", "dni", "nombre", "apellido", "telefono"]
 
 
 class HistorialContactoSerializer(serializers.ModelSerializer):
@@ -34,23 +26,6 @@ class HistorialContactoSerializer(serializers.ModelSerializer):
         if value > datetime.now():
             raise serializers.ValidationError("La fecha de contacto no puede ser futura")
         return value
-
-
-class VinculoFamiliarSerializer(serializers.ModelSerializer):
-    ciudadano_principal_nombre = serializers.CharField(source="ciudadano_principal.__str__", read_only=True)
-    ciudadano_vinculado_nombre = serializers.CharField(source="ciudadano_vinculado.__str__", read_only=True)
-    ciudadano_vinculado_detail = CiudadanoBasicoSerializer(source="ciudadano_vinculado", read_only=True)
-    tipo_vinculo_display = serializers.CharField(source="get_tipo_vinculo_display", read_only=True)
-
-    class Meta:
-        model = VinculoFamiliar
-        fields = "__all__"
-        read_only_fields = ("creado", "modificado")
-
-    def validate(self, data):
-        if data["ciudadano_principal"] == data["ciudadano_vinculado"]:
-            raise serializers.ValidationError("Un ciudadano no puede vincularse consigo mismo")
-        return data
 
 
 class HistorialContactoListSerializer(serializers.ModelSerializer):
