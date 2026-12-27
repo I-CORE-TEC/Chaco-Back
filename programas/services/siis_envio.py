@@ -815,7 +815,7 @@ def _chequear_identidad_acreditada(ciudadano, correcciones, faltantes):
     )
 
 
-def _persona(formulario, ciudadano, hoy, payload, faltantes):
+def _cargar_persona(formulario, ciudadano, hoy, payload, faltantes):
     """Quién es, según el legajo."""
     dni = _digitos(ciudadano.dni if ciudadano else "")
     # RED-48: la misma regla de largo que los formularios. El `len(dni) <= 10` que
@@ -848,7 +848,7 @@ def _persona(formulario, ciudadano, hoy, payload, faltantes):
         faltantes["fecha_nacim"] = "Falta la fecha de nacimiento o es futura."
 
 
-def _localidad_del_domicilio(correcciones, respuestas, catalogos, payload, faltantes):
+def _cargar_localidad(correcciones, respuestas, catalogos, payload, faltantes):
     """Provincia y localidad donde vive."""
     prov_actual = _resolver_catalogo(correcciones, respuestas, "prov_actual", catalogos.provincia_id)
     if prov_actual is not None:
@@ -864,7 +864,7 @@ def _localidad_del_domicilio(correcciones, respuestas, catalogos, payload, falta
         faltantes["loc_actual"] = "La localidad no coincide con el catálogo de SIIS: elegila de la lista."
 
 
-def _calle_del_domicilio(correcciones, respuestas, payload, faltantes):
+def _cargar_calle(correcciones, respuestas, payload, faltantes):
     """Barrio, calle, altura, piso y departamento."""
     barrio = correcciones.get("barrio_actual") or respuestas.get("barrio_actual") or ""
     barrio = " ".join(str(barrio).split())
@@ -898,7 +898,7 @@ def _calle_del_domicilio(correcciones, respuestas, payload, faltantes):
         payload["dpto_actual"] = str(dpto).strip().upper()[:2]
 
 
-def _nacimiento(correcciones, respuestas, catalogos, payload, faltantes):
+def _cargar_nacimiento(correcciones, respuestas, catalogos, payload, faltantes):
     """Provincia y localidad de nacimiento."""
     prov_nacim = _resolver_catalogo(correcciones, respuestas, "prov_nacim", catalogos.provincia_id)
     if prov_nacim is not None:
@@ -914,7 +914,7 @@ def _nacimiento(correcciones, respuestas, catalogos, payload, faltantes):
         faltantes["loc_nacim"] = "Falta la localidad de nacimiento."
 
 
-def _contacto(formulario, payload):
+def _cargar_contacto(formulario, payload):
     """Celular y correo: opcionales, si faltan no viajan."""
     celular = normalizar_celular(formulario.celular)
     if celular:
@@ -923,7 +923,7 @@ def _contacto(formulario, payload):
         payload["correo_electron"] = str(formulario.email_contacto).strip()[:LARGO_TEXTO]
 
 
-def _programa(segmento, correcciones, payload, faltantes):
+def _cargar_programa(segmento, correcciones, payload, faltantes):
     """Plan, jurisdicción y función."""
     programa = segmento.programa
     # Los tres ids salen del programa vinculado, pero la corrección del caso los
@@ -974,7 +974,7 @@ def armar_payload(formulario, catalogos=None, hoy=None):
     respuestas = respuestas_por_destino(formulario, catalogos=catalogos)
     correcciones = formulario.datos_siis if isinstance(formulario.datos_siis, dict) else {}
 
-    _persona(formulario, ciudadano, hoy, payload, faltantes)
+    _cargar_persona(formulario, ciudadano, hoy, payload, faltantes)
     if ciudadano is not None:
         _chequear_identidad_acreditada(ciudadano, correcciones, faltantes)
 
@@ -986,11 +986,11 @@ def armar_payload(formulario, catalogos=None, hoy=None):
             "No se pudo determinar el estado civil (sin pregunta marcada o sin coincidencia en el catálogo)."
         )
 
-    _localidad_del_domicilio(correcciones, respuestas, catalogos, payload, faltantes)
-    _calle_del_domicilio(correcciones, respuestas, payload, faltantes)
-    _nacimiento(correcciones, respuestas, catalogos, payload, faltantes)
-    _contacto(formulario, payload)
-    _programa(segmento, correcciones, payload, faltantes)
+    _cargar_localidad(correcciones, respuestas, catalogos, payload, faltantes)
+    _cargar_calle(correcciones, respuestas, payload, faltantes)
+    _cargar_nacimiento(correcciones, respuestas, catalogos, payload, faltantes)
+    _cargar_contacto(formulario, payload)
+    _cargar_programa(segmento, correcciones, payload, faltantes)
 
     # --- Apoderado (condicional: menor de 18 a la fecha del envío) ---
     nacimiento = ciudadano.fecha_nacimiento if ciudadano else None

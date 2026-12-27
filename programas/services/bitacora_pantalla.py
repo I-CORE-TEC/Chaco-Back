@@ -429,12 +429,12 @@ def _adjuntos_de(vigentes):
     ]
 
 
-def _corregibles(vigentes, completas, del_turno_en_curso, nombrar_personas, *, sumar_vigentes):
+def _corregibles(vigentes, del_turno_en_curso, nombrar_personas, *, completas, sumar_vigentes):
     """Las entradas manuales del turno en curso que ofrece el modal de corrección.
 
     Con ``completas``, ``vigentes`` ya son todas: traen personas y adjuntos, que el modal
     ofrece quitar, sin consultas de más. Si el tope las recortó, la consulta aparte filtra las
-    manuales antes de aplicarlo.
+    manuales antes de aplicarlo, y ``sumar_vigentes`` agrega las que se ven y quedaron afuera.
     """
 
     def opcion(entrada):
@@ -641,9 +641,9 @@ def pantalla_bitacora(
         completas = not tipo and turno is not None and turno.pk == en_curso.turno.pk and len(vigentes) == total
         corregibles = _corregibles(
             vigentes,
-            completas,
             _del_turno(dispositivo, fecha, en_curso.turno, "", q_entradas or Q()),
             nombrar_personas,
+            completas=completas,
             sumar_vigentes=tramo is not None and tramo.en_curso,
         )
 
