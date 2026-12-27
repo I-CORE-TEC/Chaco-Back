@@ -105,7 +105,8 @@ class Command(ComandoSiisBase):
                 resumen["CAMBIO_DE_ESTADO"] = resumen.get("CAMBIO_DE_ESTADO", 0) + 1
                 self._log(f"caso #{caso.pk}: cambió de estado, no se informa")
                 continue
-            resumen[envio.estado] = resumen.get(envio.estado, 0) + 1
+            clave = "NO_INFORMADO" if envio.frenado_sin_llamar else envio.estado
+            resumen[clave] = resumen.get(clave, 0) + 1
             hechos += 1
             self._log(f"caso #{caso.pk}: {envio.estado_visible}")
             if freno.registrar(proceso_masivo.desenlace_de(envio)):

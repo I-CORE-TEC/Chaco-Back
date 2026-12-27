@@ -806,6 +806,7 @@ class ComandoReenvioTests(_BaseEnvioTest):
         call_command("reenviar_siis_pendientes", "--aplicar", stdout=salida)
         self.assertIn(f"caso #{self.formulario.pk}: No informado", salida.getvalue())
         self.assertNotIn("Rechazado por SIIS", salida.getvalue())
+        self.assertIn("1 reintentado(s): 1 no_informado.", salida.getvalue())
 
     def test_no_toma_casos_de_programas_sin_siis(self):
         ProgramaSiis.objects.filter(pk=self.programa.pk).update(siis_programa_id=None)
