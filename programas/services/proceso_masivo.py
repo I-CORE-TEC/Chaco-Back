@@ -922,7 +922,7 @@ def procesar_caso(
         if envio.codigo_error == CODIGO_EXCLUIDO:
             # Entró a la lista con la corrida ya empezada: no se llamó a SIIS.
             cuenta.excluidos += 1
-        elif envio.codigo_error in ("DUPLICADO_LOCAL", CODIGO_ALTA_DE_OFICIO):
+        elif envio.codigo_error in (EnvioSIIS.DUPLICADO_LOCAL, CODIGO_ALTA_DE_OFICIO):
             cuenta.duplicados += 1
         else:
             cuenta.rechazados += 1

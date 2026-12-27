@@ -1195,7 +1195,7 @@ def _duplicado_local(formulario, base):
         return None
     return EnvioSIIS.objects.create(
         estado=EnvioSIIS.Estado.RECHAZADO,
-        codigo_error="DUPLICADO_LOCAL",
+        codigo_error=EnvioSIIS.DUPLICADO_LOCAL,
         detalles={"_": [f"Ya informado a SIIS en el caso #{otro} con el mismo documento y plan."]},
         resuelto_en=timezone.now(),
         **base,
@@ -1531,7 +1531,7 @@ def mensaje_envio(envio):
         return "warning", "Alta de oficio: la persona ya figura en SIIS, no se vuelve a dar de alta."
     if envio.estado == EnvioSIIS.Estado.RECHAZADO and envio.codigo_error == CODIGO_EXCLUIDO:
         return "warning", MENSAJE_EXCLUIDO
-    if envio.estado == EnvioSIIS.Estado.RECHAZADO and envio.codigo_error == "DUPLICADO_LOCAL":
+    if envio.estado == EnvioSIIS.Estado.RECHAZADO and envio.codigo_error == EnvioSIIS.DUPLICADO_LOCAL:
         return (
             "warning",
             "Esta persona ya fue informada a SIIS en otro caso del mismo plan: no se vuelve a dar de alta.",

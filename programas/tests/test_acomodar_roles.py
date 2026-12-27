@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
+from conversaciones.permisos import GRUPOS_OPERADORES
 from core import rbac
 from programas.management.commands.acomodar_roles import roles_del_sistema
 from programas.models import Programa
@@ -147,8 +148,25 @@ class AcomodarRolesTests(TestCase):
         self.assertFalse(self._activo(reportes))
         self.assertEqual(list(ana.groups.all()), [self._por_clave("menu.consulta_general")])
 
+    def test_un_rol_ampliado_con_usuarios_solo_inactivos_tampoco_se_toca(self):
+        reportes = _rol("Reportes", ["reporte.ver", "ciudadano.ver"], clave="menu.reportes")
+        ana = _usuario("ana", reportes)
+        User.objects.filter(pk=ana.pk).update(is_active=False)
+
+        salida = _correr("--aplicar")
+
+        self.assertIn("Reportes: tiene 1 usuario(s) inactivo(s) sin pasar, no se toca", salida)
+        self.assertTrue(self._activo(reportes))
+        self.assertEqual(list(ana.groups.all()), [reportes])
+
+        _correr("--desactivar", "Reportes", "--aplicar")
+
+        self.assertFalse(self._activo(reportes))
+        self.assertEqual(list(ana.groups.all()), [self._por_clave("menu.consulta_general")])
+
     def test_los_grupos_de_conversaciones_siguen_activos(self):
-        grupos = [_rol("Conversaciones"), _rol("OperadorCharla")]
+        self.assertEqual(GRUPOS_OPERADORES, ("Conversaciones", "OperadorCharla"))
+        grupos = [_rol(nombre) for nombre in GRUPOS_OPERADORES]
 
         _correr("--aplicar")
 

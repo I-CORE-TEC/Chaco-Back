@@ -1,6 +1,7 @@
 from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
 
+from conversaciones.permisos import GRUPO_CONVERSACIONES, GRUPOS_OPERADORES
 from conversaciones.services import AsignadorAutomatico, MetricasService
 
 
@@ -38,10 +39,9 @@ class Command(BaseCommand):
 
     def crear_grupos(self):
         """Crea los grupos necesarios para conversaciones"""
-        grupos = ["Conversaciones", "OperadorCharla"]
         creados = 0
 
-        for nombre_grupo in grupos:
+        for nombre_grupo in GRUPOS_OPERADORES:
             grupo, created = Group.objects.get_or_create(name=nombre_grupo)
             if created:
                 creados += 1
@@ -57,15 +57,15 @@ class Command(BaseCommand):
 
         if not usernames:
             # Si no se especifican operadores, configurar todos los del grupo
-            operadores = User.objects.filter(groups__name__in=["Conversaciones", "OperadorCharla"]).distinct()
+            operadores = User.objects.filter(groups__name__in=GRUPOS_OPERADORES).distinct()
         else:
             # Configurar operadores específicos
             operadores = User.objects.filter(username__in=usernames)
 
         for operador in operadores:
             # Agregar al grupo si no está
-            grupo_conversaciones, _ = Group.objects.get_or_create(name="Conversaciones")
-            if not operador.groups.filter(name="Conversaciones").exists():
+            grupo_conversaciones, _ = Group.objects.get_or_create(name=GRUPO_CONVERSACIONES)
+            if not operador.groups.filter(name=GRUPO_CONVERSACIONES).exists():
                 operador.groups.add(grupo_conversaciones)
                 self.stdout.write(f"   ✓ Usuario {operador.username} agregado al grupo Conversaciones")
 

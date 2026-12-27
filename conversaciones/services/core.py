@@ -7,6 +7,7 @@ from django.utils import timezone
 from core.utils_fechas import q_rango_local
 
 from ..models import ColaAsignacion, Conversacion, MetricasOperador
+from ..permisos import GRUPOS_OPERADORES
 
 logger = logging.getLogger(__name__)
 
@@ -186,9 +187,7 @@ class MetricasService:
     @staticmethod
     def actualizar_todas_las_metricas():
         """Actualiza las métricas de todos los operadores"""
-        operadores = User.objects.filter(groups__name__in=["Conversaciones", "OperadorCharla"]).prefetch_related(
-            "groups"
-        )
+        operadores = User.objects.filter(groups__name__in=GRUPOS_OPERADORES).prefetch_related("groups")
 
         for operador in operadores:
             MetricasService.actualizar_metricas_operador(operador)

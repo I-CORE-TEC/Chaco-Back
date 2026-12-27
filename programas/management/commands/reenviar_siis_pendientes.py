@@ -107,7 +107,7 @@ class Command(ComandoSiisBase):
                 continue
             resumen[envio.estado] = resumen.get(envio.estado, 0) + 1
             hechos += 1
-            self._log(f"caso #{caso.pk}: {envio.get_estado_display()}")
+            self._log(f"caso #{caso.pk}: {envio.estado_visible}")
             if freno.registrar(proceso_masivo.desenlace_de(envio)):
                 detalle = ", ".join(f"{n} {estado.lower()}" for estado, n in sorted(resumen.items()))
                 self._log(f"{hechos} reintentado(s) antes de cortar: {detalle}.")
