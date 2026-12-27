@@ -226,35 +226,6 @@ def roles_filtrados_para(user, get_params, lista=None):
     return items
 
 
-def roles_por_categoria():
-    """Roles agrupados por categoría, con meta, conteo de usuarios y capacidades.
-
-    Devuelve ``[(categoria, [item, ...]), ...]`` en el orden de
-    :data:`core.rbac.CATEGORIAS_ROL_TODAS`, omitiendo las categorías vacías.
-    """
-    groups = (
-        Group.objects.select_related("meta")
-        .prefetch_related("permissions")
-        .annotate(num_usuarios=Count("user", distinct=True))
-        .order_by("name")
-    )
-
-    por_categoria = {cat: [] for cat in rbac.CATEGORIAS_ROL_TODAS}
-    sin_categoria = []
-    for group in groups:
-        item = _item_para_group(group)
-        meta = item["meta"]
-        categoria = meta.categoria if meta else None
-        (por_categoria.get(categoria, sin_categoria)).append(item)
-
-    resultado = [
-        (categoria, por_categoria[categoria]) for categoria in rbac.CATEGORIAS_ROL_TODAS if por_categoria[categoria]
-    ]
-    if sin_categoria:
-        resultado.append(("Sin categoría", sin_categoria))
-    return resultado
-
-
 def es_gestor_territorial(user):
     """¿El operador está acotado a los territoriales de los segmentos que coordina?
 
