@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from io import BytesIO
 
+from django.http import HttpResponse
 from django.test import SimpleTestCase
 from openpyxl import Workbook, load_workbook
 
@@ -56,6 +57,13 @@ class EscribirLibroTests(SimpleTestCase):
         contenido = self._escribir([("Hoja", [["a", "b", "c"], ["1", "", None]])])
         filas = list(load_workbook(BytesIO(contenido), read_only=True)["Hoja"].iter_rows(values_only=True))
         self.assertEqual(filas, [("a", "b", "c"), ("1", None, None)])
+
+    def test_la_descarga_no_sale_marcada_como_zip64(self):
+        """Un lector estricto rechaza la hoja ZIP64 que ``zipfile`` escribe sobre una respuesta HTTP."""
+        respuesta = HttpResponse()
+        escribir_libro(respuesta, [("Hoja", [["a"]])])
+        version_para_leer = int.from_bytes(respuesta.content[4:6], "little")
+        self.assertEqual(version_para_leer, 20)
 
     def test_una_hoja_sin_filas_tambien_abre(self):
         self.assertEqual(list(_leer(self._escribir([("Vacía", [])]))), ["Vacía"])

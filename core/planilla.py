@@ -45,7 +45,7 @@ def escribir_libro(destino, hojas):
     with ZipFile(destino, "w", ZIP_DEFLATED) as archivo:
         for numero, (nombre, filas) in enumerate(hojas, 1):
             hoja = libro.create_sheet(nombre)
-            with archivo.open(f"{_CARPETA_HOJAS}sheet{numero}.xml", "w", force_zip64=True) as salida:
+            with archivo.open(f"{_CARPETA_HOJAS}sheet{numero}.xml", "w") as salida:
                 for trozo in _trozos_de_hoja(hoja, filas):
                     salida.write(trozo.encode())
 
