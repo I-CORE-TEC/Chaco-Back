@@ -96,6 +96,5 @@ Cuatro barreras, todas con test en `core/tests/test_release_sin_datos.py`:
    La plantilla sin datos pasa a propósito: tiene el `INSERT` con `dni`, pero tres filas
    de ejemplo. Lo que distingue un volcado de una plantilla es el volumen.
 
-   El gate **todavía no bloquea el merge**: eso lo habilita RED-20, que crea los
-   rulesets de rama. Mientras tanto, el disparador por `push` es lo que cubre un
-   `git push origin development` directo.
+   El gate **bloquea el merge**: `Sin datos personales` es un check obligatorio del ruleset
+   de `development`.

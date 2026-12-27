@@ -33,7 +33,7 @@ docker compose exec django python manage.py createsuperuser
 
 !!! note
     No hay ningún comando que cree un superusuario con credenciales fijas: existía
-    uno (`crear_superadmin`, con `admin`/`mkdir123` escritos en el código) y se
+    uno (`crear_superadmin`, con usuario y contraseña escritos en el código) y se
     retiró porque corría igual en los ambientes servidos. Si necesitás crearlo sin
     interacción —por ejemplo para el harness de E2E—, pasá las credenciales por
     entorno:

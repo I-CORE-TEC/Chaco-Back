@@ -13,8 +13,7 @@ import re
 import shlex
 import sys
 
-# La dirección actual y la que va a tener el repo en la organización: sin la segunda, al transferirlo la guarda
-# dejaría pasar todo sin avisar.
+# La dirección anterior del repo y la actual, en la organización: GitHub redirige la primera.
 REPOS = {"mkdir-arg/chaco-back", "i-core-tec/chaco-back"}
 BASE = "development"
 MARCADOR = re.compile(r"<!--\s*auditoria-chaco\s+veredicto=(APPROVE|CHANGES_NEEDED)\s+sha=([0-9a-f]{40})\s*-->")

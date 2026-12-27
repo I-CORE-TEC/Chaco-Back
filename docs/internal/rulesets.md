@@ -13,7 +13,7 @@ Los dos rulesets que lo cierran están versionados acá:
 - [`rulesets/ruleset-development.json`](rulesets/ruleset-development.json)
 - [`rulesets/ruleset-main.json`](rulesets/ruleset-main.json)
 
-**Los aplica el dueño del repo**, a mano, una sola vez. No hay workflow que los
+**Aplicados el 27/12/2026** (Cambio 682). Los aplica el dueño del repo, a mano, una sola vez. No hay workflow que los
 cree: un automatismo con permiso para escribir rulesets puede borrarlos.
 
 ---
@@ -56,11 +56,11 @@ gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT \
   --input docs/internal/rulesets/ruleset-development.json
 ```
 
-Para aflojarlo en una emergencia **sin borrarlo**, pasarlo a `evaluate` (registra
-pero no bloquea) y volverlo a `active` apenas se resuelve:
+Para aflojarlo en una emergencia **sin borrarlo**, pasarlo a `disabled`
+(`evaluate` existe solo en el plan Enterprise) y volverlo a `active` apenas se resuelve:
 
 ```bash
-gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=evaluate
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=disabled
 gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=active
 ```
 
@@ -128,16 +128,18 @@ el JSON de acá: que cada `context` exista como job y que su workflow no filtre.
 
 `main` no es una rama de trabajo: la escribe `publish-main.yml` en cada push a
 `development` y de ahí sale el espejo al GitLab de ECOM y la imagen de PRD
-(ver [`branching.md`](branching.md)). El ruleset prohíbe `deletion`,
-`non_fast_forward` y `update` —o sea, **nadie la empuja**— con un único bypass: la
-app de GitHub Actions (`actor_id: 15368`, el id de `/apps/github-actions`), que es
-quien publica. Si alguna vez hay que tocar `main` a mano, el procedimiento es
-corregir `development` y dejar que el workflow republique.
+(ver [`branching.md`](branching.md)). El ruleset prohíbe `deletion` y `non_fast_forward`:
+nadie la borra ni reescribe su historia.
 
-## 4. Mientras tanto
+**No frena un push directo.** Para eso haría falta `update` con una excepción para quien
+publica, y GitHub la rechaza: *«Actor GitHub Actions integration must be part of the ruleset
+source or owner organization»* (422, 27/12/2026). La salida completa es una GitHub App propia
+de la organización que publique en lugar del token de Actions. Mientras tanto, que nadie
+empuje `main` a mano es una regla del proceso: se corrige `development` y el workflow republica.
 
-Hasta que los rulesets estén aplicados, `pr-backend.yml`, `pr-performance.yml` y
-`pr-datos.yml` corren **también** en `push` a `development`, para que un push
-directo deje al menos un check rojo visible antes del espejo a ECOM. Es una
-barrera que avisa, no una que frena. Una vez aplicados los rulesets el push
-directo ya no entra y esos disparadores quedan como defensa en profundidad.
+## 4. Workflows que también corren en `push`
+
+`pr-backend.yml`, `pr-performance.yml` y `pr-datos.yml` corren **también** en `push` a
+`development`. Nacieron cuando no había rulesets, para que un push directo dejara al menos
+un check rojo visible. Con los rulesets aplicados el push directo ya no entra y esos
+disparadores quedan como defensa en profundidad.
