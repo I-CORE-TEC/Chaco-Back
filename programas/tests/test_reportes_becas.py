@@ -169,7 +169,7 @@ class ReportesBecasTests(TestCase):
         self.assertEqual(cantidades["Rechazo SIIS: Rechazado. La persona ya posee un beneficio"], 1)
 
     def test_embudo_cuenta_la_espera_una_vez_por_caso_y_sin_traer_las_respuestas(self):
-        """El conteo hacía un ``DISTINCT`` sobre las columnas JSON del caso (Cambio 686)."""
+        """El conteo hacía un ``DISTINCT`` sobre las columnas JSON del caso (Cambio 688)."""
 
         formulario = self._formulario(self.rel_propio)
         for posicion in (1, 2):

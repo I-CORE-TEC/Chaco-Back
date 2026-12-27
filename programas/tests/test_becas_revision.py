@@ -552,7 +552,7 @@ class ReportesBecasTests(_BaseRevisionTest):
         self.assertEqual(rows[1][0:3], ["1", "Ana Pérez", "70700700"])
 
     def test_lista_espera_no_trae_lo_que_no_exporta_ni_consulta_por_fila(self):
-        """5.000 filas con la definición del formulario adentro tardaban 3 s (Cambio 686)."""
+        """5.000 filas con la definición del formulario adentro tardaban 3 s (Cambio 688)."""
 
         ListaEspera.objects.create(formulario=self.form_a, segmento=self.seg_a, posicion=1)
         self.client.force_login(self.admin)

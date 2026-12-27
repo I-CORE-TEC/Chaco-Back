@@ -643,7 +643,7 @@ def convocatoria_export_lista_espera(request, pk):
         )
         .select_related("formulario__ciudadano", "segmento")
         # Solo lo que va al CSV: con las otras columnas JSON del caso (la definición sola son ~7 KB)
-        # la lectura de 5.000 filas pasaba de 0,06 a 2,9 s (Cambio 686).
+        # la lectura de 5.000 filas pasaba de 0,06 a 2,9 s (Cambio 688).
         .only(
             "posicion",
             "fecha_ingreso",

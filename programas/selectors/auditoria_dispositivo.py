@@ -31,7 +31,7 @@ doce consultas como mucho (quince con los kits del edificio), sin importar cuán
 ``p`` se leen ``p × tamaño`` **claves** (id y fecha) de cada fuente, ya ordenadas por la base, y se mezclan en Python;
 solo las filas de esa página se traen enteras, con ``select_related``, así que no hay una consulta por fila. Traer
 enteras también las que se descartan costaba 1,8 s en la primera página y 16 s en la última con 100.000 movimientos
-(Cambio 686).
+(Cambio 688).
 """
 
 import json

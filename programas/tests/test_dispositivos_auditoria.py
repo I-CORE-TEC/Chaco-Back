@@ -384,7 +384,7 @@ class OrdenYPaginasTests(BaseAuditoria):
         self.assertEqual(Counter(e["titulo"] for e in vistos), Counter(_titulos(self.cis)))
 
     def test_una_pagina_solo_carga_las_filas_que_muestra(self):
-        """La última página de una institución con años de historia no puede levantar toda la historia (Cambio 686)."""
+        """La última página de una institución con años de historia no puede levantar toda la historia (Cambio 688)."""
 
         self._historial_largo()
         feed = auditoria_del_dispositivo(self.cis)
@@ -403,7 +403,7 @@ class OrdenYPaginasTests(BaseAuditoria):
         self.assertEqual(len(cargadas), 3)
 
     def test_una_fila_que_sale_del_alcance_entre_las_dos_lecturas_no_rompe_la_pagina(self):
-        """Desvincular un edificio mientras otro mira el historial no puede dar un 500 (Cambio 686)."""
+        """Desvincular un edificio mientras otro mira el historial no puede dar un 500 (Cambio 688)."""
 
         self._relevamiento()
         ingresar_persona(ciudadano=self.persona, dispositivo=self.cis, usuario=self.operador_cis, plaza=self.plaza)
