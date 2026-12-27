@@ -1,0 +1,18 @@
+{% comment %}
+Encabezado del comprobante. Con una apariencia propia (análisis 011) lleva su logo y su nombre de marca; con
+DATAÑACH, el encabezado común a todos los correos. El alto va también como atributo: Outlook ignora el del estilo.
+{% endcomment %}{% if apariencia.propia %}<tr>
+  <td style="padding:0 32px 20px 32px;" class="pad">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+    <tr>
+      <td align="left">
+        <img src="{{ protocol }}://{{ domain }}{{ apariencia.logo }}" height="40" alt="{{ apariencia.marca_nombre }}" style="display:block; border:0; outline:none; text-decoration:none; height:40px; width:auto; max-width:200px; font-family:Arial,Helvetica,sans-serif; font-size:16px; font-weight:bold; color:#252f40;">
+      </td>
+      <td align="right" style="font-family:Arial,Helvetica,sans-serif; font-size:11px; line-height:16px; mso-line-height-rule:exactly; letter-spacing:1px; text-transform:uppercase; color:#6b7280;">
+        {{ apariencia.marca_nombre }}{% if apariencia.marca_bajada %}<br>{{ apariencia.marca_bajada }}{% endif %}
+      </td>
+    </tr>
+    </table>
+  </td>
+</tr>
+{% else %}{% include "user/email/_encabezado.html" %}{% endif %}

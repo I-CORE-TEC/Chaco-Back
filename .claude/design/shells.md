@@ -197,8 +197,16 @@ Las pantallas de inscripción pública **no** extienden este shell: usan el suyo
 
 **Clasificación:** Canónico reutilizable.
 Layout «Panel de marca»: grid `var(--di-panel-w) minmax(0,1fr)` desde 1024 px (el ancho del panel
-se declara una sola vez en `.di-shell`: 520 px), con panel `var(--gradient-brand)` a la izquierda
-y columna de contenido blanca a la derecha.
+se declara una sola vez en `.di-shell`: 520 px), con panel de color a la izquierda y columna de
+contenido blanca a la derecha.
+
+**El panel lo define la apariencia del link** (`apariencia`, `programas/selectors/apariencia.py`): degradé
+`--di-color-1` → `--di-color-2`, pie `--di-color-pie`, logo, segundo logo, imagen de fondo, textos y contacto. Los
+colores entran por propiedades en `.di-shell`, siempre `#rrggbb` ya validados; sin apariencia propia son los de
+DATAÑACH, iguales a los de siempre. La imagen de fondo va bajo una capa del color principal con la opacidad
+`--di-capa`, que calcula `core/colores.py` para que el texto blanco se lea sobre cualquier imagen. La columna de
+contenido no cambia nunca. Con `vista_previa` el `<body>` va `inert`, sin scripts ni analítica, y las imágenes llevan
+`data-vista-imagen` (`componentes/apariencia_link.md`).
 
 - **En escritorio el panel es fijo:** `.di-panel-head` va `position: fixed; top: 0; height: 100vh`
   y `.di-panel-foot` `position: fixed; bottom: 0`, las dos con `width: var(--di-panel-w)`. Por
@@ -208,7 +216,7 @@ y columna de contenido blanca a la derecha.
   para que en ventanas muy bajas su contenido siga alcanzable.
 - En celular el panel vuelve al flujo como cabecera compacta y el pie con ayuda y copyright se
   recoloca debajo del contenido (mismo HTML, solo `grid-template-areas` por media query).
-- El pie del panel en escritorio va sobre `var(--bg-navy)` sólido (no sobre el gradiente) por el
+- El pie del panel en escritorio va sobre un color sólido, `--di-color-pie` (no sobre el gradiente) por el
   contraste del texto blanco; el cuerpo del panel conserva el gradiente.
 
 **Bloques:** `title`, `panel_titulo` (etiqueta + `<h1>` + bajada, con fallback si no hay
@@ -239,7 +247,7 @@ Tag Manager, primero en `<head>`) y `_gtm_body.html` (el `<noscript>` apenas abr
 `portal/templates/portal/inscripcion/confirmacion.html` emite `inscripcion_enviada` en `extra_js`
 una sola vez por envío. Sin la variable no se renderiza nada: se activa por entorno, nunca por template.
 
-**Tokens consumidos:** `--gradient-brand`, `--bg-navy`, `--bg-white`, `--text-white`,
+**Tokens consumidos:** `--bg-white`, `--text-white`,
 `--bg-secondary`, `--bg-brand-soft`/`--bg-brand-softer`, `--bg-brand-tint`, `--border-brand-subtle`,
 `--bg-danger-soft`, `--border-danger-subtle`, `--text-fg-danger`, `--text-fg-brand`,
 `--text-heading`, `--text-body`, `--text-body-subtle`, `--border-base`, `--font-size-*`,

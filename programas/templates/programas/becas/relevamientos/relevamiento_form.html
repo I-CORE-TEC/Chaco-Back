@@ -1,6 +1,8 @@
 {% extends "includes/base.html" %}
-{% load rbac nodo_ui %}
+{% load rbac nodo_ui static %}
 {% block title %}Becas · Nuevo relevamiento{% endblock %}
+
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-apariencia.css' %}">{% endblock %}
 
 {% block main-content %}
 <div class="space-y-5" x-data="{ tipoRel: '{{ form.tipo.value|default:"TERRITORIAL" }}' }">
@@ -48,6 +50,7 @@
         <strong>El padrón de habilitados se carga en la convocatoria.</strong> Si la convocatoria no tiene padrón,
         el link queda abierto: cualquier persona que lo reciba puede inscribirse y ocupar cupo.
       </div>
+      {% include "components/_field.html" with field=form.apariencia %}
     </fieldset>
     {% endif %}
     {% comment %}Fuera del fieldset de tipo público (Cambio 44): los avisos por
@@ -73,3 +76,5 @@
 {% include "programas/becas/relevamientos/_cascada_localidad.html" %}
 {% include "user/_alta_rapida_modal.html" %}
 {% endblock %}
+
+{% block customJS %}<script src="{% static 'custom/js/nodo-apariencia.js' %}"></script>{% endblock %}

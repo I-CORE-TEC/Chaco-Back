@@ -593,6 +593,14 @@
                         </a>
                         
                         
+                        <a href="/becas/config/apariencias/"
+                           class="flex items-center gap-N transition-colors duration-N px-N py-N rounded-full text-[Npx]"
+                           >
+                            <i class="fas fa-palette w-N text-center" aria-hidden="true"></i>
+                            Apariencias del link
+                        </a>
+                        
+                        
                         <a href="/becas/convocatorias/"
                            class="flex items-center gap-N transition-colors duration-N"
                            style="padding: Npx Npx; border-radius: Npx; text-decoration: none; font-size: Npx; font-family: var(--font-sans);

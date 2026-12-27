@@ -1573,6 +1573,24 @@ VARIANTES_DE_ARQUETIPO: dict[tuple[str, str], list] = {
         (r"btn-nodo btn-tertiary btn-base", False, "acción secundaria del pie"),
         (r"btn-nodo btn-brand btn-base", False, "acción primaria del pie"),
     ],
+    # Ficha `formulario.md`, «Formulario con vista previa»: igual que la asistencia, con la pieza al lado.
+    ("formulario", "vistaprevia"): [
+        (r"\{%\s*extends\s+\"includes/base\.html\"\s*%\}", False, "extiende el shell del backoffice"),
+        (r"\{%\s*block\s+main-content\s*%\}", False, "bloque main-content"),
+        (r"class=\"space-y-5\"", False, "contenedor de página space-y-5"),
+        (r"\{%\s*page_header\b", False, "{% page_header %}"),
+        (r"volver_url=", False, "page_header con volver_url"),
+        (r"\{%\s*endpage_header\s*%\}", False, "{% endpage_header %}"),
+        (r"grid grid-cols-1 xl:grid-cols-2 gap-5", False, "grilla con la vista previa al lado"),
+        (r'<form method="post"[^>]*class="space-y-5"', False, "el form como contenedor space-y-5"),
+        (r'class="bg-white rounded-xl border border-base shadow-sm p-6"', False, "surface de datos dentro del form"),
+        (r"\{%\s*csrf_token\s*%\}", False, "{% csrf_token %}"),
+        (r"components/_form_errores\.html", False, "errores no de campo con components/_form_errores.html"),
+        (r"_field\.html", False, "campos con el include _field.html"),
+        (r"btn-nodo btn-tertiary btn-base", False, "acción secundaria del pie"),
+        (r"btn-nodo btn-brand btn-base", False, "acción primaria del pie"),
+        (r"components/_vista_previa_link\.html", False, "vista previa con components/_vista_previa_link.html"),
+    ],
 }
 
 

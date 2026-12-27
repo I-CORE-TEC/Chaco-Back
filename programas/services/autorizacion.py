@@ -33,6 +33,9 @@ CAP_COORD_REGIONAL = "becas.coordinador_regional"
 CAP_RELEVAMIENTO_PUBLICO = "becas.relevamiento.publico"
 #: Importar personas por Excel a un relevamiento, y bajar el archivo importado (análisis #1470, RN-10 y G-5).
 CAP_RELEVAMIENTO_IMPORTAR = "becas.relevamiento.importar"
+#: Crear, editar, duplicar y archivar apariencias del link público, y elegir la predeterminada (análisis 011).
+#: Elegir una ya creada para un relevamiento no la pide.
+CAP_APARIENCIA_GESTIONAR = "becas.apariencia.gestionar"
 #: Cambio 334: revalidar RENAPER, forzar identidad, validar padrón y corregir género.
 #: Hasta entonces era solo de ``CAP_ADMINISTRAR``; ver :func:`puede_validar_identidad`.
 CAP_IDENTIDAD = "becas.revision.identidad"
@@ -114,6 +117,12 @@ def puede_validar_identidad(user, programa=None):
     if programa is None:
         return False
     return rbac.puede_alguna(user, (CAP_ADMINISTRAR, CAP_IDENTIDAD), programa=programa)
+
+
+def puede_gestionar_apariencias(user, programa=None):
+    """¿Puede crear y editar apariencias del link? Evaluada en el Programa Becas; sin él sembrado, nadie."""
+    programa = programa or programa_becas(user)
+    return programa is not None and rbac.puede(user, CAP_APARIENCIA_GESTIONAR, programa=programa)
 
 
 #: Cambio 335: las dos capacidades que, juntas, abren los CSV de convocatoria a quien no

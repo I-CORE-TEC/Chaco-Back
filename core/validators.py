@@ -169,3 +169,40 @@ def validar_foto(archivo):
     if not _es_foto_de_verdad(archivo, extension):
         raise ValidationError(MENSAJE_FOTO_FORMATO)
     return archivo
+
+
+#: Logos e imagen de fondo de una apariencia del link público: se sirven **sin sesión**, así que
+#: además de la firma se comprueba que Pillow los abra. Sin SVG: es un documento con scripts.
+IMAGEN_MARCA_MAX_BYTES = 1024 * 1024
+IMAGEN_MARCA_MAX_LADO = 2000
+IMAGEN_MARCA_FORMATOS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}
+MENSAJE_IMAGEN_MARCA = "El archivo no es una imagen PNG, JPG o WebP."
+
+
+def validar_imagen_marca(archivo):
+    """Firma, formato real, 1 MB y 2000 px de lado. Lo ya guardado no se revalida (ver :func:`validar_adjunto`)."""
+    if not archivo or getattr(archivo, "_committed", False):
+        return archivo
+    formato = IMAGEN_MARCA_FORMATOS.get(Path((getattr(archivo, "name", "") or "").lower()).suffix)
+    if formato is None:
+        raise ValidationError(MENSAJE_IMAGEN_MARCA)
+    if (getattr(archivo, "size", 0) or 0) > IMAGEN_MARCA_MAX_BYTES:
+        raise ValidationError("La imagen no puede superar 1 MB.")
+    from PIL import Image
+
+    try:
+        archivo.seek(0)
+        # ``open`` lee solo la cabecera: el tamaño se mira antes de decodificar un solo pixel.
+        with Image.open(archivo, formats=[formato]) as imagen:
+            if max(imagen.size) > IMAGEN_MARCA_MAX_LADO:
+                raise ValidationError(f"La imagen no puede tener más de {IMAGEN_MARCA_MAX_LADO} px de lado.")
+            imagen.verify()
+    except ValidationError:
+        raise
+    except Exception as error:  # Pillow levanta de todo ante un archivo roto: OSError, SyntaxError, ValueError…
+        raise ValidationError(MENSAJE_IMAGEN_MARCA) from error
+    finally:
+        # ``Image.open`` puede cerrar un archivo propio; el del formulario queda abierto y se rebobina.
+        if not getattr(archivo, "closed", False):
+            archivo.seek(0)
+    return archivo

@@ -55,6 +55,7 @@ TABLAS = {
     "AdjuntoRespuestaRelevamiento": "programas_adjuntorespuestarelevamiento",
     "AliasLocalidadSiis": "programas_aliaslocalidadsiis",
     "AltaIntermediaSIIS": "siis_tabla_intermedia",
+    "AparienciaLinkPublico": "programas_apariencialinkpublico",
     "AsignacionCoordinador": "programas_asignacioncoordinador",
     "AsignacionDispositivo": "programas_asignaciondispositivo",
     "MiembroEquipoDispositivo": "programas_miembroequipodispositivo",

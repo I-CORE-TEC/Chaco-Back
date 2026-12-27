@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views.inscripcion import (
+    apariencia_archivo,
     csrf_token_vigente,
     inscripcion_confirmacion,
     inscripcion_paso1,
@@ -28,4 +29,6 @@ urlpatterns = [
     path("inscripcion/<uuid:token>/", inscripcion_paso1, name="inscripcion_paso1"),
     path("inscripcion/<uuid:token>/formulario/", inscripcion_paso2, name="inscripcion_paso2"),
     path("inscripcion/<uuid:token>/confirmacion/", inscripcion_confirmacion, name="inscripcion_confirmacion"),
+    # Logos y fondo de la apariencia del link (análisis 011): los pide la página pública y el correo.
+    path("apariencia/<uuid:clave>/<slug:pieza>/", apariencia_archivo, name="apariencia_archivo"),
 ]
