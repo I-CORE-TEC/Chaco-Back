@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    {% if gtm_container_id %}{% include "portal/inscripcion/_gtm_head.html" %}{% endif %}
+    {% if gtm_container_id and not vista_previa %}{% include "portal/inscripcion/_gtm_head.html" %}{% endif %}
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}DATAÑACH — Portal Ciudadano{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'custom/css/tailwind.css' %}">
@@ -28,10 +28,18 @@
         /* Cabecera compacta del panel en celular */
         .di-panel-head {
             grid-area: phead;
-            background: var(--gradient-brand);
+            background: linear-gradient(45deg, var(--di-color-1) 0%, var(--di-color-2) 100%);
             color: var(--text-white);
             padding: 16px 20px 22px;
         }
+
+        /* Imagen de fondo: la imagen, una capa del color principal con la opacidad que mantiene
+           legible el texto blanco (la calcula el servidor) y arriba el contenido. */
+        .di-panel-head--fondo { position: relative; background: var(--di-color-1); }
+        .di-panel-head--fondo > :not(.di-panel-fondo) { position: relative; }
+        .di-panel-fondo { position: absolute; inset: 0; overflow: hidden; }
+        .di-panel-fondo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .di-panel-fondo::after { content: ""; position: absolute; inset: 0; background: var(--di-color-1); opacity: var(--di-capa); }
 
         .di-brand { display: flex; align-items: center; gap: 12px; }
         .di-brand__logo {
@@ -45,6 +53,7 @@
             justify-content: center;
             overflow: hidden;
         }
+        .di-brand__logo + div { min-width: 0; overflow-wrap: anywhere; }
         .di-brand__logo img { max-width: 80%; max-height: 80%; object-fit: contain; }
         .di-brand__name { margin: 0; font-weight: var(--font-weight-bold); font-size: var(--font-size-lg); }
         .di-brand__tag { margin: 0; font-size: var(--font-size-xs); opacity: .85; }
@@ -58,7 +67,7 @@
             letter-spacing: .04em;
             opacity: .85;
         }
-        .di-panel-title { margin: 6px 0 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
+        .di-panel-title { margin: 6px 0 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
         .di-panel-lead { margin: 8px 0 0; font-size: var(--font-size-sm); opacity: .9; display: none; }
 
         .di-stepper { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: row; justify-content: center; gap: 18px; }
@@ -80,7 +89,7 @@
 
         .di-step[aria-current="step"] .di-step__circle {
             background: var(--bg-white);
-            color: var(--text-fg-brand);
+            color: var(--di-color-1);
             border-color: var(--bg-white);
             opacity: 1;
         }
@@ -98,6 +107,10 @@
             padding: 16px 20px;
             text-align: center;
         }
+        .di-help { overflow-wrap: anywhere; }
+        .di-logo2 { display: inline-flex; background: var(--bg-white); border-radius: var(--radius-lg); padding: 6px 10px; margin-top: 12px; }
+        .di-logo2[hidden] { display: none; }
+        .di-logo2 img { height: 36px; max-width: 180px; object-fit: contain; display: block; }
         .di-help { margin: 0; font-size: var(--font-size-xs); }
         .di-help a { color: inherit; text-decoration: underline; }
         .di-copy { margin: 6px 0 0; font-size: var(--font-size-xs); }
@@ -139,12 +152,17 @@
                 bottom: 0;
                 left: 0;
                 width: var(--di-panel-w);
-                background: var(--bg-navy);
+                background: var(--di-color-pie);
                 color: var(--text-white);
                 border-top: none;
                 padding: 24px 48px 40px;
                 text-align: left;
             }
+            /* Con segundo logo el pie es más alto: la cabecera deja ese lugar libre. */
+            .di-panel-head--logo2 { padding-bottom: 200px; }
+            /* `relative` del fondo no puede ganarle al `fixed` del panel. */
+            .di-panel-head--fondo { position: fixed; }
+            .di-panel-fondo { position: fixed; right: auto; width: var(--di-panel-w); }
             .di-help, .di-copy { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
             .di-help a { opacity: .95; }
 
@@ -152,28 +170,32 @@
         }
     </style>
 </head>
-<body>
-    {% if gtm_container_id %}{% include "portal/inscripcion/_gtm_body.html" %}{% endif %}
-    <div class="di-shell">
-        <aside class="di-panel-head">
+<body{% if vista_previa %} inert{% endif %}>
+    {% if gtm_container_id and not vista_previa %}{% include "portal/inscripcion/_gtm_body.html" %}{% endif %}
+    {% comment %}Los tres colores y la capa son lo único de la apariencia que llega a CSS: el
+    selector solo deja pasar `#rrggbb` y la opacidad la calcula el servidor (análisis 011).{% endcomment %}
+    <div class="di-shell" style="--di-color-1: {{ apariencia.color_principal }}; --di-color-2: {{ apariencia.segundo_color }}; --di-color-pie: {{ apariencia.color_pie }}; --di-capa: {{ apariencia.opacidad_capa }}">
+        <aside class="di-panel-head{% if apariencia.imagen_fondo %} di-panel-head--fondo{% endif %}{% if apariencia.logo_secundario %} di-panel-head--logo2{% endif %}">
+            {% if apariencia.imagen_fondo or vista_previa %}
+            <div class="di-panel-fondo" data-vista-imagen="imagen_fondo" data-vista-clase="di-panel-head--fondo"{% if not apariencia.imagen_fondo %} hidden{% endif %}><img{% if apariencia.imagen_fondo %} src="{{ apariencia.imagen_fondo }}"{% endif %} alt=""></div>
+            {% endif %}
             <div class="di-brand">
                 <div class="di-brand__logo">
-                    <img src="{% static 'custom/chaco/mini-logo.png' %}" alt="DATAÑACH">
+                    <img src="{{ apariencia.logo }}" alt="{{ apariencia.marca_nombre }}"{% if vista_previa %} data-vista-imagen="logo"{% endif %}>
                 </div>
                 <div>
-                    <p class="di-brand__name">DATAÑACH</p>
-                    <p class="di-brand__tag">Portal Ciudadano · Gobierno del Chaco</p>
+                    <p class="di-brand__name">{{ apariencia.marca_nombre }}</p>
+                    <p class="di-brand__tag">{{ apariencia.marca_bajada }}</p>
                 </div>
             </div>
 
             <div class="di-panel-mid">
-                {% comment %}Título fijo del programa (pedido del programa, 14/09/2026): antes
-                el panel mostraba el segmento y el nombre de la convocatoria; ahora el flujo público
-                se presenta siempre con la marca del programa y la preinscripción vigente.{% endcomment %}
+                {% comment %}Los textos son los de la apariencia del link, no el segmento ni el
+                nombre de la convocatoria (pedido del programa, 14/09/2026).{% endcomment %}
                 {% block panel_titulo %}
-                <p class="di-panel-label">Programa +Más Futuro, Incentivo al Mérito</p>
-                <h1 class="di-panel-title">Preinscripción alumnos del último año</h1>
-                <p class="di-panel-lead">Completá la inscripción en tres pasos. Solo necesitás tu DNI.</p>
+                <p class="di-panel-label">{{ apariencia.etiqueta }}</p>
+                <h1 class="di-panel-title">{{ apariencia.titulo }}</h1>
+                <p class="di-panel-lead">{{ apariencia.bajada }}</p>
                 {% endblock %}
 
                 {% comment %}Cada página lo completa con
@@ -193,8 +215,11 @@
         no se muestra en el paso 1: esa pantalla se abre con solo tener el link y ahí queda
         la casilla sola. `paso1.html` vacía `pie_whatsapp` (Cambio 62).{% endcomment %}
         <footer class="di-panel-foot">
-            <p class="di-help"><a href="mailto:consultasincentivojunvetud@gmail.com">consultasincentivojunvetud@gmail.com</a>{% block pie_whatsapp %} · WhatsApp 3625153720{% endblock %}</p>
-            <p class="di-copy">Solo en caso de problemas técnicos.</p>
+            <p class="di-help"><a href="mailto:{{ apariencia.contacto_email }}">{{ apariencia.contacto_email }}</a>{% block pie_whatsapp %}{% if apariencia.contacto_whatsapp %} · WhatsApp {{ apariencia.contacto_whatsapp }}{% endif %}{% endblock %}</p>
+            <p class="di-copy">{{ apariencia.contacto_aclaracion }}</p>
+            {% if apariencia.logo_secundario or vista_previa %}
+            <div class="di-logo2" data-vista-imagen="logo_secundario" data-vista-clase="di-panel-head--logo2"{% if not apariencia.logo_secundario %} hidden{% endif %}><img{% if apariencia.logo_secundario %} src="{{ apariencia.logo_secundario }}"{% endif %} alt=""></div>
+            {% endif %}
         </footer>
     </div>
 
@@ -204,6 +229,7 @@
     la pestaña se pide el token que corresponde a la cookie actual. Si el pedido falla
     se envía el token original —el formulario sigue funcionando sin este script— y el
     403 cae en la pantalla recuperable de `config.views.csrf_failure`.{% endcomment %}
+    {% if not vista_previa %}
     <script>
         (function () {
             var campos = document.querySelectorAll('input[name="csrfmiddlewaretoken"]');
@@ -230,6 +256,7 @@
             window.addEventListener('pageshow', function (evento) { if (evento.persisted) { refrescar(); } });
         })();
     </script>
+    {% endif %}
 
     {% block extra_js %}{% endblock %}
 </body>

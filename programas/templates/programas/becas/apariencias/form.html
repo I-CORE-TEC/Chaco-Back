@@ -1,0 +1,81 @@
+{# arquetipo: formulario + vistaprevia #}{% extends "includes/base.html" %}
+{% load nodo_ui static %}
+{% block title %}Becas · {% if apariencia %}Editar{% else %}Nueva{% endif %} apariencia{% endblock %}
+
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-apariencia.css' %}">{% endblock %}
+
+{% block main-content %}
+<div class="space-y-5">
+  {% url 'becas:apariencias' as url_apariencias %}
+  {% if apariencia %}{% with titulo_pagina="Editar «"|add:apariencia.nombre|add:"»" %}
+  {% page_header titulo=titulo_pagina eyebrow="Apariencias del link público" volver_url=url_apariencias volver_label="apariencias" %}
+    {% bajada %}Los cambios se ven al instante en los links que usan esta apariencia.{% endbajada %}
+  {% endpage_header %}
+  {% endwith %}{% else %}
+  {% page_header titulo="Nueva apariencia" eyebrow="Apariencias del link público" volver_url=url_apariencias volver_label="apariencias" %}
+    {% bajada %}Arranca con los valores de DATAÑACH: cambiá lo que haga falta. Después se elige en cada relevamiento.{% endbajada %}
+  {% endpage_header %}
+  {% endif %}
+  {% if links_total %}
+  {% with cantidad=links_total %}
+  {% if cantidad == 1 %}{% include "components/_alerta.html" with tono="warning" icono="triangle-exclamation" titulo="La usa 1 link abierto. Los cambios se ven al instante." contenido_template="programas/becas/apariencias/_links_afectados.html" role="status" %}
+  {% else %}{% with titulo_aviso=cantidad|stringformat:"d links abiertos. Los cambios se ven al instante." %}{% include "components/_alerta.html" with tono="warning" icono="triangle-exclamation" titulo="La usan "|add:titulo_aviso contenido_template="programas/becas/apariencias/_links_afectados.html" role="status" %}{% endwith %}{% endif %}
+  {% endwith %}
+  {% endif %}
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+    <div class="min-w-0">
+      <form method="post" enctype="multipart/form-data" id="form-apariencia" class="space-y-5" novalidate>
+        <div class="bg-white rounded-xl border border-base shadow-sm p-6">
+          {% csrf_token %}
+          {% include "components/_form_errores.html" %}
+          {% if form.programa %}{% include "components/_field.html" with field=form.programa %}{% endif %}
+          {% include "components/_field.html" with field=form.nombre wrapper_class="" %}
+          <div class="border-t border-light mt-5 pt-4">
+            <h2 class="text-heading font-bold mb-4">Marca</h2>
+            {% include "components/_field.html" with field=form.logo %}
+            {% include "components/_field.html" with field=form.logo_secundario %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {% include "components/_field.html" with field=form.marca_nombre wrapper_class="" %}
+              {% include "components/_field.html" with field=form.marca_bajada wrapper_class="" %}
+            </div>
+          </div>
+          <div class="border-t border-light mt-5 pt-4">
+            <h2 class="text-heading font-bold mb-4">Colores</h2>
+            {% include "components/_field.html" with field=form.color_principal %}
+            {% include "components/_field.html" with field=form.color_secundario %}
+            {% include "components/_field.html" with field=form.color_pie %}
+            {% include "components/_field.html" with field=form.imagen_fondo wrapper_class="" %}
+          </div>
+          <div class="border-t border-light mt-5 pt-4">
+            <h2 class="text-heading font-bold">Textos</h2>
+            <p class="mt-1 mb-4 text-xs text-body-subtle">Un texto opcional vacío muestra el de DATAÑACH, que se lee en gris.</p>
+            {% include "components/_field.html" with field=form.etiqueta %}
+            {% include "components/_field.html" with field=form.titulo %}
+            {% include "components/_field.html" with field=form.bajada %}
+            {% include "components/_field.html" with field=form.texto_confirmacion %}
+            {% include "components/_field.html" with field=form.texto_no_disponible wrapper_class="" %}
+          </div>
+          <div class="border-t border-light mt-5 pt-4">
+            <h2 class="text-heading font-bold">Contacto del pie</h2>
+            <p class="mt-1 mb-4 text-xs text-body-subtle">Si no cargás ni correo ni WhatsApp, se muestran los de DATAÑACH.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {% include "components/_field.html" with field=form.contacto_email wrapper_class="" %}
+              {% include "components/_field.html" with field=form.contacto_whatsapp wrapper_class="" %}
+              {% include "components/_field.html" with field=form.contacto_aclaracion wrapper_class="sm:col-span-2" %}
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-3">
+          <a href="{{ url_apariencias }}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
+          <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-check" aria-hidden="true"></i> {% if apariencia %}Guardar cambios{% else %}Guardar apariencia{% endif %}</button>
+        </div>
+      </form>
+    </div>
+    <aside class="min-w-0 xl:sticky xl:top-20">
+      {% include "components/_vista_previa_link.html" with vista=vista_previa form_id="form-apariencia" only %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block customJS %}<script src="{% static 'custom/js/nodo-apariencia.js' %}"></script>{% endblock %}

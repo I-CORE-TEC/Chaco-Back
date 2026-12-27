@@ -1,0 +1,117 @@
+{% extends "includes/base.html" %}
+{% load nodo_ui static %}
+{% block title %}Becas · Apariencias del link{% endblock %}
+
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-apariencia.css' %}">{% endblock %}
+
+{% block main-content %}
+<div class="space-y-6">
+
+  {% page_header titulo="Apariencias del link público" bajada="Colores, logos y textos del link de inscripción. Sin una elegida, el link usa la predeterminada del programa." %}
+    <a href="{% url 'becas:apariencia_crear' %}" class="btn-nodo btn-brand btn-base">
+      <i class="fas fa-plus" aria-hidden="true"></i> Nueva apariencia
+    </a>
+  {% endpage_header %}
+
+  {% comment %}Filtros: el <form> va sin class y cada control con aria-label. Al montar,
+  dynamic_list_filters.js vacía el form y le pisa la clase, así que un label suelto
+  desaparece y la clase no llega nunca: el nombre accesible viaja en el control.{% endcomment %}
+  <form method="get" data-dynamic-list-filters>
+    <input type="search" name="nombre" value="{{ filtro_nombre }}" class="nodo-field max-w-xs" aria-label="Nombre">
+    <select name="programa" class="nodo-field max-w-xs" aria-label="Programa">
+      <option value="">Todos</option>
+      {% for programa in programas %}
+        <option value="{{ programa.pk }}" {% if programa.pk|stringformat:"s" == programa_actual %}selected{% endif %}>{{ programa.nombre }}</option>
+      {% endfor %}
+    </select>
+    <select name="estado" class="nodo-field max-w-xs" aria-label="Estado">
+      <option value="">Todas</option>
+      {% for value, label in estados %}
+        <option value="{{ value }}" {% if value == estado_actual %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  <div class="bg-white rounded-xl border border-base shadow-sm overflow-hidden">
+    {% if apariencias %}
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse">
+        <thead>
+          <tr class="nodo-thead-row">
+            <th class="nodo-th">Apariencia</th>
+            <th class="nodo-th">Programa</th>
+            <th class="nodo-th">Links que la usan</th>
+            <th class="nodo-th">Última modificación</th>
+            <th class="nodo-th">Estado</th>
+            <th class="nodo-th nodo-col-acciones text-right"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in apariencias %}
+          <tr class="hover:bg-secondary">
+            <td class="nodo-td text-heading font-medium">
+              <span class="flex items-center gap-3">
+                {% include "components/_paleta.html" with colores=a.paleta only %}
+                <span class="min-w-0">
+                  <a href="{% url 'becas:apariencia_detalle' a.pk %}" class="text-fg-brand hover:underline">{{ a.nombre }}</a>
+                  {% if a.es_predeterminada %}<span class="badge badge-info ml-1">Predeterminada</span>{% endif %}
+                  {% if a.es_sistema %}<span class="block text-xs text-body-subtle font-normal">La de siempre: no se edita ni se archiva</span>{% endif %}
+                </span>
+              </span>
+            </td>
+            <td class="nodo-td text-body">{% if a.programa %}{{ a.programa.nombre }}{% else %}Todos{% endif %}</td>
+            <td class="nodo-td text-body">
+              {% if a.es_sistema and not a.links_en_curso and not a.links_cerrados %}Respaldo
+              {% elif not a.links_en_curso and not a.links_cerrados %}Sin uso
+              {% else %}{{ a.links_en_curso }} abierto{{ a.links_en_curso|pluralize }}{% if a.links_cerrados %} · {{ a.links_cerrados }} cerrado{{ a.links_cerrados|pluralize }}{% endif %}{% endif %}
+            </td>
+            <td class="nodo-td text-body">
+              {% if a.es_sistema %}—{% else %}{{ a.modificado|date:"d/m/Y" }}{% if a.modificado_por %}<span class="block text-xs text-body-subtle">{{ a.modificado_por.get_full_name|default:a.modificado_por.username }}</span>{% endif %}{% endif %}
+            </td>
+            <td class="nodo-td">{% include "programas/becas/apariencias/_estado_badge.html" with apariencia=a only %}</td>
+            <td class="nodo-td nodo-col-acciones text-right">
+              <span class="inline-flex gap-1">
+                {% if a.es_sistema %}
+                <a href="{% url 'becas:apariencia_detalle' a.pk %}" class="nodo-icon-btn" aria-label="Ver {{ a.nombre }}"><i class="fas fa-eye" aria-hidden="true"></i></a>
+                <a href="{% url 'becas:apariencia_crear' %}" class="nodo-icon-btn" aria-label="Crear una apariencia a partir de {{ a.nombre }}"><i class="fas fa-copy" aria-hidden="true"></i></a>
+                {% else %}
+                <a href="{% url 'becas:apariencia_editar' a.pk %}" class="nodo-icon-btn" aria-label="Editar {{ a.nombre }}"><i class="fas fa-pen" aria-hidden="true"></i></a>
+                {% url 'becas:apariencia_detalle' a.pk as url_ver %}
+                {% url 'becas:apariencia_duplicar' a.pk as url_duplicar %}
+                {% url 'becas:apariencia_predeterminada' a.pk as url_predeterminada %}
+                {% url 'becas:apariencia_archivar' a.pk as url_archivar %}
+                {% url 'becas:apariencia_reactivar' a.pk as url_reactivar %}
+                {% menu_fila id=a.pk etiqueta="Más acciones de "|add:a.nombre %}
+                  {% include "components/_menu_fila_item.html" with texto="Ver cómo se ve" icono="fa-eye" url=url_ver only %}
+                  {% include "components/_menu_fila_item.html" with texto="Duplicar" icono="fa-copy" confirm_url=url_duplicar confirm_title="¿Duplicar la apariencia?" confirm_text="Se crea una copia activa, con sus propias imágenes, lista para editar." confirm_ok="Sí, duplicar" only %}
+                  {% if a.archivada %}
+                  {% include "components/_menu_fila_item.html" with texto="Volver a activar" icono="fa-rotate-left" confirm_url=url_reactivar confirm_title="¿Volver a activar la apariencia?" confirm_text="Se va a poder elegir de nuevo en los relevamientos." confirm_ok="Sí, activar" only %}
+                  {% else %}
+                  {% if a.es_predeterminada %}
+                  {% include "components/_menu_fila_item.html" with texto="Marcar como predeterminada" icono="fa-star" motivo="Ya es la predeterminada" only %}
+                  {% include "components/_menu_fila_item.html" with texto="Archivar" icono="fa-box-archive" peligro=True confirm_url=url_archivar confirm_title="¿Archivar la predeterminada?" confirm_text="El programa queda sin predeterminada: los links que no eligieron otra pasan a verse con DATAÑACH." confirm_ok="Sí, archivar" only %}
+                  {% else %}
+                  {% include "components/_menu_fila_item.html" with texto="Marcar como predeterminada" icono="fa-star" confirm_url=url_predeterminada confirm_title="¿Usarla como predeterminada?" confirm_text="Los links del programa que no eligieron otra apariencia pasan a verse con esta." confirm_ok="Sí, usarla" only %}
+                  {% include "components/_menu_fila_item.html" with texto="Archivar" icono="fa-box-archive" peligro=True confirm_url=url_archivar confirm_title="¿Archivar la apariencia?" confirm_text="Deja de ofrecerse. Los links que ya la usan la siguen mostrando." confirm_ok="Sí, archivar" only %}
+                  {% endif %}
+                  {% endif %}
+                {% endmenu_fila %}
+                {% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/_paginacion.html" with page_obj=page_obj entidad="apariencia" %}
+    {% elif request.GET|hay_filtros %}
+      {% url 'becas:apariencias' as url_sin_filtros %}
+      {% include "components/_estado_vacio.html" with con_filtros=True titulo="Ninguna apariencia coincide con el filtro" texto="Probá con otros filtros." accion_url=url_sin_filtros %}
+    {% else %}
+      {% include "components/_estado_vacio.html" with icono="fa-palette" titulo="Todavía no hay apariencias" texto="Los links se ven con la apariencia de siempre." %}
+    {% endif %}
+  </div>
+</div>
+{% include "programas/becas/_confirm_js.html" %}
+{% endblock %}

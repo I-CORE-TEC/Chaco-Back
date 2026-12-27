@@ -418,6 +418,7 @@ class RolAlcanceTests(TestCase):
                 "becas_beneficiarios",
                 "becas_reportes",
                 "becas_campo",
+                "becas_apariencias",
             },
         )
         ofrecidas = {c["codigo"] for m in form.arbol_capacidades() for c in m["capacidades"]}

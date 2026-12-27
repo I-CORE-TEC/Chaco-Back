@@ -43,6 +43,10 @@ PREFIJO_ADJUNTO_BECAS = "becas/adjuntos/"
 PREFIJO_PADRON_BECAS = "becas/padrones/"
 #: Excel de personas importado a un relevamiento (``programas.ImportacionRelevamiento``, #1471).
 PREFIJO_IMPORTACION_BECAS = "becas/importaciones/"
+#: Logos e imagen de fondo de una apariencia del link público (``programas.AparienciaLinkPublico``).
+#: Por ``/media/`` los ve el backoffice; a la persona que se inscribe se los entrega
+#: ``portal:apariencia_archivo``, sin sesión.
+PREFIJO_APARIENCIA_BECAS = "becas/apariencias/"
 #: Imágenes del .zip del cuerpo de una campaña (``notificaciones.ImagenCampana``, Cambio 285).
 #: Va **antes** que el prefijo general de notificaciones en ``REGLAS``: es más largo. Por
 #: ``/media/`` las baja quien ve las campañas; al destinatario le llegan incrustadas en el correo
@@ -100,6 +104,16 @@ def ruta_solicitud_merendero(instance, filename):
 def ruta_importacion_becas(instance, filename):
     """El Excel de personas de una importación: datos personales, nombre opaco."""
     return f"{PREFIJO_IMPORTACION_BECAS}{timezone.now():%Y/%m}/{nombre_opaco(filename)}"
+
+
+def ruta_apariencia_becas(instance, filename):
+    """Un logo o el fondo de una apariencia: una carpeta por apariencia y nombre opaco.
+
+    Sin instancia (``generate_filename(None, …)`` del test de cobertura de prefijos) queda en
+    la raíz del prefijo: el prefijo es lo que decide la regla de ``/media/``.
+    """
+    carpeta = f"{instance.clave_publica.hex}/" if getattr(instance, "clave_publica", None) else ""
+    return f"{PREFIJO_APARIENCIA_BECAS}{carpeta}{nombre_opaco(filename)}"
 
 
 def ruta_adjunto_bitacora(instance, filename):

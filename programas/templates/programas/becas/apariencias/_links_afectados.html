@@ -1,0 +1,5 @@
+{% comment %}Los links que cambian al guardar. Contexto: `links_nombrados` (relevamientos) y `links_restantes`.{% endcomment %}
+<ul class="mt-1 text-body list-disc pl-5">
+  {% for rel in links_nombrados %}<li><a href="{% url 'becas:relevamiento_detalle' rel.pk %}" class="text-fg-brand hover:underline">{{ rel.nombre }}</a> · {{ rel.convocatoria.nombre }}</li>{% endfor %}
+  {% if links_restantes %}<li>{% if links_nombrados %}y {% endif %}{{ links_restantes }} más{% if not links_nombrados %}, fuera de tu alcance{% endif %}</li>{% endif %}
+</ul>
