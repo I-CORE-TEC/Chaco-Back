@@ -91,7 +91,7 @@ Caso: `RevisionPersonasFiltroForm` (filtros GET de la bandeja de revisión) solo
 
 Donde el campo busca a una persona que ya existe, acepta también su código de quien no tiene documento
 (`core.dni.validar_documento_buscado`): ingreso, reservas y entregas de Dispositivos, y en Emergencia el
-Formulario 1, la ficha (`dispositivo/ficha.html`) y «Llegadas»; el buscador de casos
+Formulario 1, la ficha (`programas/templates/programas/emergencia/dispositivo/ficha.html`) y «Llegadas»; el buscador de casos
 (`programas/selectors/emergencia.py`) encuentra por código.
 
 **Un campo que sale del form sale también de los modales que lo dibujan a mano.** Los modales de
