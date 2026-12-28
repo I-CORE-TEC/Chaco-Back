@@ -266,7 +266,7 @@ El trabajo se organiza en **versiones**: iteraciones de duración variable que a
 
 -   :material-lock-outline: **Foco protegido**
 
-    Durante la versión el equipo trabaja únicamente sobre los ítems comprometidos. Los cambios se tratan en la siguiente versión.
+    Durante la versión el equipo trabaja únicamente sobre los ítems comprometidos. Los cambios se tratan en la siguiente versión, salvo los que se incorporan durante la versión, que quedan registrados en su página.
 
 -   :material-presentation-play: **Revisión al cierre**
 

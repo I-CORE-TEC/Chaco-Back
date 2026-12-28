@@ -12,7 +12,7 @@
 
 -   :material-counter: **Avance**
 
-    906 h de alcance estimado
+    980 h de alcance estimado
 
 -   :material-clock-outline: **Horas del período**
 
@@ -72,38 +72,41 @@ Tres propuestas, analizadas y estimadas, que forman parte de esta versión. Cada
 
 | # | Funcionalidad | Programa | Estado | Horas |
 |:-:|---|:-:|:-:|:-:|
-| 1 | Publicación en producción de lo construido desde mediados de noviembre | Becas, Dispositivos y Transversal | Publicado en testing, a validar | — |
+| 1 | Publicación en producción de lo construido desde mediados de noviembre | Becas, Dispositivos y Transversal | En producción en parte, resto en testing | — |
 | 2 | Stock por institución y edificio | Dispositivos | En desarrollo | A estimar |
 | 3 | Equipo por edificio en la app de campo | Dispositivos | Pendiente | A estimar |
 | 4 | [Programa Dispositivos — Versión 3](../funcionalidades/propuesta-dispositivos-v3.md) *(lo que queda de la Versión 2)* | Dispositivos | No se toma en esta versión | — |
 | 5 | Análisis funcional de la Versión 2.2 de Dispositivos | Dispositivos | En análisis | — |
 | 6 | [Capacitaciones internas](../funcionalidades/propuesta-capacitaciones.md) | Transversal | Incluida, a desarrollar | 156 h |
 | 7 | [Apariencia del link público](../funcionalidades/propuesta-apariencia-link-publico.md) | Becas | Publicado en testing | 112 h |
-| 8 | Campo «Firma» del constructor de formularios | Becas | Publicado en testing | — |
+| 8 | Campo «Firma» del constructor de formularios | Becas | En producción | — |
 | 9 | App de campo con el formulario por convocatoria | Becas | Pendiente de confirmación | A estimar |
 | 10 | Textos de los correos de credenciales — aprobación | Transversal | Pendiente del Ministerio | — |
 | 11 | [Novedades de versión](../funcionalidades/propuesta-novedades-de-version.md) | Transversal | Incluida, a desarrollar | 102 h *(86 h sistema + 16 h app)* |
-| 12 | Personas sin documento, con código propio | Transversal | En desarrollo | 94 h *(estimadas)* |
+| 12 | Personas sin documento, con código propio | Transversal | En desarrollo, primera parte en testing | 126 h *(estimadas)* |
 | 13 | Integrantes de la ficha social con legajo y relaciones familiares | Becas | Definido, a desarrollar | 36 h *(estimadas)* |
-| 14 | Ficha nueva del legajo ciudadano y su listado | Transversal | En desarrollo | 44 h *(estimadas)* |
+| 14 | Ficha nueva del legajo ciudadano y su listado | Transversal | Publicado en testing | 44 h *(estimadas)* |
 | 15 | Ficha social en el constructor de formularios | Becas | En definición | 20 h *(estimadas)* |
 | 16 | Grupo repetible en los formularios | Becas y Dispositivos | Publicado en testing | 92 h *(estimadas)* |
 | 17 | Tabla resumen del grupo repetible | Becas y Dispositivos | Publicado en testing | 14 h *(estimadas)* |
-| 18 | Importar personas por Excel | Becas | Publicado en testing | 78 h *(estimadas)* |
-| 19 | Convocatoria informativa | Becas | Publicado en testing | 42 h *(estimadas)* |
-| 20 | Formulario «Crear edificio» | Dispositivos | Publicado en testing | 24 h *(estimadas)* |
+| 18 | Importar personas por Excel | Becas | En producción | 78 h *(estimadas)* |
+| 19 | Convocatoria informativa | Becas | En producción | 42 h *(estimadas)* |
+| 20 | Formulario «Crear edificio» | Dispositivos | En producción | 24 h *(estimadas)* |
 | 21 | Egreso con formulario y firma, y buscadores, en la app de campo | Dispositivos | Publicado en testing | 20 h *(estimadas)* |
 | 22 | Roles ordenados por programa | Transversal | Publicado en testing | 16 h *(estimadas)* |
-| 23 | Diseño unificado de pantallas y botón «Volver» | Transversal | Publicado en testing | 40 h *(estimadas)* |
+| 23 | Diseño unificado de pantallas y botón «Volver» | Transversal | En producción | 40 h *(estimadas)* |
 | 24 | Mejoras pedidas durante las pruebas | Becas y Dispositivos | Publicado en testing | 16 h *(estimadas)* |
-| | **Total de la versión** | | | **906 h** |
+| 25 | Ingreso de una familia con caso ya abierto, desde la app de campo | Emergencia | Publicado en testing | 20 h *(estimadas)* |
+| 26 | «Buscar persona» en «Nuevo caso» y avisos de la configuración | Emergencia | En producción | 14 h *(estimadas)* |
+| 27 | Envío de kits solo a instituciones que llevan stock | Emergencia | En producción | 8 h *(estimadas)* |
+| | **Total de la versión** | | | **980 h** |
 
 !!! note "Criterio de las horas"
-    La versión suma **906 h**: 370 h de las tres propuestas incluidas (156 h de capacitaciones internas, 112 h de apariencia del link público y 102 h de novedades de versión) y 536 h de los requerimientos incorporados en diciembre. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición y no están en ese total. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
+    La versión suma **980 h**: 370 h de las tres propuestas incluidas (156 h de capacitaciones internas, 112 h de apariencia del link público y 102 h de novedades de versión) y 610 h de los requerimientos incorporados en diciembre. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición y no están en ese total. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
 
     La **Versión 3 de Dispositivos** (557 h) no se toma en esta versión y no suma al total. Su propuesta queda publicada como referencia.
 
-    De los requerimientos de diciembre (12 a 24), 194 h son de los cuatro que están en desarrollo o en definición (12 a 15) y 342 h de los nueve ya publicados en testing (16 a 24). Son una estimación del alcance, no horas consumidas.
+    Los requerimientos de diciembre (12 a 27) se incorporaron durante la versión. Desde diciembre, el módulo Emergencia forma parte de este registro. Sus horas son una estimación del alcance, no horas consumidas.
 
 ---
 
@@ -111,7 +114,7 @@ Tres propuestas, analizadas y estimadas, que forman parte de esta versión. Cada
 
 ### :material-rocket-launch-outline: 1. Publicación en producción
 
-Lo construido desde mediados de noviembre —entre otros, Edificios y su ficha, el equipo con alcance por edificio, plazas, ingreso y egreso desde la app de campo, el mapa con capas, el alta de oficio de inscriptos de Becas y la eliminación de programas, segmentos, convocatorias y relevamientos— está publicado en el ambiente de pruebas del organismo. Pasa a producción una vez que el Ministerio lo valide allí. El detalle está en el [alcance incorporado de la Versión 002](version-002.md#alcance-incorporado-durante-la-version).
+Lo construido desde mediados de noviembre —entre otros, Edificios y su ficha, el equipo con alcance por edificio, plazas, ingreso y egreso desde la app de campo, el mapa con capas, el alta de oficio de inscriptos de Becas y la eliminación de programas, segmentos, convocatorias y relevamientos— se publicó en producción el 4 y el 26 de diciembre. Los cambios posteriores están en el ambiente de pruebas del organismo, a la espera de su validación. El detalle está en el [alcance incorporado de la Versión 002](version-002.md#alcance-incorporado-durante-la-version).
 
 ### :material-package-variant-closed: 2. Stock por institución y edificio
 
@@ -119,7 +122,7 @@ Ingreso, ajuste, entrega a una persona y traspaso entre edificios, con el histor
 
 ### :material-account-group-outline: 3. Equipo por edificio en la app de campo
 
-En el sistema, cada integrante del equipo ve solo lo de sus edificios *(publicado en testing)*. Falta llevar ese mismo alcance a la app de campo.
+En el sistema, cada integrante del equipo ve solo lo de sus edificios *(en producción)*. Falta llevar ese mismo alcance a la app de campo.
 
 ### :material-home-city-outline: 4. Programa Dispositivos — Versión 3
 
@@ -139,7 +142,7 @@ Que el Ministerio configure por sí mismo los colores, logos, textos y contacto 
 
 ### :material-draw: 8. Campo «Firma» del constructor
 
-Un campo nuevo del constructor de formularios para que la persona firme con el dedo y deje su nombre y DNI. Está publicado en testing, a la espera de su validación.
+Un campo nuevo del constructor de formularios para que la persona firme con el dedo y deje su nombre y DNI. Está publicado en producción.
 
 ### :material-cellphone-arrow-down: 9. App de campo con el formulario por convocatoria
 
@@ -155,7 +158,7 @@ Un aviso que se muestra una vez al usuario cuando sale una versión nueva, con l
 
 ### :material-card-account-details-outline: 12. Personas sin documento
 
-Cargar a una persona que no tiene documento: se marca «No tiene documento», se completan su nombre, sexo, fecha y lugar de nacimiento, y el sistema le asigna un código propio que la identifica en su legajo. Si más adelante consigue el DNI, se carga en el mismo legajo. Alcanza al legajo ciudadano, a Becas, a las instituciones y a la app de campo. Las consultas de identidad y el alta en SIIS siguen necesitando el DNI.
+Cargar a una persona que no tiene documento: se marca «No tiene documento», se completan su nombre, sexo, fecha y lugar de nacimiento, y el sistema le asigna un código propio que la identifica en su legajo. Si más adelante consigue el DNI, se carga en el mismo legajo. Alcanza al legajo ciudadano, a Becas, a las instituciones, a Emergencia y a la app de campo. Las consultas de identidad y el alta en SIIS siguen necesitando el DNI.
 
 ### :material-account-group-outline: 13. Integrantes de la ficha social con legajo
 
@@ -204,6 +207,18 @@ Las pantallas de ciudadanos, usuarios, roles, alertas, contactos y edificios sig
 ### :material-check-all: 24. Mejoras pedidas durante las pruebas
 
 Las entregas de insumos se ven en el legajo de la persona, Provincia y Localidad se eligen de una lista en la app, la búsqueda por documento es automática al entregar insumos y un DNI con letras se rechaza al cargarlo.
+
+### :material-home-flood: 25. Ingreso de una familia con caso ya abierto
+
+Cuando la familia que llega ya tiene un caso, la app de campo permite ingresarla con ese caso o avisar a la mesa, solo con el DNI.
+
+### :material-account-search-outline: 26. Buscar persona y avisos de la configuración
+
+En «Nuevo caso», «Buscar persona» trae los datos por DNI. La configuración de plazos e insumos muestra en un aviso los errores que impiden guardar.
+
+### :material-package-variant: 27. Kits solo a instituciones con stock
+
+Las entregas nuevas de kits se envían solo a las instituciones que llevan stock, para registrar lo recibido y a quién se entrega.
 
 ---
 
