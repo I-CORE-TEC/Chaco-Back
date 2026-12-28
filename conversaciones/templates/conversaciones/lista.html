@@ -351,25 +351,7 @@
             {% endfor %}
         </div>
 
-        {% if page_obj.has_other_pages %}
-        <div class="flex items-center justify-between border-t px-6 py-3" style="border-color: var(--border-base);">
-            <span class="text-sm" style="color: var(--text-body-subtle);">
-                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} conversaciones
-            </span>
-            <div class="flex gap-2">
-                {% if page_obj.has_previous %}
-                <a href="?{% if filtros_qs %}{{ filtros_qs }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn-nodo btn-secondary btn-sm">
-                    <i class="fas fa-chevron-left"></i>Anterior
-                </a>
-                {% endif %}
-                {% if page_obj.has_next %}
-                <a href="?{% if filtros_qs %}{{ filtros_qs }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn-nodo btn-secondary btn-sm">
-                    Siguiente<i class="fas fa-chevron-right"></i>
-                </a>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
+        {% include "components/_paginacion.html" with page_obj=page_obj entidad="conversación" entidad_plural="conversaciones" filtros_qs=filtros_qs %}
     </div>
 </div>
 

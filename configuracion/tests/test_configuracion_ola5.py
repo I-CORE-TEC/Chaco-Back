@@ -86,7 +86,7 @@ class GeografiaPaginacionTests(TestCase):
 
                 self.assertEqual(respuesta.status_code, 200)
                 self.assertIn("page_obj", respuesta.context)
-                self.assertEqual(len(respuesta.context[clave]), 20)
+                self.assertEqual(len(respuesta.context[clave]), 15)
                 self.assertContains(respuesta, 'href="?page=2"')
 
     def test_el_error_de_edicion_abre_el_modal_de_la_fila_aunque_no_esté_en_la_página_1(self):

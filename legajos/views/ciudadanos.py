@@ -12,6 +12,7 @@ from django.views.generic import CreateView, DetailView, FormView, ListView, Upd
 
 from core.dni import dni_valido
 from core.exportacion import celda_segura
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin, puede, requiere
 from core.templatetags.nodo_ui import rotulo_documento
 from programas.services.legajo import programas_por_ciudadano
@@ -44,7 +45,7 @@ class CiudadanoListView(CapacidadRequeridaMixin, LoginRequiredMixin, ListView):
     model = Ciudadano
     template_name = "legajos/ciudadano_list.html"
     context_object_name = "ciudadanos"
-    paginate_by = 20
+    paginate_by = POR_PAGINA
 
     def get(self, request, *args, **kwargs):
         # Un único resultado abre el legajo (#1031). Vale para el buscador del header y el del

@@ -24,11 +24,21 @@ Los valores salen codificados (urlencode) y escapados (&amp;).
 {% firstof filtros_qs request.GET|sin_parametros:pagina_param|sin_parametros:extra as filtros_pagina %}
 <div class="flex items-center justify-between gap-3 flex-wrap px-4 py-3 border-t border-light bg-secondary">
   <span class="text-xs text-body-subtle">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} {% if page_obj.paginator.count == 1 %}{{ entidad|default:"registro" }}{% elif entidad_plural %}{{ entidad_plural }}{% else %}{{ entidad|default:"registro" }}s{% endif %}</span>
-  <div class="flex gap-2">
+  <div class="flex items-center gap-2 flex-wrap">
     {% if page_obj.has_previous %}
     <a href="?{{ pagina_param }}={{ page_obj.previous_page_number }}{% if extra %}&amp;{{ extra }}{% endif %}{% if filtros_pagina %}&amp;{{ filtros_pagina }}{% endif %}"
        class="btn-nodo btn-tertiary btn-sm" aria-label="Página anterior"><i class="fas fa-chevron-left" aria-hidden="true"></i> Anterior</a>
     {% endif %}
+    {% for numero in page_obj|paginas_visibles %}
+    {% if numero == page_obj.number %}
+    <span class="btn-nodo btn-brand btn-sm" aria-current="page"><span class="sr-only">Página </span>{{ numero }}</span>
+    {% elif numero == page_obj.paginator.ELLIPSIS %}
+    <span class="text-xs text-body-subtle" aria-hidden="true">{{ numero }}</span>
+    {% else %}
+    <a href="?{{ pagina_param }}={{ numero }}{% if extra %}&amp;{{ extra }}{% endif %}{% if filtros_pagina %}&amp;{{ filtros_pagina }}{% endif %}"
+       class="btn-nodo btn-tertiary btn-sm"><span class="sr-only">Página </span>{{ numero }}</a>
+    {% endif %}
+    {% endfor %}
     {% if page_obj.has_next %}
     <a href="?{{ pagina_param }}={{ page_obj.next_page_number }}{% if extra %}&amp;{{ extra }}{% endif %}{% if filtros_pagina %}&amp;{{ filtros_pagina }}{% endif %}"
        class="btn-nodo btn-tertiary btn-sm" aria-label="Página siguiente">Siguiente <i class="fas fa-chevron-right" aria-hidden="true"></i></a>

@@ -407,18 +407,18 @@ class MovimientosListadoTests(MovimientosBase):
         self.assertEqual([f["insumo"] for f in filas], ["Frazada stock", "Colchón stock"])
         self.assertContains(respuesta, "Movimientos de stock")
 
-    def test_pagina_de_a_25_y_conserva_los_filtros_en_los_enlaces(self):
+    def test_pagina_de_a_15_y_conserva_los_filtros_en_los_enlaces(self):
         self._ingresos(30)  # + los 2 de la siembra = 32
         primera = self._get(insumo=self.colchon.pk)
-        self.assertEqual(len(self._filas(primera)), 25)
+        self.assertEqual(len(self._filas(primera)), 15)
         self.assertEqual(primera.context["page_obj"].paginator.count, 31)
         self.assertContains(primera, f"page=2&amp;insumo={self.colchon.pk}")
         segunda = self._get(insumo=self.colchon.pk, page=2)
-        self.assertEqual(len(self._filas(segunda)), 6)
+        self.assertEqual(len(self._filas(segunda)), 15)
 
     def test_una_pagina_que_no_existe_cae_en_la_ultima(self):
         self._ingresos(30)
-        self.assertEqual(len(self._filas(self._get(page=99))), 7)
+        self.assertEqual(len(self._filas(self._get(page=99))), 2)
 
     def test_filtra_por_insumo(self):
         filas = self._filas(self._get(insumo=self.frazada.pk))
@@ -517,7 +517,7 @@ class MovimientosPresupuestoTests(MovimientosBase):
         with CaptureQueriesContext(connection) as medidas:
             respuesta = self.client.get(self._url())
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(len(respuesta.context["filas"]), 25)
+        self.assertEqual(len(respuesta.context["filas"]), 15)
         return len(medidas)
 
     def test_el_listado_cuesta_lo_mismo_con_pocos_que_con_muchos_movimientos(self):

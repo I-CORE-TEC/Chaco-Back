@@ -415,6 +415,12 @@ def querystring_crudo(valor):
 
 
 @register.filter
+def paginas_visibles(page_obj):
+    """Números de página del pie: la actual, sus vecinas y los extremos, con «…» en los saltos."""
+    return page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1)
+
+
+@register.filter
 def sin_parametros(parametros, excluidos=""):
     """Querystring de ``parametros`` sin las claves de ``excluidos``.
 
