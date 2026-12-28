@@ -1952,18 +1952,208 @@
 
 ---
 
+### :material-package-variant-closed: Consumo del 1 al 4 de diciembre — por entregable
+
+!!! note "Período del 1 al 4/12"
+    Propuesta de la Versión 3 de Dispositivos y pruebas de la app de campo.
+
+| Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
+|---|---|---|---|---|---:|---:|
+| 01-04/12 | Matías Fariña | Dispositivos | Propuesta de la Versión 3 de Dispositivos | Alcance, pantallas sobre el diseño real y ajustes de la propuesta. | 22 h | — |
+| 01-04/12 | Matías Fariña | Transversal | Gestión del equipo y del tablero | Prioridades, seguimiento y atención de consultas. | 10 h | — |
+| 01-04/12 | Pablo Cao | Dispositivos | Ajustes de stock y app de campo | Búsqueda de la persona por DNI y avisos de cantidades. | 32 h | 64 h |
+| 01-04/12 | Juani Portilla | Transversal | Pruebas automatizadas y entornos | Estabilidad de la batería de pruebas y del procedimiento de publicación. | 32 h | 64 h |
+| 01-04/12 | Nahuel De Francesco | Dispositivos | Pantallas de Dispositivos | Pantallas de la propuesta de la Versión 3 y de edificios. | 32 h | 64 h |
+| 01-04/12 | Matías Abate | Dispositivos | Pruebas de la app de campo y de stock | Recorridos por perfil y registro de los errores encontrados. | 22 h | — |
+| 01-04/12 | Matías Abate | Becas | Pruebas de eliminación y relevamientos | Casos de Becas y verificación de lo publicado. | 10 h | — |
+| 01/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 01/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 01/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 01/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 01/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 02/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 02/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 02/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 02/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 02/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 03/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 03/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 03/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 03/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 03/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 04/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 04/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 04/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 04/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 04/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| | | | **Total 01-04/12** | | **182 h** | **192 h** |
+
+### :material-package-variant-closed: Consumo del 7 al 11 de diciembre — por entregable
+
+!!! note "Período del 7 al 11/12"
+    Edificios, stock, plazas y validación de documentos.
+
+| Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
+|---|---|---|---|---|---:|---:|
+| 07-11/12 | Matías Fariña | Dispositivos | Definición del formulario «Crear edificio» | Campos, archivos y ubicación en el mapa. | 18 h | — |
+| 07-11/12 | Matías Fariña | Transversal | Publicaciones y gestión | Publicación a testing y seguimiento de pendientes. | 14 h | — |
+| 07-11/12 | Pablo Cao | Dispositivos | Formulario «Crear edificio» y mapa | Alta, edición y vinculación de edificios con ubicación automática. | 32 h | 64 h |
+| 07-11/12 | Juani Portilla | Dispositivos | Stock y entregas en el legajo | Unidades de los insumos y lo recibido por cada persona. | 18 h | 36 h |
+| 07-11/12 | Juani Portilla | Transversal | Validación de DNI | Un documento con letras se rechaza en todas las pantallas. | 14 h | 28 h |
+| 07-11/12 | Nahuel De Francesco | Dispositivos | Plazas y avisos en la app de campo | Admisión y entrega de kits según permisos. | 32 h | 64 h |
+| 07-11/12 | Matías Abate | Dispositivos | Pruebas de edificios, plazas y stock | Casos de prueba y verificación de las correcciones. | 24 h | — |
+| 07-11/12 | Matías Abate | Transversal | Pruebas de la validación de DNI | Recorrido por las pantallas del sistema y la app. | 8 h | — |
+| 07/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 07/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 07/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 07/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 07/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 09/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 09/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 09/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 09/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 09/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 10/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 10/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 10/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 10/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 10/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 11/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 11/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 11/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 11/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 11/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| | | | **Total 07-11/12** | | **182 h** | **192 h** |
+
+### :material-package-variant-closed: Consumo del 14 al 18 de diciembre — por entregable
+
+!!! note "Período del 14 al 18/12"
+    Análisis y desarrollo del grupo repetible, egreso en la app y casos de prueba. El 8/12 no se computa.
+
+| Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
+|---|---|---|---|---|---:|---:|
+| 14-18/12 | Matías Fariña | Becas | Análisis de importación de personas por Excel | Definición y armado de las tareas. | 14 h | — |
+| 14-18/12 | Matías Fariña | Transversal | Análisis del grupo repetible en formularios | Reglas, condiciones y armado de las tareas. | 16 h | — |
+| 14-18/12 | Matías Fariña | Transversal | Gestión, publicaciones y consultas | Seguimiento del equipo y del organismo. | 10 h | — |
+| 14-18/12 | Pablo Cao | Transversal | Grupo repetible: carga y constructor | Preguntas que se repiten por fila, en la web y en la app. | 40 h | 80 h |
+| 14-18/12 | Juani Portilla | Transversal | Grupo repetible: modelo, datos y app | Guardado, condiciones por fila y archivos. | 40 h | 80 h |
+| 14-18/12 | Nahuel De Francesco | Dispositivos | Egreso y buscadores en la app de campo | Egreso con formulario y firma, y búsqueda de estadías y camas. | 26 h | 52 h |
+| 14-18/12 | Nahuel De Francesco | Dispositivos | Observaciones de Emergencia | Ajustes del servicio de egreso y búsqueda. | 14 h | 28 h |
+| 14-18/12 | Matías Abate | Dispositivos | Casos de prueba de Dispositivos y Emergencia | App de campo, stock, ficha del caso y egreso. | 28 h | — |
+| 14-18/12 | Matías Abate | Transversal | Pruebas transversales | Legajos y validación de documentos. | 12 h | — |
+| 14/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 14/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 14/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 14/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 14/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 15/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 15/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 15/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 15/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 15/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 16/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 16/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 16/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 16/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 16/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 17/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 17/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 17/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 17/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 17/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 18/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 18/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 18/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 18/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 18/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| | | | **Total 14-18/12** | | **227,5 h** | **240 h** |
+
+### :material-package-variant-closed: Consumo del 20 al 24 de diciembre — por entregable
+
+!!! note "Período del 20 al 24/12"
+    Importación por Excel, convocatoria informativa, roles y Emergencia. Incluye trabajo del domingo 20.
+
+| Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
+|---|---|---|---|---|---:|---:|
+| 20-24/12 | Matías Fariña | Becas | Definición de la convocatoria informativa | Reglas para que no ocupe cupo. | 15 h | — |
+| 20-24/12 | Matías Fariña | Dispositivos | Consultas de Dispositivos y Emergencia | Definiciones sobre kits, búsquedas y avisos. | 10 h | — |
+| 20-24/12 | Matías Fariña | Transversal | Publicaciones, seguridad y gestión | Publicaciones a testing y orden de los roles por programa. | 12 h | — |
+| 20-24/12 | Pablo Cao | Becas | Importar personas por Excel | Plantilla, revisión del archivo, creación de casos e historial. | 36 h | 72 h |
+| 20-24/12 | Juani Portilla | Becas | Identidad y cupo en el link público | Datos validados en el legajo y lugar liberado al rechazar. | 20 h | 40 h |
+| 20-24/12 | Juani Portilla | Transversal | Roles ordenados por programa | Roles y permisos acotados a cada programa. | 16 h | 32 h |
+| 20-24/12 | Nahuel De Francesco | Dispositivos | Emergencia: ingreso desde la app | Aviso cuando la familia ya tiene un caso y configuración. | 18 h | 36 h |
+| 20-24/12 | Nahuel De Francesco | Transversal | Diseño unificado y botón «Volver» | Pantallas de ciudadanos, usuarios, roles y edificios. | 14 h | 28 h |
+| 20-24/12 | Matías Abate | Becas | Pruebas de Becas | Grupo repetible, importación y convocatoria informativa. | 16 h | — |
+| 20-24/12 | Matías Abate | Dispositivos | Pruebas generales de la app de campo | Plazas, stock, Emergencia y uso en teléfonos. | 16 h | — |
+| 21/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 21/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 21/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 21/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 21/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 22/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 22/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 22/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 22/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 22/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 23/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 23/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 23/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 23/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 23/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 24/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 24/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 24/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 24/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 24/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| | | | **Total 20-24/12** | | **195 h** | **208 h** |
+
+### :material-package-variant-closed: Consumo del 27 al 28 de diciembre — por entregable
+
+!!! note "Período del 27 al 28/12"
+    Apariencia del link público, legajo y rendimiento. Incluye trabajo del domingo 27.
+
+| Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
+|---|---|---|---|---|---:|---:|
+| 27-28/12 | Matías Fariña | Transversal | Requerimientos de diciembre y publicaciones | Alcance de la versión y publicación a testing. | 16 h | — |
+| 27-28/12 | Pablo Cao | Becas | Apariencia del link público | Imagen de fondo y aspecto configurable de la inscripción. | 14 h | 28 h |
+| 27-28/12 | Juani Portilla | Transversal | Rendimiento y orden del código | Descargas, historiales y cargas más rápidas. | 14 h | 28 h |
+| 27-28/12 | Nahuel De Francesco | Transversal | Legajo del ciudadano y personas sin documento | Ficha con solapas por programa y alta sin documento. | 12 h | 24 h |
+| 27-28/12 | Matías Abate | Becas | Pruebas del link público | Verificación de lo publicado. | 4 h | — |
+| 27-28/12 | Matías Abate | Transversal | Pruebas del legajo | Ficha nueva y listado de ciudadanos. | 4 h | — |
+| 28/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
+| 28/12 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 28/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 28/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| 28/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
+| | | | **Total 27-28/12** | | **69,5 h** | **80 h** |
+
+### :material-briefcase-outline: Consumo de diciembre por programa
+
+| Programa | Horas diciembre |
+|---|---:|
+| Transversal | 383 h 00 min |
+| Dispositivos | 344 h 00 min |
+| Becas | 129 h 00 min |
+| **Consumo de diciembre 2026** | **856 h 00 min** |
+
+!!! note "Qué incluye"
+    Trabajo del 1 al 28 de diciembre, con el mes todavía en curso. Incluye el trabajo del módulo de
+    Emergencia.
+
+---
+
 ## :material-account-group: Consumo por persona — acumulado del proyecto
 
-| Persona | Rol | Junio | Julio | Agosto | Septiembre | Octubre | Noviembre | **Total** |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Juani Portilla | Desarrollo, automatización de pruebas y rendimiento | 113,4 | 263,75 | 197,0 | 196,5 | 153,5 | 134,0 | **1.058 h 10 min** |
-| Matías Fariña | Análisis funcional, gestión y publicaciones | 112,5 | 146,0 | 230,0 | 229,5 | 255,0 | 222,5 | **1.195 h 31 min** |
-| Pablo Cao | Desarrollo del backoffice, del portal y de la app de campo | 96,0 | 40,25 | 219,0 | 197,5 | 153,0 | 165,0 | **870 h 44 min** |
-| Matías Abate | Pruebas funcionales, casos de prueba y documentación | — | 50,0 | 157,5 | 177,0 | 143,0 | 154,0 | **681 h 30 min** |
-| Nahuel De Francesco | Desarrollo, documentación y pruebas *(desde el 09/09)* | — | — | — | 38,5 | 95,0 | 132,5 | **266 h 00 min** |
-| Agostina Coppola | Análisis funcional y testing *(hasta agosto)* | 112,3 | — | — | — | — | — | **112 h 17 min** |
-| Equipo UX | Mockups del programa *(junio)* | 65,0 | — | — | — | — | — | **65 h 00 min** |
-| **Total del mes** | | **499 h 12 min** | **500 h 00 min** | **803 h 30 min** | **839 h 00 min** | **799 h 30 min** | **808 h 00 min** | **4.249 h 12 min** |
+| Persona | Rol | Junio | Julio | Agosto | Septiembre | Octubre | Noviembre | Diciembre | **Total** |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Juani Portilla | Desarrollo, automatización de pruebas y rendimiento | 113,4 | 263,75 | 197,0 | 196,5 | 153,5 | 134,0 | 172,0 | **1.230 h 10 min** |
+| Matías Fariña | Análisis funcional, gestión y publicaciones | 112,5 | 146,0 | 230,0 | 229,5 | 255,0 | 222,5 | 184,0 | **1.379 h 31 min** |
+| Pablo Cao | Desarrollo del backoffice, del portal y de la app de campo | 96,0 | 40,25 | 219,0 | 197,5 | 153,0 | 165,0 | 172,0 | **1.042 h 44 min** |
+| Matías Abate | Pruebas funcionales, casos de prueba y documentación | — | 50,0 | 157,5 | 177,0 | 143,0 | 154,0 | 162,0 | **843 h 30 min** |
+| Nahuel De Francesco | Desarrollo, documentación y pruebas *(desde el 09/09)* | — | — | — | 38,5 | 95,0 | 132,5 | 166,0 | **432 h 00 min** |
+| Agostina Coppola | Análisis funcional y testing *(hasta agosto)* | 112,3 | — | — | — | — | — | — | **112 h 17 min** |
+| Equipo UX | Mockups del programa *(junio)* | 65,0 | — | — | — | — | — | — | **65 h 00 min** |
+| **Total del mes** | | **499 h 12 min** | **500 h 00 min** | **803 h 30 min** | **839 h 00 min** | **799 h 30 min** | **808 h 00 min** | **856 h 00 min** | **5.105 h 12 min** |
 
 !!! note "Cómo leer esta tabla"
     Las columnas mensuales van en horas decimales, tal como las publica la página de cada mes; los totales
@@ -2013,13 +2203,13 @@
 
 !!! success "Contador total"
 
-    **254.952 minutos** (4.249 h 12 min)
+    **306.312 minutos** (5.105 h 12 min)
 
-    Junio 499 h 12 min + julio 500 h 00 min + agosto 803 h 30 min + septiembre 839 h 00 min + octubre 799 h 30 min + noviembre 808 h 00 min.
+    Junio 499 h 12 min + julio 500 h 00 min + agosto 803 h 30 min + septiembre 839 h 00 min + octubre 799 h 30 min + noviembre 808 h 00 min + diciembre 856 h 00 min.
 
     Es el **esfuerzo real ejecutado**, no la imputación. A efectos de imputación, agosto cerró por 700 h con
     103 h 30 min trasladadas a septiembre, septiembre cerró por 850 h con 92 h 30 min trasladadas a octubre,
-    octubre cerró por 850 h con 42 h trasladadas a noviembre, y noviembre cerró por 850 h sin traslado.
+    octubre cerró por 850 h con 42 h trasladadas a noviembre, y noviembre cerró por 850 h sin traslado. Diciembre sigue en curso.
     Cada traslado se registra en el mes en que se trabajó y se imputa en el siguiente, así que el contador
     no lo cuenta dos veces.
 

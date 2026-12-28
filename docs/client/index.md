@@ -34,6 +34,8 @@ hide:
 
     ---
 
+    **Diciembre 2026 (en curso):** 856h consumidas al 28/12 sobre 850h (101%); el excedente pasa a enero al cierre
+
     **Noviembre 2026 (cerrado):** 850h de 850h (100%), sin excedente a diciembre — trabajo del mes más el traslado de octubre
 
     **Octubre 2026 (cerrado):** esfuerzo real 892h, imputadas las 850h del presupuesto (100%); 42h pasaron a noviembre como consumo inicial
@@ -46,7 +48,7 @@ hide:
 
     **Junio 2026 (cerrado):** 499h de 500h (100%) — dentro del presupuesto
 
-    [:octicons-arrow-right-16: Ver dashboard](financiero/mes-2026-11.md)
+    [:octicons-arrow-right-16: Ver dashboard](financiero/mes-2026-12.md)
 
 -   :material-calendar-clock: **Última actualización**
 

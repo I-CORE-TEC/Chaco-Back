@@ -81,7 +81,7 @@ for k in sorted(mes_h):
     print(f"  {k}: {hm(mes_h[k])} en filas")
 
 print("\n=== 2. Totales mensuales publicados vs filas ===")
-DECL = {"06": 499 + 12 / 60, "07": 500.0, "08": 803.5, "09": 839.0, "10": 799.5, "11": 808.0}
+DECL = {"06": 499 + 12 / 60, "07": 500.0, "08": 803.5, "09": 839.0, "10": 799.5, "11": 808.0, "12": 856.0}
 for k in sorted(DECL):
     ok(abs(mes_h.get(k, 0) - DECL[k]) < 0.02, f"{k}: publicado {hm(DECL[k])} vs filas {hm(mes_h.get(k, 0))}")
 
@@ -107,6 +107,7 @@ TABLAS = [
     ("09", "Consumo de septiembre por programa"),
     ("10", "Consumo de octubre por programa"),
     ("11", "Consumo de noviembre por programa"),
+    ("12", "Consumo de diciembre por programa"),
 ]
 for mes, titulo in TABLAS:
     i = next((k for k, ln in enumerate(lineas) if titulo in ln), None)
@@ -132,9 +133,9 @@ for mes, titulo in TABLAS:
         abs(suma - esperado) < 0.02,
         f"{titulo}: total {hm(suma)} vs registro{' + traslado' if mes in TRAS else ''} {hm(esperado)}",
     )
-    if mes in ("09", "10", "11"):
+    if mes in ("09", "10", "11", "12"):
         reg = dict(mes_prog.get(mes, {}))
-        reg["Becas"] = reg.get("Becas", 0) + TRAS[mes]
+        reg["Becas"] = reg.get("Becas", 0) + TRAS.get(mes, 0)
         for p in sorted(set(tabla) | set(reg)):
             ok(
                 abs(tabla.get(p, 0) - reg.get(p, 0)) < 0.02,
@@ -153,6 +154,7 @@ for j, x in enumerate(cab):
         ("Septiembre", "09"),
         ("Octubre", "10"),
         ("Noviembre", "11"),
+        ("Diciembre", "12"),
     ):
         if x.startswith(nombre):
             cols[j] = mes
@@ -193,14 +195,14 @@ ok(
     f"contador {hm(mins / 60)} vs suma de todas las filas {hm(sum(mes_h.values()))}",
 )
 desg = re.findall(
-    r"(Junio|julio|agosto|septiembre|octubre|noviembre) ([0-9]+) h ([0-9]{2}) min",
+    r"(Junio|julio|agosto|septiembre|octubre|noviembre|diciembre) ([0-9]+) h ([0-9]{2}) min",
     next(ln for ln in det.split(chr(10)) if ln.strip().startswith("Junio 499")),
 )
 if desg:
     sd = sum(int(a) * 60 + int(b) for _, a, b in desg)
     ok(sd == mins, f"desglose del contador {sd} min vs contador {mins} min")
     for nombre, a, b in desg:
-        mes = {"junio": "06", "julio": "07", "agosto": "08", "septiembre": "09", "octubre": "10", "noviembre": "11"}[
+        mes = {"junio": "06", "julio": "07", "agosto": "08", "septiembre": "09", "octubre": "10", "noviembre": "11", "diciembre": "12"}[
             nombre.lower()
         ]
         ok(
@@ -216,6 +218,7 @@ for mes, arch, presup, imputado in (
     ("09", "mes-2026-09.md", 850, 850),
     ("10", "mes-2026-10.md", 850, 850),
     ("11", "mes-2026-11.md", 850, None),
+    ("12", "mes-2026-12.md", 850, None),
 ):
     s = leer(os.path.join(FIN, arch))
     esperado = mes_h.get(mes, 0) + TRAS.get(mes, 0)
@@ -271,6 +274,10 @@ ok(
     and hm(TRAS["11"]) in leer(os.path.join(FIN, "mes-2026-11.md")),
     "cadena del traslado octubre → noviembre",
 )
+
+dic = hm(mes_h.get("12", 0))
+ok(dic in idx, f"índice: consumido de diciembre {dic}")
+ok(f"{int(mes_h.get('12', 0))}h" in port, f"portada: consumido de diciembre {dic}")
 
 print("\n" + "=" * 64)
 print("AUDITORÍA OK — todo cierra" if not fallos else f"{len(fallos)} DIFERENCIAS:")
