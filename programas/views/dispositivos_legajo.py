@@ -1267,7 +1267,7 @@ class EstadiaDetalleView(DispositivoObjectPermissionMixin, DetailView):
         url_volver = url_solapa_estadias(dispositivo.pk)
         context["url_volver"] = url_volver
         context["url_legajo"] = reverse("legajos:ciudadano_detalle", args=[estadia.ciudadano_id])
-        context["url_trayectoria"] = reverse("legajos:dispositivos_ciudadano", args=[estadia.ciudadano_id])
+        context["url_trayectoria"] = f"{context['url_legajo']}?tab=dispositivos"
         context["migas"] = [
             {"label": "Instituciones", "url": reverse("dispositivos:lista")},
             {"label": dispositivo.nombre, "url": reverse("dispositivos:detalle", args=[dispositivo.pk])},

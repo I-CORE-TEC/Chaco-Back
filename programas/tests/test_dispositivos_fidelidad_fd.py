@@ -10,6 +10,7 @@ from io import BytesIO
 from unittest import skipUnless
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.template.loader import render_to_string
 from django.test import RequestFactory
@@ -55,13 +56,15 @@ class DniEnDispositivosTests(BaseDetalle):
         self.persona.refresh_from_db()
         self.assertEqual(self.persona.dni, "12345678")
 
-    def test_p16_y_la_golden_de_revision_presentan_el_mismo_dni(self):
+    def test_el_legajo_y_la_golden_de_revision_presentan_el_mismo_dni(self):
+        self.client.force_login(User.objects.create_superuser("admin-dni-fd", password="x"))
+        legajo = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.persona.pk]))
+        self.assertContains(legajo, "DNI 12.345.678")
         request = RequestFactory().get("/")
         request.user = self.operador
-        for nombre in ("legajos/solapas/dispositivos.html", "programas/dispositivos/estadia/revision_referencia.html"):
-            with self.subTest(template=nombre):
-                html = render_to_string(nombre, {"ciudadano": self.persona, "persona": self.persona}, request=request)
-                self.assertIn("DNI 12.345.678", html)
+        nombre = "programas/dispositivos/estadia/revision_referencia.html"
+        html = render_to_string(nombre, {"ciudadano": self.persona, "persona": self.persona}, request=request)
+        self.assertIn("DNI 12.345.678", html)
 
 
 class DniEnIngresoTests(BaseIngreso):

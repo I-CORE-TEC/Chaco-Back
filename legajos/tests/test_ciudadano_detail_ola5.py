@@ -20,7 +20,6 @@ from django.urls import Resolver404, resolve, reverse
 from core.tests.js_harness import correr_script_pagina, requiere_node, script_con
 from legajos.models import Ciudadano
 from programas.models import Programa
-from programas.services.solapas import SolapasService
 
 RUTA_VINCULOS = "/api/legajos/contactos/vinculos-familiares/"
 
@@ -35,8 +34,9 @@ class DetalleCiudadanoBase(TestCase):
 
     def setUp(self):
         self.client.force_login(self.admin)
-        respuesta = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.ciudadano.pk]))
+        respuesta = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.ciudadano.pk]), {"tab": "archivos"})
         self.assertEqual(respuesta.status_code, 200)
+        self.contexto = respuesta.context
         self.html = respuesta.content.decode()
 
 
@@ -44,9 +44,7 @@ class RedFamiliarRetiradaTests(DetalleCiudadanoBase):
     """LEG-03 · default D-L03 = B: la solapa y su API se retiran."""
 
     def test_solapa_red_familiar_no_se_ofrece(self):
-        solapas = SolapasService.obtener_solapas_ciudadano(self.ciudadano)
-
-        self.assertNotIn("red_familiar", [solapa["id"] for solapa in solapas])
+        self.assertNotIn("red_familiar", [solapa["id"] for solapa in self.contexto["solapas"]])
         self.assertNotIn('id="tab-red_familiar"', self.html)
         self.assertNotIn('id="modalVinculo"', self.html)
         self.assertNotIn('id="total-vinculos"', self.html)

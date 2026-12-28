@@ -4,12 +4,10 @@ from ..views import alertas as views_alertas
 from ..views import ciudadanos as views_ciudadanos
 from ..views import ciudadanos_api as views_ciudadanos_api
 from ..views import contactos_api as views_contactos_api
-from ..views import contactos_panel as views_contactos_panel
 from ..views import dashboard_simple as views_simple
 from ..views import derivacion as views_derivacion
 from ..views import derivacion_programa as views_derivacion_programa
 from ..views import dispositivos as views_dispositivos
-from ..views import programas as views_programas
 
 app_name = "legajos"
 
@@ -26,17 +24,14 @@ urlpatterns = [
     path("ciudadanos/<int:pk>/editar/", views_ciudadanos.CiudadanoUpdateView.as_view(), name="ciudadano_editar"),
     path(
         "ciudadanos/<int:ciudadano_id>/dispositivos/",
-        views_dispositivos.CiudadanoDispositivosView.as_view(),
+        views_dispositivos.dispositivos_ciudadano,
         name="dispositivos_ciudadano",
     ),
-    path("programas/", views_programas.ProgramaListView.as_view(), name="programas"),
-    path("programas/<int:pk>/", views_programas.ProgramaDetailView.as_view(), name="programa_detalle"),
     path(
         "ciudadanos/<int:ciudadano_id>/derivar-programa/",
         views_derivacion.derivar_programa_view,
         name="derivar_programa",
     ),
-    path("dashboard-contactos/", views_contactos_panel.dashboard_contactos_simple, name="dashboard_contactos"),
     path("reportes/", views_simple.reportes_view, name="reportes"),
     path("reportes/exportar-csv/", views_simple.exportar_reportes_csv, name="exportar_csv"),
     path(
@@ -49,20 +44,9 @@ urlpatterns = [
         views_derivacion_programa.rechazar_derivacion_programa,
         name="derivacion_ciudadano_rechazar",
     ),
-    # `test-contactos/` (un alias de `dashboard-contactos/`) y `test-api/` quedaron
+    # `test-contactos/` y `test-api/` quedaron
     # desmontadas junto con `alertas/debug/` y `alertas/test/`: eran rutas de prueba
     # publicadas en el backoffice (SEC-19, auditoría oct-2026).
-    path(
-        "<uuid:legajo_id>/historial-contactos/",
-        views_contactos_panel.historial_contactos_simple,
-        name="historial_contactos",
-    ),
-    path("<uuid:legajo_id>/red-contactos/", views_contactos_panel.red_contactos_simple, name="red_contactos"),
-    path(
-        "ciudadanos/<int:ciudadano_id>/actividades/",
-        views_contactos_api.actividades_ciudadano_api,
-        name="actividades_ciudadano",
-    ),
     path("<uuid:legajo_id>/subir-archivos/", views_contactos_api.subir_archivos_legajo, name="subir_archivos"),
     path("<uuid:legajo_id>/archivos/", views_contactos_api.archivos_legajo_api, name="archivos_legajo"),
     path(
@@ -93,17 +77,6 @@ urlpatterns = [
         name="alertas_ciudadano",
     ),
     path("alertas/<int:alerta_id>/cerrar/", views_contactos_api.cerrar_alerta_api, name="cerrar_alerta_ciudadano"),
-    path(
-        "ciudadanos/<int:ciudadano_id>/timeline/",
-        views_contactos_api.timeline_ciudadano_api,
-        name="timeline_ciudadano",
-    ),
-    path(
-        "ciudadanos/<int:ciudadano_id>/prediccion-riesgo/",
-        views_contactos_api.prediccion_riesgo_api,
-        name="prediccion_riesgo",
-    ),
-    path("<uuid:legajo_id>/evolucion/", views_contactos_api.evolucion_legajo_api, name="evolucion_legajo"),
     path("alertas/", views_alertas.alertas_dashboard, name="alertas_dashboard"),
     path("alertas/<int:alerta_id>/cerrar-ajax/", views_alertas.cerrar_alerta_ajax, name="cerrar_alerta_ajax"),
     path("alertas/count/", views_alertas.alertas_count_ajax, name="alertas_count_ajax"),

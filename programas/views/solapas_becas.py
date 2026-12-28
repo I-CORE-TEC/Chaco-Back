@@ -1,20 +1,13 @@
-"""Vista de la solapa dinámica 'Becas' en el legajo del ciudadano (issue #80)."""
+"""La pantalla suelta de Becas de un ciudadano (issue #80): hoy es la solapa «Becas» del legajo."""
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import redirect
+from django.urls import reverse
 
 from core.rbac import requiere
-from legajos.models import Ciudadano
-from programas.services.solapas import SolapasService
-
-CAP = "ciudadano.ver"
 
 
 @login_required
-@requiere(CAP)
+@requiere("ciudadano.ver")
 def becas_ciudadano_detalle(request, pk):
-    ciudadano = get_object_or_404(Ciudadano, pk=pk)
-    contexto = SolapasService.obtener_resumen_becas_ciudadano(ciudadano, user=request.user)
-    contexto["ciudadano"] = ciudadano
-
-    return render(request, "programas/becas/ciudadano_detalle.html", contexto)
+    return redirect(f"{reverse('legajos:ciudadano_detalle', args=[pk])}?tab=becas")

@@ -37,8 +37,9 @@ from django.core.cache import cache
 from django.test import TestCase
 
 from core.tests.reloj import reloj_en
+from dashboard.utils import contar_seguimientos_hoy
 from legajos.models import Ciudadano, LegajoAtencion
-from legajos.selectors.ciudadanos import _build_ciudadanos_dashboard_metrics, buscar_ciudadanos_rapido
+from legajos.selectors.ciudadanos import buscar_ciudadanos_rapido
 from programas.models import (
     AsignacionCoordinador,
     AsignacionReferente,
@@ -123,8 +124,7 @@ class FechaDeAltaEnDiaLocalTests(_BaseFechas):
         """
         self.inscripcion_del_dia_local()
         with reloj_en(NOCHE_ART):
-            metricas = _build_ciudadanos_dashboard_metrics(total_ciudadanos=1)
-        self.assertEqual(metricas["seguimientos_hoy"], 1)
+            self.assertEqual(contar_seguimientos_hoy(), 1)
 
     def test_ningun_datefield_del_dominio_vuelve_a_auto_now(self):
         """Ratchet: `auto_now`/`auto_now_add` en un `DateField` es la fecha del proceso.
@@ -166,26 +166,13 @@ class FechaDeAltaEnDiaLocalTests(_BaseFechas):
 
 
 class ContadoresDeHoyTests(_BaseFechas):
-    def test_las_inscripciones_de_hoy_se_cuentan_en_el_dia_local(self):
-        self.inscripcion_del_dia_local()
-        with reloj_en(NOCHE_ART):
-            metricas = _build_ciudadanos_dashboard_metrics(total_ciudadanos=1)
-        self.assertEqual(
-            metricas["seguimientos_hoy"],
-            1,
-            "Con la fecha de UTC el contador «de hoy» queda en 0 entre las 21 y las 24 de Chaco.",
-        )
-
     def test_una_inscripcion_de_ayer_no_entra(self):
         inscripcion = self.inscripcion_del_dia_local()
         InscripcionPrograma.objects.filter(pk=inscripcion.pk).update(fecha_inscripcion=DIA_LOCAL - timedelta(days=1))
         with reloj_en(NOCHE_ART):
-            metricas = _build_ciudadanos_dashboard_metrics(total_ciudadanos=1)
-        self.assertEqual(metricas["seguimientos_hoy"], 0)
+            self.assertEqual(contar_seguimientos_hoy(), 0)
 
     def test_el_contador_cacheado_del_dashboard_usa_la_misma_fecha(self):
-        from dashboard.utils import contar_seguimientos_hoy
-
         self.inscripcion_del_dia_local()
         with reloj_en(NOCHE_ART):
             self.assertEqual(contar_seguimientos_hoy(), 1)
@@ -193,8 +180,6 @@ class ContadoresDeHoyTests(_BaseFechas):
     def test_la_clave_de_cache_del_contador_es_la_del_dia_local(self):
         """La clave lleva la fecha: con la de UTC, a las 21:00 empezaba una clave
         nueva y vacía y el contador se reiniciaba a mitad del día de trabajo."""
-        from dashboard.utils import contar_seguimientos_hoy
-
         self.inscripcion_del_dia_local()
         with reloj_en(NOCHE_ART):
             contar_seguimientos_hoy()

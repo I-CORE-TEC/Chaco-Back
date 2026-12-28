@@ -18,7 +18,6 @@ from django.test import TestCase, override_settings
 from django.urls import NoReverseMatch, reverse
 
 from legajos.models import Ciudadano
-from programas.services.solapas import SolapasService
 
 CLAVE = "Clave-Seg-2026x"
 
@@ -198,16 +197,3 @@ class SuperficieDeUiApagadaTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertNotIn("conversaciones_ciudadano", respuesta.context)
         self.assertNotIn('id="tab-conversaciones"', respuesta.content.decode("utf-8"))
-
-    def test_el_servicio_de_solapas_ya_no_declara_conversaciones(self):
-        ids = {solapa["id"] for solapa in SolapasService.SOLAPAS_ESTATICAS}
-
-        self.assertNotIn("conversaciones", ids)
-        # Control: las vecinas de la lista estática siguen ahí.
-        self.assertIn("derivaciones", ids)
-        self.assertIn("alertas", ids)
-
-    def test_los_badges_de_solapas_no_consultan_conversaciones(self):
-        badges = SolapasService.obtener_badges_ciudadano(self.ciudadano)
-
-        self.assertNotIn("conversaciones", badges)

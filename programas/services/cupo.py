@@ -273,32 +273,6 @@ def validar_aprobacion(formulario):
         raise ValidationError(motivo)
 
 
-def estado_relevante_becas(estados, en_espera, respondio_informativa=False):
-    """Determina ``(texto, color)`` del estado más relevante de un ciudadano en
-    Becas a partir de sus estados de formulario y si tiene lista de espera activa.
-
-    ``estados`` son los de las convocatorias que otorgan beneficio: los casos de una
-    informativa (análisis #1509) no se resuelven, así que no cuentan. Si la persona
-    solo tiene casos informativos, ``respondio_informativa`` da «Respondió formulario».
-
-    ``color`` es el sufijo semántico (success/warning/danger/gray) usado tanto
-    por las clases ``badge-*`` como por los tokens de color del punto de la
-    solapa; cada consumidor lo adapta a su propio contrato de renderizado.
-    """
-    estados = set(estados)
-    if Formulario.Estado.APROBADO in estados:
-        return "Beneficiario", "success"
-    if en_espera:
-        return "Lista de espera", "warning"
-    if Formulario.Estado.RECHAZADO in estados:
-        return "Rechazado", "danger"
-    if Formulario.Estado.BAJA in estados:
-        return "Dado de baja", "gray"
-    if not estados and respondio_informativa:
-        return "Respondió formulario", "gray"
-    return "Pendiente", "gray"
-
-
 @transaction.atomic
 def dar_baja_beneficiario(formulario, user):
     """Da de baja a un beneficiario (RN-05): cambia estado a BAJA.

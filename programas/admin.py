@@ -26,8 +26,6 @@ validación sigue siendo la del `ModelForm` y los permisos, los de Django.
 """
 
 from django.contrib import admin
-from django.urls import reverse
-from django.utils.html import format_html
 
 from .models import (
     AsignacionCoordinador,
@@ -75,7 +73,7 @@ class SinBorradoMixin:
 
 @admin.register(Programa)
 class ProgramaAdmin(admin.ModelAdmin):
-    list_display = ("codigo", "nombre", "tipo", "estado", "orden", "ver_programa_button")
+    list_display = ("codigo", "nombre", "tipo", "estado", "orden")
     list_filter = ("estado", "tipo")
     search_fields = ("codigo", "nombre")
     ordering = ("orden", "nombre")
@@ -118,18 +116,6 @@ class ProgramaAdmin(admin.ModelAdmin):
             },
         ),
     )
-
-    def ver_programa_button(self, obj):
-        url = reverse("legajos:programa_detalle", args=[obj.id])
-        return format_html(
-            '<a class="button" href="{}" style="background-color: {}; color: white; '
-            'padding: 5px 10px; border-radius: 4px; text-decoration: none;">'
-            "Ver Programa</a>",
-            url,
-            obj.color,
-        )
-
-    ver_programa_button.short_description = "Acciones"
 
 
 @admin.register(InscripcionPrograma)

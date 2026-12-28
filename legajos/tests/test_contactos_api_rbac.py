@@ -4,11 +4,8 @@ El barrido de RED-89 midió que un usuario **sin ningún rol** recibía 200 en
 `timeline`, `alertas`, `prediccion-riesgo`, `actividades`, `evolucion` y el
 historial de contactos. El tipo de alerta que sale ahí es «Riesgo Suicida».
 
-Las seis llevan ahora `@requiere("ciudadano.ver")`. Para tres de ellas
-—`timeline_ciudadano_api`, `alertas_ciudadano_api` y `prediccion_riesgo_api`—
-`ciudadano.ver` es un **piso**, no la capacidad definitiva: la fina es
-`ciudadano.sensible` y la sube la Ola 2 cuando se resuelva D-11. El piso es lo
-que permite que ninguna quede abierta mientras tanto.
+Quedan las alertas, que piden `ciudadano.sensible` (D-11), y los archivos, con
+`ciudadano.ver`. Las otras se retiraron con la ficha nueva: ninguna pantalla las leía.
 """
 
 from django.contrib.auth.models import Group, Permission, User
@@ -42,19 +39,16 @@ class ContactosApiRbacTests(TestCase):
         cls.legajo = LegajoAtencion.objects.create(responsable=cls.responsable)
 
     def _rutas_sensibles(self):
-        """Las tres que D-11 subió a `ciudadano.sensible` (SEC-11, Ola 2)."""
+        """Lo que D-11 subió a `ciudadano.sensible` (SEC-11, Ola 2)."""
         return [
             reverse("legajos:alertas_ciudadano", args=[self.mirta.id]),
-            reverse("legajos:timeline_ciudadano", args=[self.mirta.id]),
-            reverse("legajos:prediccion_riesgo", args=[self.mirta.id]),
         ]
 
     def _rutas_de_ver(self):
-        """Las tres en que `ciudadano.ver` es la capacidad definitiva."""
+        """Donde `ciudadano.ver` es la capacidad definitiva."""
         return [
-            reverse("legajos:actividades_ciudadano", args=[self.mirta.id]),
-            reverse("legajos:evolucion_legajo", args=[self.legajo.id]),
-            reverse("legajos:historial_contactos", args=[self.legajo.id]),
+            reverse("legajos:archivos_ciudadano", args=[self.mirta.id]),
+            reverse("legajos:archivos_legajo", args=[self.legajo.id]),
         ]
 
     def _rutas(self):
@@ -74,11 +68,11 @@ class ContactosApiRbacTests(TestCase):
         cliente = Client()
         cliente.force_login(usuario_con(username="sin-rol-navegando"))
 
-        respuesta = cliente.get(reverse("legajos:timeline_ciudadano", args=[self.mirta.id]))
+        respuesta = cliente.get(reverse("legajos:alertas_ciudadano", args=[self.mirta.id]))
 
         self.assertRedirects(respuesta, reverse("core:inicio"))
 
-    def test_con_ciudadano_ver_contestan_las_tres_no_sensibles(self):
+    def test_con_ciudadano_ver_contestan_las_no_sensibles(self):
         """Un usuario que hoy usa Legajos con su rol normal sigue pudiendo."""
         cliente = Client()
         cliente.force_login(usuario_con("ciudadano.ver", username="ve-legajos"))
@@ -87,8 +81,8 @@ class ContactosApiRbacTests(TestCase):
             with self.subTest(url=url):
                 self.assertEqual(cliente.get(url).status_code, 200)
 
-    def test_con_ciudadano_ver_las_tres_sensibles_ya_no_contestan(self):
-        """D-11 = Sí: timeline, alertas y predicción de riesgo piden `ciudadano.sensible`.
+    def test_con_ciudadano_ver_las_sensibles_no_contestan(self):
+        """D-11 = Sí: las alertas piden `ciudadano.sensible`.
 
         R-19 les había puesto `ciudadano.ver` como **piso** para que ninguna
         quedara abierta mientras se decidía; este es el ascenso que faltaba.
@@ -101,7 +95,7 @@ class ContactosApiRbacTests(TestCase):
                 respuesta = cliente.get(url, headers={"x-requested-with": "XMLHttpRequest"})
                 self.assertEqual(respuesta.status_code, 403)
 
-    def test_con_ciudadano_sensible_las_tres_contestan(self):
+    def test_con_ciudadano_sensible_contestan(self):
         cliente = Client()
         cliente.force_login(usuario_con("ciudadano.sensible", username="ve-lo-sensible"))
 

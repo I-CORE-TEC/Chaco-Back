@@ -1,0 +1,149 @@
+{% comment %}
+Solapa «Resumen» del legajo: lo que la persona tiene en cada programa que quien mira puede ver, y su perfil social.
+Contexto: `filas` (de `programas.services.legajo`), `ciudadano` y `puede_ver_sensible`.
+{% endcomment %}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="programas-titulo">
+    <div class="px-5 py-4 border-b border-light">
+        <h2 id="programas-titulo" class="text-heading font-bold">Programas y registros</h2>
+    </div>
+    {% if filas %}
+    <div class="hidden md:block overflow-x-auto">
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="nodo-thead-row">
+                    <th class="nodo-th">Programa</th>
+                    <th class="nodo-th">Situación</th>
+                    <th class="nodo-th">Detalle</th>
+                    <th class="nodo-th">Fecha</th>
+                    <th class="nodo-th nodo-col-acciones text-right"><span class="sr-only">Acciones</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in filas %}
+                <tr class="hover:bg-secondary transition">
+                    <td class="nodo-td"><span class="font-medium text-heading">{{ fila.programa }}</span></td>
+                    <td class="nodo-td">{% if fila.formulario %}{% include "programas/becas/_formulario_estado_badge.html" with estado=fila.formulario.estado en_espera_activa=fila.formulario.en_espera_activa informativa=fila.formulario.relevamiento.convocatoria.es_informativa only %}{% else %}<span class="badge badge-dot badge-{{ fila.tono }} whitespace-nowrap">{{ fila.situacion }}</span>{% endif %}</td>
+                    <td class="nodo-td">{{ fila.detalle }}{% if fila.nota %}<span class="block text-xs text-body-subtle">{{ fila.nota }}</span>{% endif %}</td>
+                    <td class="nodo-td whitespace-nowrap">{{ fila.fecha|date:"d/m/Y" }}</td>
+                    <td class="nodo-td nodo-col-acciones text-right">
+                        <a href="?tab={{ fila.solapa }}" class="nodo-icon-btn" aria-label="Ver {{ fila.programa }}: {{ fila.detalle }}"><i class="fas fa-eye" aria-hidden="true"></i></a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {# Mismo marcado que components/_lista_tarjetas.html; va a mano porque el estado de un caso de Becas lo decide su badge único. #}
+    <ul class="md:hidden px-4 pt-3 pb-4 space-y-3" aria-label="Programas y registros" data-lista-tarjetas>
+        {% for fila in filas %}
+        <li class="rounded-xl border border-base bg-white p-4 shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm font-bold text-heading"><a href="?tab={{ fila.solapa }}" class="text-fg-brand hover:underline" aria-label="Ver {{ fila.programa }}: {{ fila.detalle }}">{{ fila.programa }}</a></h3>
+                <div class="flex flex-wrap justify-end gap-1">{% if fila.formulario %}{% include "programas/becas/_formulario_estado_badge.html" with estado=fila.formulario.estado en_espera_activa=fila.formulario.en_espera_activa informativa=fila.formulario.relevamiento.convocatoria.es_informativa only %}{% else %}<span class="badge badge-dot badge-{{ fila.tono }} whitespace-nowrap">{{ fila.situacion }}</span>{% endif %}</div>
+            </div>
+            <p class="text-xs text-body-subtle">{{ fila.detalle }}</p>
+            <p class="text-xs text-body-subtle">{% if fila.nota %}{{ fila.nota }} · {% endif %}{{ fila.fecha|date:"d/m/Y" }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if hay_mas %}<p class="px-5 py-3 text-xs text-body-subtle border-t border-light">Se muestran los últimos {{ filas_por_programa }} registros de cada programa. El resto está en su solapa.</p>{% endif %}
+    {% else %}
+    {% include "components/_estado_vacio.html" with icono="fa-layer-group" titulo="Sin registros en programas" texto="Cuando la persona tenga un caso, una estadía o una entrega, aparece acá." only %}
+    {% endif %}
+</section>
+
+{% if ciudadano.tipo_vivienda or ciudadano.condiciones_vivienda or ciudadano.situacion_laboral or ciudadano.ingreso_estimado or ciudadano.obra_social or ciudadano.nivel_educativo or ciudadano.dni_fisico or ciudadano.estado_renaper or ciudadano.observaciones %}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="perfil-titulo">
+    <div class="px-5 py-4 border-b border-light">
+        <h2 id="perfil-titulo" class="text-heading font-bold">Perfil social</h2>
+    </div>
+    <dl class="p-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {% if ciudadano.tipo_vivienda %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Vivienda</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.get_tipo_vivienda_display }}{% if ciudadano.tenencia_vivienda %} · {{ ciudadano.get_tenencia_vivienda_display }}{% endif %}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.situacion_laboral %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Trabajo</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.get_situacion_laboral_display }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.ingreso_estimado %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Ingreso estimado</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.get_ingreso_estimado_display }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.nivel_educativo %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Nivel educativo</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.get_nivel_educativo_display }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.obra_social %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Obra social</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.obra_social }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.dni_fisico %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">DNI físico</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.get_dni_fisico_display }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.estado_renaper %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Estado RENAPER</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.get_estado_renaper_display }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.condiciones_vivienda %}
+        <div class="sm:col-span-2">
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Condiciones de la vivienda</dt>
+            <dd class="mt-2 text-sm text-body whitespace-pre-line">{{ ciudadano.condiciones_vivienda }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.observaciones %}
+        <div class="sm:col-span-2">
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Observaciones</dt>
+            <dd class="mt-2 text-sm text-body whitespace-pre-line">{{ ciudadano.observaciones }}</dd>
+        </div>
+        {% endif %}
+    </dl>
+</section>
+{% endif %}
+
+{% if puede_ver_sensible %}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="sensibles-titulo">
+    <div class="px-5 py-4 border-b border-light">
+        <h2 id="sensibles-titulo" class="text-heading font-bold">Datos sensibles</h2>
+    </div>
+    {% if ciudadano.cobertura_medica or ciudadano.estado_migratorio or ciudadano.medicacion_habitual %}
+    <dl class="p-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {% if ciudadano.cobertura_medica %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Cobertura médica</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.cobertura_medica }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.estado_migratorio %}
+        <div>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Estado migratorio</dt>
+            <dd class="mt-2 text-sm text-body">{{ ciudadano.get_estado_migratorio_display }}</dd>
+        </div>
+        {% endif %}
+        {% if ciudadano.medicacion_habitual %}
+        <div class="sm:col-span-2">
+            <dt class="text-xs font-semibold uppercase text-body-subtle">Medicación habitual</dt>
+            <dd class="mt-2 text-sm text-body whitespace-pre-line">{{ ciudadano.medicacion_habitual }}</dd>
+        </div>
+        {% endif %}
+    </dl>
+    {% else %}
+    <p class="p-5 text-sm text-body-subtle">Sin datos sensibles registrados.</p>
+    {% endif %}
+</section>
+{% endif %}

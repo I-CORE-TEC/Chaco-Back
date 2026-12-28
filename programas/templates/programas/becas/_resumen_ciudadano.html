@@ -1,21 +1,10 @@
-{# Resumen de Becas de un ciudadano: stat cards + tabla de formularios + card Resultado SIIS. #}
-{# Reusado por la página standalone (ciudadano_detalle.html) y por la tab embebida del legajo. #}
-{# Espera en contexto: formularios, estado_texto, estado_color, segmento_nombre, fecha_envio. #}
-
-<div class="space-y-5">
-{# Stat cards #}
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-  {% include "components/_stat_card.html" with etiqueta="Estado" valor=estado_texto icono="fa-circle-check" tono="brand" nota="Del último caso" variante="tablero" only %}
-  {% include "components/_stat_card.html" with etiqueta="Segmento" valor=segmento_nombre icono="fa-users" tono="brand" variante="tablero" only %}
-  {% include "components/_stat_card.html" with etiqueta="Fecha de envío" valor=fecha_envio|date:"d/m/Y"|default:"—" icono="fa-calendar-days" tono="brand" variante="tablero" only %}
-</div>
-
-{# Tabla de formularios #}
+{# Solapa «Becas» del legajo: los casos de la persona y los que presentó como apoderada. #}
+{# Contexto: formularios, con `participa_como` y `en_espera_activa` (programas.services.legajo.becas). #}
 <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="becas-casos-titulo">
   <div class="px-5 py-4 border-b border-light">
     <h2 id="becas-casos-titulo" class="text-heading font-bold">Casos en el Programa Becas</h2>
     {% if formularios %}
-    <p class="text-sm text-body-subtle mt-1">{{ formularios|length }} formulario{{ formularios|length|pluralize:"s" }} encontrado{{ formularios|length|pluralize:"s" }}</p>
+    <p class="text-sm text-body-subtle mt-1">{{ formularios|length }} caso{{ formularios|length|pluralize:"s" }}</p>
     {% endif %}
   </div>
 
@@ -25,8 +14,8 @@
       <thead>
         <tr class="nodo-thead-row">
           <th class="nodo-th">Convocatoria</th>
+          <th class="nodo-th">Participa como</th>
           <th class="nodo-th">Segmento</th>
-          <th class="nodo-th">Subsegmento</th>
           <th class="nodo-th">Relevamiento</th>
           <th class="nodo-th">Estado</th>
           <th class="nodo-th">Fecha</th>
@@ -39,15 +28,10 @@
           <td class="nodo-td text-heading font-medium">
             {{ formulario.relevamiento.convocatoria.nombre }}
           </td>
+          <td class="nodo-td">{{ formulario.participa_como }}</td>
           <td class="nodo-td">
             {{ formulario.relevamiento.convocatoria.segmento.nombre }}
-          </td>
-          <td class="nodo-td">
-            {% if formulario.relevamiento.convocatoria.subsegmento %}
-              {{ formulario.relevamiento.convocatoria.subsegmento.nombre }}
-            {% else %}
-              <span class="text-body-subtle">&mdash;</span>
-            {% endif %}
+            {% if formulario.relevamiento.convocatoria.subsegmento %}<span class="block text-xs text-body-subtle">{{ formulario.relevamiento.convocatoria.subsegmento.nombre }}</span>{% endif %}
           </td>
           <td class="nodo-td">
             {{ formulario.relevamiento.nombre }}
@@ -78,4 +62,3 @@
   {% include "components/_estado_vacio.html" with icono="fa-file-lines" titulo="Sin casos" texto="Esta persona no tiene casos en el programa Becas." only %}
   {% endif %}
 </section>
-</div>

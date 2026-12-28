@@ -102,15 +102,6 @@
     align-items: center;
     gap: 10px;
 }
-.task-icon-tile {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
 .task-count {
     font-size: 26px;
     font-weight: 800;
@@ -150,67 +141,6 @@
     margin-top: 2px;
 }
 
-/* Feed rows (Mi trabajo de hoy) */
-.feed-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 13px 20px;
-    border-top: 1px solid var(--border-light);
-    text-decoration: none;
-    transition: background 150ms var(--ease-standard);
-}
-.feed-row:first-child { border-top: none; }
-.feed-row:hover { background: var(--bg-tertiary); }
-.feed-dot {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    border-radius: 9999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.feed-text {
-    font-size: 13.5px;
-    color: var(--text-body);
-    line-height: 1.4;
-    font-family: var(--font-sans);
-    flex: 1;
-    min-width: 0;
-}
-.feed-meta {
-    font-size: 11.5px;
-    color: var(--text-body-subtle);
-    font-family: var(--font-sans);
-    margin-top: 2px;
-}
-.feed-time {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--text-fg-brand);
-    width: 44px;
-    flex-shrink: 0;
-    font-family: var(--font-sans);
-}
-.feed-empty {
-    padding: 40px 20px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-.feed-empty-icon {
-    color: var(--text-fg-brand);
-    opacity: .3;
-}
-.feed-empty-text {
-    font-size: 14px;
-    color: var(--text-body-subtle);
-    font-family: var(--font-sans);
-}
-
 /* ProgressBar */
 .progress-track {
     height: 8px;
@@ -232,20 +162,6 @@
 .progress-pct {
     font-weight: 700;
     color: var(--text-heading);
-    font-family: var(--font-sans);
-}
-
-/* Badge count chip */
-.count-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 22px;
-    height: 22px;
-    padding: 0 7px;
-    border-radius: 9999px;
-    font-size: 11px;
-    font-weight: 700;
     font-family: var(--font-sans);
 }
 
@@ -340,9 +256,7 @@
     <div class="mb-7">
         {% page_header titulo=titulo_inicio %}
             {% bajada %}
-                {% if derivaciones_pendientes_count %}Tenés <strong class="text-heading">{{ derivaciones_pendientes_count }} derivaci{{ derivaciones_pendientes_count|pluralize:"ón,ones" }} pendiente{% if derivaciones_pendientes_count != 1 %}s{% endif %}</strong>. Este es el resumen de tu jornada.
-                {% elif user|puede:"ciudadano.ver" %}Todo al día. Sin tareas pendientes urgentes. Este es el resumen de tu jornada.
-                {% else %}Este es el resumen de tu jornada.{% endif %}
+                Este es el resumen de tu jornada.
             {% endbajada %}
             {% if user|puede:"ciudadano.ver" %}
             <a href="{% url 'legajos:ciudadanos' %}" class="btn-nodo btn-brand btn-base">
@@ -409,66 +323,8 @@
     </div>
     {% endif %}
 
-    {# ── Mi trabajo de hoy ── #}
-    {% if user|puede:"ciudadano.ver" %}
-    <div class="ini-section-title">
-        <h2>Mi trabajo de hoy</h2>
-    </div>
-    <div class="grid grid-cols-1 gap-4 mb-7">
-
-        {# Derivaciones pendientes #}
-        {% if user|puede:"ciudadano.ver" %}
-        <div class="ds-card">
-            <div class="ds-card-header flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="task-icon-tile" style="background: var(--bg-warning-soft); color: var(--text-fg-warning);">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="ds-card-header-title">Derivaciones pendientes de aceptar</div>
-                    </div>
-                </div>
-                <span class="count-chip {% if derivaciones_pendientes_count %}bg-[var(--bg-warning-soft)] text-[var(--text-fg-warning)]{% else %}bg-[var(--bg-tertiary)] text-[var(--text-body-subtle)]{% endif %}">{{ derivaciones_pendientes_count }}</span>
-            </div>
-            {% if derivaciones_pendientes %}
-            <div style="max-height: 320px; overflow-y: auto;">
-                {% for deriv in derivaciones_pendientes %}
-                <a href="{% url 'legajos:ciudadano_detalle' deriv.ciudadano_id %}#derivaciones" class="feed-row">
-                    <div class="feed-dot" style="background: var(--bg-warning-soft); color: var(--text-fg-warning);">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/>
-                        </svg>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="feed-text font-semibold" style="color: var(--text-heading);">{{ deriv.ciudadano.apellido }}, {{ deriv.ciudadano.nombre }}</div>
-                        <div class="feed-meta">→ {{ deriv.programa_destino.nombre }}</div>
-                        {% if deriv.motivo %}<div class="feed-meta" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ deriv.motivo|truncatechars:80 }}</div>{% endif %}
-                    </div>
-                    <div class="feed-meta flex-shrink-0 ml-3">{{ deriv.creado|date:"d/m/Y" }}</div>
-                </a>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="feed-empty">
-                <div class="feed-empty-icon">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </div>
-                <div class="feed-empty-text">Sin derivaciones pendientes. Todo al día.</div>
-            </div>
-            {% endif %}
-        </div>
-        {% endif %}
-
-        {# G1-01 fase 2: «Mi trabajo de hoy» tenía un segundo feed, «Conversaciones sin asignar» (`conversacion.operar`), que se fue con el apagado de la app. Por eso la grilla quedó de una columna. #}
-    </div>
-    {% endif %}
-
     {# ── Accesos rápidos ── (sin ninguno que el usuario pueda abrir, la sección no se dibuja: un acceso nuevo suma su capacidad a este `if`) #}
-    {% if user|puede:"ciudadano.ver" or user|puede:"ciudadano.crear" or user|puede:"reporte.ver" or user|puede_ver_programas %}
+    {% if user|puede:"ciudadano.ver" or user|puede:"ciudadano.crear" or user|puede_ver_programas %}
     <div class="ini-section-title">
         <h2>Accesos rápidos</h2>
     </div>
@@ -506,22 +362,6 @@
         </a>
         {% endif %}
 
-        {% if user|puede:"reporte.ver" %}
-        <a href="{% url 'legajos:reportes' %}" class="acceso-btn">
-            <div class="acceso-icon" style="background: var(--bg-warning-soft); color: var(--text-fg-warning);">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
-                </svg>
-            </div>
-            <span class="acceso-label">Reportes</span>
-            <span class="acceso-chevron">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
-                </svg>
-            </span>
-        </a>
-
-        {% endif %}
         {% if request.user|puede_ver_programas %}
         <a href="{% url 'configuracion:programas' %}" class="acceso-btn">
             <div class="acceso-icon" style="background: var(--bg-tertiary); color: var(--text-body-subtle);">

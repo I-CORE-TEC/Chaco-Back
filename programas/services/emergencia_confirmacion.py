@@ -330,6 +330,10 @@ def _hay_cama_para_elegir(dispositivo, derivacion, usuario):
     )
 
 
+#: Con esto empieza la observación del vínculo que crea la mesa; el legajo lo lee para decir de dónde salió.
+VINCULO_DECLARADO_AL_ALOJAR = "Declarado al alojar · Emergencia caso N.° "
+
+
 def _vincular_con_el_responsable(grupo, ciudadano, parentesco, caso):
     """El ``VinculoFamiliar`` entre el responsable y quien se confirma, según el parentesco (RN-3.7).
 
@@ -341,7 +345,7 @@ def _vincular_con_el_responsable(grupo, ciudadano, parentesco, caso):
         ciudadano_principal_id=grupo.responsable_id,
         ciudadano_vinculado=ciudadano,
         tipo_vinculo=VINCULO_DE_PARENTESCO[parentesco],
-        defaults={"convive": True, "observaciones": f"Declarado al alojar · Emergencia caso N.° {caso.numero}"},
+        defaults={"convive": True, "observaciones": f"{VINCULO_DECLARADO_AL_ALOJAR}{caso.numero}"},
     )
 
 
