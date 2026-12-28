@@ -15,6 +15,7 @@ from core.exportacion import celda_segura
 from core.rbac import CapacidadRequeridaMixin, puede, requiere
 from core.templatetags.nodo_ui import rotulo_documento
 from programas.services.legajo import programas_por_ciudadano
+from programas.urls_seguras import con_parametro, destino_seguro
 
 from ..forms import (
     CiudadanoConfirmarForm,
@@ -268,6 +269,9 @@ class CiudadanoSinDocumentoView(CapacidadRequeridaMixin, LoginRequiredMixin, For
             form.add_error(None, error)
             return self.form_invalid(form)
         messages.success(self.request, f"Legajo creado con el código {persona.codigo_sin_documento}")
+        # Vino de otra pantalla (el ingreso a una institución, una entrega): sigue allá con el código puesto.
+        if volver := destino_seguro(self.request, "", desde=("GET",)):
+            return redirect(con_parametro(volver, "dni", persona.codigo_sin_documento))
         if not puede(self.request.user, "ciudadano.ver"):
             return redirect("legajos:ciudadano_sin_documento")
         return redirect("legajos:ciudadano_detalle", pk=persona.pk)

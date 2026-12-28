@@ -58,6 +58,7 @@ from programas.services.edificio_operativo import edificio_de_la_institucion
 from programas.services.edificio_stock import fila_de_movimiento, url_abrir_ajuste
 from programas.services.estadias import CAP_VER_CIUDADANO
 from programas.services.stock_personas import PersonaSinDatos, filas_de_historial, texto_de_la_persona
+from programas.urls_seguras import url_alta_sin_documento
 from programas.views.ajax_utils import ajax_redirect, is_ajax, rechazar
 
 TEMPLATE_ENTREGAR = "programas/dispositivos/stock/entregar.html"
@@ -194,6 +195,7 @@ class EntregarAPersonaView(_OperarStockView):
             "form": form,
             "url_stock": self._url_stock(),
             "url_entregar": self._url_entregar(),
+            "url_sin_documento": url_alta_sin_documento(request, self._url_entregar()),
         }
         if persona is not None:
             contexto.update(

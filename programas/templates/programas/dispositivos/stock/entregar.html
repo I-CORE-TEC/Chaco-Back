@@ -9,7 +9,7 @@ la resuelve sin escribir nada; con la persona elegida, su historial y el formula
 en ocultos y el servicio la vuelve a resolver. Lo que rechace el servicio vuelve arriba del formulario.{% endcomment %}
 <div class="space-y-5">
   {% page_header titulo="Entregar a persona" eyebrow=edificio.nombre volver_url=url_stock volver_label="stock del edificio" %}
-    {% bajada %}Buscá a la persona por DNI y cargá cuánto se le entrega de cada insumo. Lo que dejes vacío no se descuenta.{% endbajada %}
+    {% bajada %}Buscá a la persona por DNI o código y cargá cuánto se le entrega de cada insumo. Lo que dejes vacío no se descuenta.{% endbajada %}
   {% endpage_header %}
 
   <form method="get" action="{{ url_entregar }}" class="bg-white rounded-xl border border-base shadow-sm p-6">
@@ -18,13 +18,14 @@ en ocultos y el servicio la vuelve a resolver. Lo que rechace el servicio vuelve
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {% for field in persona_form.campos_visibles %}{% include "components/_field.html" %}{% endfor %}
     </div>
-    <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-light">
+    <div class="flex flex-wrap justify-end gap-3 mt-6 pt-4 border-t border-light">
+      {% if url_sin_documento %}<a href="{{ url_sin_documento }}" class="btn-nodo btn-tertiary btn-base mr-auto">No tiene documento</a>{% endif %}
       <button type="submit" class="btn-nodo btn-secondary btn-base">{% if persona %}Cambiar la persona{% else %}Buscar persona{% endif %}</button>
     </div>
   </form>
 
   {% if persona %}
-    {% include "components/_alerta.html" with tono="info" titulo=persona.apellido|add:", "|add:persona.nombre|add:" · DNI "|add:persona.dni texto=texto_persona role="status" %}
+    {% include "components/_alerta.html" with tono="info" titulo=persona.apellido|add:", "|add:persona.nombre|add:" · "|add:persona.rotulo texto=texto_persona role="status" %}
 
     <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="entrega-historial-titulo">
       <div class="px-5 py-4 border-b border-light">
