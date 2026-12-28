@@ -339,7 +339,7 @@ class LlegadasTests(BaseLlegadas):
         self.client.force_login(con)
         respuesta = self.client.get(self._url("llegadas"))
         self.assertContains(
-            respuesta, f'data-sugerencias-url="{reverse("dispositivos:personas_buscar", args=[self.club.pk])}"'
+            respuesta, f'data-sugerencias-url="{reverse("dispositivos:personas_buscar", args=[self.club.pk])}?codigo=1"'
         )
 
     def test_buscar_el_dni_del_responsable_muestra_la_derivacion_con_sus_acciones(self):

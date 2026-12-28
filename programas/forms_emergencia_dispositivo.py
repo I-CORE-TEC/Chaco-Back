@@ -17,6 +17,7 @@ from django.core.exceptions import ValidationError
 from core.forms_sugerencias import attrs_sugerencias
 from core.widgets import SwitchInput
 from legajos.models import Ciudadano
+from programas import forms_sin_documento as sin_doc
 from programas.forms import INPUT_CLASS
 from programas.forms_emergencia import ErroresDelServicioMixin, NuevoCasoMesaForm
 from programas.models import IntegranteGrupo, Sector
@@ -87,10 +88,9 @@ CONTROLES_DE_LA_FICHA = {
     "parentesco": lambda: _opcion("Parentesco con quien responde", IntegranteGrupo.Parentesco.choices),
     "parentesco_otro": lambda: _texto("Otro parentesco", 80, "Solo si elegiste «Otro»."),
     "dni": lambda: _texto(
-        "DNI",
+        "DNI o código",
         12,
-        "Sin número de DNI la persona no se confirma con cama: se cierra el ingreso con diferencia.",
-        inputmode="numeric",
+        "Si no tiene documento, dejalo vacío y marcá «No tiene documento».",
         autocomplete="off",
     ),
     "nombre": lambda: _texto("Nombre", 120, "Si la persona ya está en el legajo, alcanza con el DNI."),
@@ -109,6 +109,11 @@ CONTROLES_DE_LA_FICHA = {
     "documento_extraviado": lambda: forms.BooleanField(
         label="Perdió el documento pero sabe el número", required=False, widget=SwitchInput()
     ),
+    "sin_documento": sin_doc.sin_documento,
+    "provincia_nacimiento": sin_doc.provincia_nacimiento,
+    "localidad_nacimiento": sin_doc.localidad_nacimiento,
+    "pais_nacimiento": sin_doc.pais_nacimiento,
+    "otra_persona": sin_doc.otra_persona,
     "embarazo": lambda: _si_no("¿Está embarazada?"),
     "discapacidad": lambda: _si_no("¿Tiene alguna discapacidad?"),
     "electrodependiente": lambda: _si_no("¿Es electrodependiente?"),
@@ -191,6 +196,7 @@ class FichaIntegranteForm(ErroresDelServicioMixin, forms.Form):
             if seccion in servicio.SECCIONES_OPCIONALES:
                 self.fields[f"{seccion}_{servicio.SIN_DATOS}"] = _sin_datos(seccion)
         self._adulto_responsable(adultos, ficha)
+        self.catalogos_geo = None if solo_opcionales else sin_doc.preparar_lugar(self)
 
     def _adulto_responsable(self, adultos, ficha):
         """Selector si hay adultos confirmados para elegir; si no, el texto libre.
@@ -282,11 +288,11 @@ class BuscarFamiliaForm(forms.Form):
     """M2-1: el DNI de cualquiera de la familia. Es un GET: no escribe nada."""
 
     dni = forms.CharField(
-        label="DNI de alguien de la familia",
+        label="DNI o código de alguien de la familia",
         max_length=12,
         help_text="El del responsable o el de una persona que ya confirmaste.",
-        error_messages={"required": "Escribí un DNI para buscar."},
-        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "inputmode": "numeric", "autocomplete": "off"}),
+        error_messages={"required": "Escribí un DNI o un código para buscar."},
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "autocomplete": "off"}),
     )
 
     def __init__(self, *args, url_sugerencias=None, **kwargs):

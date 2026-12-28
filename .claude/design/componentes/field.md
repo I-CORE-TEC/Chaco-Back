@@ -89,6 +89,11 @@ visual. Un cambio ahí que no toque `INPUT_CLASS`, un widget ni `marca_requerido
 Caso: los `clean_dni` de `programas/forms.py`, `forms_dispositivos.py`, `forms_equipo_dispositivo.py` y `forms_ingreso.py` validan con `core.dni.validar_dni_ingresado` (Cambio 635: un DNI con letras se rechaza con `MENSAJE_DNI_INVALIDO`); es validación de dominio, sin cambio de widget ni de clase. El placeholder del DNI deja de pedir «sin puntos».
 Caso: `RevisionPersonasFiltroForm` (filtros GET de la bandeja de revisión) solo valida la entrada; sus controles los escribe la plantilla del listado dentro de `data-dynamic-list-filters` y no usan `INPUT_CLASS`.
 
+Donde el campo busca a una persona que ya existe, acepta también su código de quien no tiene documento
+(`core.dni.validar_documento_buscado`): ingreso, reservas y entregas de Dispositivos, y en Emergencia el
+Formulario 1, la ficha (`dispositivo/ficha.html`) y «Llegadas»; el buscador de casos
+(`programas/selectors/emergencia.py`) encuentra por código.
+
 **Un campo que sale del form sale también de los modales que lo dibujan a mano.** Los modales de
 requisito escriben sus controles sin `{{ form.campo }}` en la edición; cuando `RequisitoNativoForm`
 dejó de tener `orden` (Cambio 264, el orden pasó al arrastre), el widget y los controles

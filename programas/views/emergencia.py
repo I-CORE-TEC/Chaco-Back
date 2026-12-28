@@ -159,7 +159,11 @@ class NuevoCasoView(MesaPermissionMixin, View):
 
     def _form(self, *args):
         # Con ``ciudadano.ver`` el DNI busca en el legajo (Hallazgo 15); sin él, el campo es el de siempre.
-        url = reverse("emergencia:personas_sugeridas") if puede(self.request.user, CAP_VER_CIUDADANO) else None
+        url = (
+            reverse("emergencia:personas_sugeridas") + "?codigo=1"
+            if puede(self.request.user, CAP_VER_CIUDADANO)
+            else None
+        )
         return NuevoCasoMesaForm(*args, url_sugerencias=url)
 
     def _render(self, request, form, status=200):

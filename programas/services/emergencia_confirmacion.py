@@ -11,7 +11,13 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_bien_escrito, dni_valido, normalizar_dni
+from core.dni import (
+    MENSAJE_DNI_INVALIDO,
+    dni_bien_escrito,
+    documento_de,
+    es_codigo_sin_documento,
+    normalizar_dni,
+)
 from core.edad import fecha_o_none
 from legajos.models import Ciudadano
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
@@ -35,6 +41,7 @@ from programas.services.emergencia_ficha import (
     SIN_NUMERO_DE_DOCUMENTO,
     Parentesco,
     _claves_de_envio,
+    documento_valido,
     ficha_esta_completa,
     ficha_minima_valida,
     normalizar_ficha,
@@ -47,15 +54,17 @@ from programas.services.emergencia_ingreso_comun import (
     _dia_y_mes,
     _filas_de,
 )
+from programas.services.emergencia_sin_documento import alta_sin_documento
 from programas.services.estadias import AlojamientoEnLaRed, ingresar_persona, liberar_reserva
 from programas.services.identidad import texto_comparable
 from programas.services.ingreso import (
+    CODIGO_SIN_PERSONA,
     MOTIVO_RESERVA_CERRADA_POR_INGRESO,
     RESERVA_NUEVA_DURANTE_EL_INGRESO,
     _bloquear_persona,
     _reservas_abiertas_de,
     alta_minima_de_persona,
-    buscar_ciudadano_por_dni,
+    buscar_ciudadano_por_documento,
 )
 from programas.services.nombre_plaza import plaza_con_sector
 from programas.services.reservas_derivacion import consumir_reserva_de_derivacion
@@ -234,7 +243,18 @@ def _resolver_adulto_responsable(ficha, filas, orden):
     observaciones["adulto_responsable"] = adultos[int(elegido)][:200]
 
 
-def _dar_de_alta(ficha):
+def _dar_de_alta_sin_documento(datos, usuario):
+    """El alta de quien no tiene documento: el código queda en la ficha en el lugar del DNI."""
+
+    ciudadano = alta_sin_documento({**datos, "fecha_nacimiento": fecha_o_none(datos["fecha_nacimiento"])}, usuario)
+    if datos.get("telefono"):
+        ciudadano.telefono = datos["telefono"]
+        ciudadano.save(update_fields=["telefono", "modificado"])
+    datos["dni"] = ciudadano.codigo_sin_documento
+    return ciudadano
+
+
+def _dar_de_alta(ficha, usuario):
     """El alta mínima del legajo, la misma del asistente de ingreso (``ingreso.alta_minima_de_persona``).
 
     «Perdió el documento pero sabe el número» queda como ``dni_fisico = NO_TIENE`` **solo en
@@ -242,6 +262,8 @@ def _dar_de_alta(ficha):
     """
 
     datos = ficha[SECCION_DATOS]
+    if datos.get("sin_documento") and not datos.get("dni"):
+        return _dar_de_alta_sin_documento(datos, usuario)
     try:
         ciudadano = alta_minima_de_persona(
             {
@@ -353,7 +375,10 @@ def _ya_confirmada_en(filas, integrante, dni):
     """Si otra fila de la familia ya tiene a esa persona, el error que lo dice (03 §10)."""
 
     for otra in filas:
-        if otra.pk == integrante.pk or not otra.ciudadano_id or normalizar_dni(otra.ciudadano.dni) != dni:
+        if otra.pk == integrante.pk or not otra.ciudadano_id:
+            continue
+        suyo = documento_de(normalizar_dni(otra.ciudadano.dni), otra.ciudadano.codigo_sin_documento)
+        if suyo != dni:
             continue
         nombre = otra.ciudadano.nombre_completo
         if otra.estadia_id and otra.estadia.plaza_id and otra.egresado_en is None:
@@ -476,7 +501,8 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
 
     1. Bloquea caso → derivación; el caso tiene que estar en ``INGRESO_EN_CURSO``.
     2. Valida el **mínimo** (:func:`ficha_minima_valida`), completando antes con lo que el
-       legajo sabe si la persona ya existe. Sin número de DNI no se confirma (D-10): se
+       legajo sabe si la persona ya existe. Quien no tiene documento entra con su código. Sin DNI ni código
+       no se confirma: se
        cierra con diferencia.
     3. La misma persona dos veces en la familia es un error que dice dónde está.
     4. Resuelve el ``Ciudadano`` por DNI, o le da el alta mínima.
@@ -532,7 +558,11 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
     # El formato se mira sobre el DNI crudo: `normalizar_ficha` borra las letras (#1441).
     datos_crudos = ficha.get(SECCION_DATOS) if isinstance(ficha, dict) else None
     crudo = datos_crudos.get("dni") if isinstance(datos_crudos, dict) else None
-    if crudo not in (None, "") and not dni_bien_escrito(crudo):
+    if (
+        crudo not in (None, "")
+        and not es_codigo_sin_documento(str(crudo).strip().upper())
+        and not dni_bien_escrito(crudo)
+    ):
         # Lo precargado del responsable (`datos_del_responsable`) no se re-juzga si vuelve intacto.
         guardado = grupo.responsable.dni if grupo.responsable_id else None
         if not (guardado and str(crudo).strip() == str(guardado).strip()):
@@ -540,12 +570,17 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
     ficha = normalizar_ficha(ficha)
     _normalizar_telefono(ficha)
     dni = ficha[SECCION_DATOS].get("dni")
-    if not dni_valido(dni):
-        raise ValidationError({"dni": SIN_NUMERO_DE_DOCUMENTO})
-    repetida = _ya_confirmada_en(filas, integrante, dni)
-    if repetida is not None:
-        raise repetida
-    existente = buscar_ciudadano_por_dni(dni)
+    sin_documento = not dni and ficha[SECCION_DATOS].get("sin_documento")
+    existente = None
+    if not sin_documento:
+        if not documento_valido(dni):
+            raise ValidationError({"dni": SIN_NUMERO_DE_DOCUMENTO})
+        repetida = _ya_confirmada_en(filas, integrante, dni)
+        if repetida is not None:
+            raise repetida
+        existente = buscar_ciudadano_por_documento(dni)
+        if existente is None and es_codigo_sin_documento(dni):
+            raise ValidationError({"dni": CODIGO_SIN_PERSONA})
     # El DNI identifica, no autoriza a escribir: si la guardia declaró otro nombre, el legajo es de
     # otra persona (E-ERR-01). Mismo criterio que `crear_caso` para `DniRegistrado` (Cambio 486).
     datos = ficha[SECCION_DATOS]
@@ -579,7 +614,7 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
             )
 
     # El alta, antes de las plazas (ver el orden de candados del módulo).
-    ciudadano = existente if existente is not None else _dar_de_alta(ficha)
+    ciudadano = existente if existente is not None else _dar_de_alta(ficha, usuario)
 
     reserva_liberada = False
     try:

@@ -28,7 +28,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Case, Count, Exists, IntegerField, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 
-from core.dni import dni_ingresado_valido, normalizar_dni
+from core.dni import dni_ingresado_valido, inicio_de_codigo_sin_documento, normalizar_dni
 from programas.models import CasoEmergencia, Derivacion, Dispositivo, Estadia, IntegranteGrupo, Plaza, TrazaCaso
 from programas.services.emergencia_programa import puede_operar_la_mesa
 from programas.services.ocupacion import ocupacion_de_plazas
@@ -327,8 +327,14 @@ def _q_de_palabra(palabra):
         | Q(grupo__responsable__apellido__icontains=palabra)
         | Q(grupo__responsable__nombre__icontains=palabra)
     )
-    dni = normalizar_dni(palabra)
-    if dni:
+    codigo = inicio_de_codigo_sin_documento(palabra)
+    if codigo:
+        q |= Q(grupo__responsable__codigo_sin_documento__istartswith=codigo) | Exists(
+            IntegranteGrupo.objects.filter(
+                ciudadano__codigo_sin_documento__istartswith=codigo, grupo_id=OuterRef("grupo_id")
+            )
+        )
+    elif dni := normalizar_dni(palabra):
         q |= _q_de_dni(dni)
     # Exists y no un JOIN: un caso con varios integrantes que coinciden no se repite ni hace falta DISTINCT.
     en_integrantes = Q(ciudadano__apellido__icontains=palabra) | Q(ciudadano__nombre__icontains=palabra)
