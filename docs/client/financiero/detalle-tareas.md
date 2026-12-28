@@ -2111,26 +2111,24 @@
 ### :material-package-variant-closed: Consumo del 27 al 28 de diciembre — por entregable
 
 !!! note "Período del 27 al 28/12"
-    Apariencia del link público, legajo y rendimiento. Incluye trabajo del domingo 27. La reunión del 28/12 y lo que quede de ese día se cargan al cierre del mes.
+    Apariencia del link público y rendimiento. Incluye trabajo del domingo 27. El legajo del ciudadano, la reunión y lo demás del 28/12 se cargan al cierre del mes.
 
 | Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
 |---|---|---|---|---|---:|---:|
 | 27-28/12 | Matías Fariña | Transversal | Requerimientos de diciembre y publicaciones | Alcance de la versión y publicación a testing. | 16 h | — |
 | 27-28/12 | Pablo Cao | Becas | Apariencia del link público | Imagen de fondo y aspecto configurable de la inscripción. | 14 h | 28 h |
 | 27-28/12 | Juani Portilla | Transversal | Rendimiento y orden del código | Descargas, historiales y cargas más rápidas. | 14 h | 28 h |
-| 27-28/12 | Nahuel De Francesco | Transversal | Legajo del ciudadano y personas sin documento | Ficha con solapas por programa y alta sin documento. | 12 h | 24 h |
 | 27-28/12 | Matías Abate | Becas | Pruebas del link público | Verificación de lo publicado. | 4 h | — |
-| 27-28/12 | Matías Abate | Transversal | Pruebas del legajo | Ficha nueva y listado de ciudadanos. | 4 h | — |
-| | | | **Total 27-28/12** | | **64 h** | **80 h** |
+| | | | **Total 27-28/12** | | **48 h** | **56 h** |
 
 ### :material-briefcase-outline: Consumo de diciembre por programa
 
 | Programa | Horas diciembre |
 |---|---:|
-| Transversal | 353 h 30 min |
+| Transversal | 337 h 30 min |
 | Dispositivos | 312 h 00 min |
 | Becas | 145 h 00 min |
-| **Consumo de diciembre 2026** | **810 h 30 min** |
+| **Consumo de diciembre 2026** | **794 h 30 min** |
 
 !!! note "Qué incluye"
     Trabajo del 1 al 28 de diciembre, con el mes todavía en curso. Desde diciembre, el trabajo del módulo de
@@ -2145,11 +2143,11 @@
 | Juani Portilla | Desarrollo, automatización de pruebas y rendimiento | 113,4 | 263,75 | 197,0 | 196,5 | 153,5 | 134,0 | 147,0 | **1.205 h 10 min** |
 | Matías Fariña | Análisis funcional, gestión y publicaciones | 112,5 | 146,0 | 230,0 | 229,5 | 255,0 | 222,5 | 182,5 | **1.378 h 01 min** |
 | Pablo Cao | Desarrollo del backoffice, del portal y de la app de campo | 96,0 | 40,25 | 219,0 | 197,5 | 153,0 | 165,0 | 147,0 | **1.017 h 44 min** |
-| Matías Abate | Pruebas funcionales, casos de prueba y documentación | — | 50,0 | 157,5 | 177,0 | 143,0 | 154,0 | 161,0 | **842 h 30 min** |
-| Nahuel De Francesco | Desarrollo, documentación y pruebas *(desde el 09/09)* | — | — | — | 38,5 | 95,0 | 132,5 | 173,0 | **439 h 00 min** |
+| Matías Abate | Pruebas funcionales, casos de prueba y documentación | — | 50,0 | 157,5 | 177,0 | 143,0 | 154,0 | 157,0 | **838 h 30 min** |
+| Nahuel De Francesco | Desarrollo, documentación y pruebas *(desde el 09/09)* | — | — | — | 38,5 | 95,0 | 132,5 | 161,0 | **427 h 00 min** |
 | Agostina Coppola | Análisis funcional y testing *(hasta agosto)* | 112,3 | — | — | — | — | — | — | **112 h 17 min** |
 | Equipo UX | Mockups del programa *(junio)* | 65,0 | — | — | — | — | — | — | **65 h 00 min** |
-| **Total del mes** | | **499 h 12 min** | **500 h 00 min** | **803 h 30 min** | **839 h 00 min** | **799 h 30 min** | **808 h 00 min** | **810 h 30 min** | **5.059 h 42 min** |
+| **Total del mes** | | **499 h 12 min** | **500 h 00 min** | **803 h 30 min** | **839 h 00 min** | **799 h 30 min** | **808 h 00 min** | **794 h 30 min** | **5.043 h 42 min** |
 
 !!! note "Cómo leer esta tabla"
     Las columnas mensuales van en horas decimales, tal como las publica la página de cada mes; los totales
@@ -2199,9 +2197,9 @@
 
 !!! success "Contador total"
 
-    **303.582 minutos** (5.059 h 42 min)
+    **302.622 minutos** (5.043 h 42 min)
 
-    Junio 499 h 12 min + julio 500 h 00 min + agosto 803 h 30 min + septiembre 839 h 00 min + octubre 799 h 30 min + noviembre 808 h 00 min + diciembre 810 h 30 min.
+    Junio 499 h 12 min + julio 500 h 00 min + agosto 803 h 30 min + septiembre 839 h 00 min + octubre 799 h 30 min + noviembre 808 h 00 min + diciembre 794 h 30 min.
 
     Es el **esfuerzo real ejecutado**, no la imputación. A efectos de imputación, agosto cerró por 700 h con
     103 h 30 min trasladadas a septiembre, septiembre cerró por 850 h con 92 h 30 min trasladadas a octubre,
