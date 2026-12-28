@@ -177,10 +177,6 @@ class VistasProtegidasPorCapacidadTests(TestCase):
         self.client.force_login(self._user_con("ciudadano.ver"))
         self.assertEqual(self.client.get(reverse("legajos:ciudadanos")).status_code, 200)
 
-    def test_dashboard_sin_capacidad_redirige(self):
-        self.client.force_login(self._user_con("ciudadano.ver"))  # no tiene dashboard.ver
-        self.assertEqual(self.client.get(reverse("legajos:dashboard_contactos")).status_code, 302)
-
 
 class PortalCiudadanoSinLegajoTests(TestCase):
     """SEC-29: el portal ciudadano está apagado, pero el marcador sigue separando

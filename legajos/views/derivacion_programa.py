@@ -31,7 +31,7 @@ def aceptar_derivacion_programa(request, derivacion_id):
 
     if derivacion.estado != "PENDIENTE":
         messages.warning(request, "Esta derivación ya fue procesada.")
-        return redirect("legajos:programa_detalle", pk=derivacion.programa_destino.id)
+        return redirect("legajos:ciudadano_detalle", pk=derivacion.ciudadano_id)
 
     try:
         result = DerivacionProgramaService.accept_derivacion(
@@ -42,7 +42,7 @@ def aceptar_derivacion_programa(request, derivacion_id):
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
 
-    return redirect("legajos:programa_detalle", pk=derivacion.programa_destino.id)
+    return redirect("legajos:ciudadano_detalle", pk=derivacion.ciudadano_id)
 
 
 @requiere("ciudadano.editar")
@@ -52,7 +52,7 @@ def rechazar_derivacion_programa(request, derivacion_id):
 
     if derivacion.estado != "PENDIENTE":
         messages.warning(request, "Esta derivación ya fue procesada.")
-        return redirect("legajos:programa_detalle", pk=derivacion.programa_destino.id)
+        return redirect("legajos:ciudadano_detalle", pk=derivacion.ciudadano_id)
 
     try:
         result = DerivacionProgramaService.reject_derivacion(
@@ -66,4 +66,4 @@ def rechazar_derivacion_programa(request, derivacion_id):
     except Exception as exc:
         messages.error(request, f"Error al rechazar derivación: {exc}")
 
-    return redirect("legajos:programa_detalle", pk=derivacion.programa_destino.id)
+    return redirect("legajos:ciudadano_detalle", pk=derivacion.ciudadano_id)

@@ -6,13 +6,9 @@ capacidad es un control muerto: el buscador pegaba a `/api/buscar-ciudadanos/`,
 recibía 403 y vaciaba la lista en silencio, sin aviso ni error en consola.
 """
 
-import re
-
-from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
-from django.template import Context, Template
-from django.test import SimpleTestCase, TestCase
+from django.test import TestCase
 from django.urls import reverse
 
 from core import rbac
@@ -60,14 +56,16 @@ class InicioSinCapacidadesTests(TestCase):
 
 
 class InicioConCapacidadesTests(TestCase):
-    def test_con_reporte_ver_ofrece_reportes(self):
+    def test_con_reporte_ver_tampoco_ofrece_reportes(self):
+        """Reportes de legajos sale en cero: se sacó del inicio y del menú."""
         agente = User.objects.create_user("inicio-reportes", password="Clave-Seg-2026x")
         agente.groups.add(_rol_con("Reportes (inicio)", ["reporte.ver"]))
         self.client.force_login(agente)
 
         html = self.client.get("/inicio/").content.decode()
 
-        self.assertIn(f'href="{reverse("legajos:reportes")}" class="acceso-btn"', html)
+        self.assertNotIn(f'href="{reverse("legajos:reportes")}"', html)
+        self.assertNotIn("<h2>Accesos rápidos</h2>", html)
 
     def test_con_ciudadano_ver_vuelve_el_buscador(self):
         agente = User.objects.create_user("inicio-con-caps", password="Clave-Seg-2026x")
@@ -77,10 +75,12 @@ class InicioConCapacidadesTests(TestCase):
         html = self.client.get("/inicio/").content.decode()
 
         self.assertIn('class="search-input"', html)
-        self.assertIn("<h2>Mi trabajo de hoy</h2>", html)
-        # Sin derivaciones pendientes y con la capacidad para verlas, el mensaje
-        # optimista sí corresponde.
-        self.assertIn("Todo al día", html)
+
+    def test_no_dibuja_el_panel_de_derivaciones(self):
+        """Ninguna pantalla crea ni acepta derivaciones entre programas: el panel llevaba a un legajo sin ellas."""
+        self.client.force_login(User.objects.create_superuser("inicio-derivaciones", password="x"))
+
+        self.assertNotContains(self.client.get("/inicio/"), "Derivaciones pendientes")
 
     def test_con_dashboard_ver_vuelve_el_grafico_de_tendencias(self):
         agente = User.objects.create_user("inicio-tendencias", password="Clave-Seg-2026x")
@@ -90,14 +90,3 @@ class InicioConCapacidadesTests(TestCase):
         html = self.client.get("/inicio/").content.decode()
 
         self.assertIn('id="chartTendencias"', html)
-
-
-class DerivacionesPendientesEnLaBajadaTests(SimpleTestCase):
-    """«derivación» pierde la tilde en plural: agregarle «es» escribía «derivaciónes»."""
-
-    def test_singular_y_plural(self):
-        origen = (settings.BASE_DIR / "templates" / "inicio.html").read_text(encoding="utf-8")
-        frase = re.search(r"Tenés <strong.*?</strong>", origen).group()
-        for cantidad, texto in ((1, "1 derivación pendiente<"), (2, "2 derivaciones pendientes<")):
-            with self.subTest(cantidad=cantidad):
-                self.assertIn(texto, Template(frase).render(Context({"derivaciones_pendientes_count": cantidad})))

@@ -4,7 +4,7 @@ Hasta la auditoría oct-2026 todas estas vistas llevaban **solo**
 ``@login_required``: cualquier cuenta de backoffice —un rol de Becas, uno de
 Dispositivos, el usuario recién creado sin un solo rol— listaba los documentos
 de cualquier ciudadano, los borraba con un ``DELETE`` (hard delete, sin papelera)
-y leía su timeline, sus alertas y su score de riesgo. El barrido de RED-89 lo
+y leía sus alertas. El barrido de RED-89 lo
 midió ruta por ruta. Acá se cierra con capacidades:
 
 - ``ciudadano.ver`` para leer (SEC-10 en los archivos, SEC-11 en el resto).
@@ -14,21 +14,18 @@ midió ruta por ruta. Acá se cierra con capacidades:
 
 RED-39 (Ola 7): estas vistas eran uno de los cinco sobres de error del
 backoffice —``{"success": False, "error": ...}`` y, en el camino feliz de la
-subida, ``{"success": True, "mensaje": ...}``— y ``ciudadano_detail.html`` lee
+subida, ``{"success": True, "mensaje": ...}``— y ``solapas/_archivos.html`` lee
 esas tres claves a mano, sin fallback. Ahora todas pasan por ``core/http.py``,
 que agrega ``ok`` y ``message``; **las claves de hoy siguen viajando** como
 ``heredadas``, porque una pantalla abierta durante el deploy sigue leyendo las
 viejas. El dia que se mida que nadie las lee, se borra el ``heredadas`` y nada
 mas. Las vistas de **lectura** conservan ademas su carga degradada
-(``results``/``count``/``eventos`` en cero), que es lo que evita que el panel
+(``results``/``count`` en cero), que es lo que evita que el panel
 explote cuando el calculo falla.
 
-``timeline_ciudadano_api``, ``alertas_ciudadano_api`` y ``prediccion_riesgo_api``
-llevaban ``ciudadano.ver`` como **piso** mientras se decidía D-11. Resuelta la
-decisión (**D-11 = Sí**), las tres piden ``ciudadano.sensible``: el timeline, el
-texto de la alerta y el score de riesgo son datos sensibles del ciudadano, no
-una ficha de consulta. Es la segunda mitad de SEC-11, coordinada con el
-WebSocket de alertas (G1c-04), que pide la misma capacidad.
+``alertas_ciudadano_api`` pide ``ciudadano.sensible`` (**D-11 = Sí**): el texto de la
+alerta es un dato sensible del ciudadano, no una ficha de consulta. Es la segunda mitad
+de SEC-11, coordinada con el WebSocket de alertas (G1c-04), que pide la misma capacidad.
 """
 
 import logging
@@ -42,14 +39,10 @@ from core.rbac import requiere
 
 from ..models import Ciudadano, LegajoAtencion
 from ..selectors import (
-    build_ciudadano_actividades_payload,
     build_ciudadano_archivos_payload,
-    build_ciudadano_timeline_payload,
     build_legajo_archivos_payload,
-    build_legajo_evolucion_payload,
 )
 from ..services import AlertasService, ContactosFilesError, eliminar_archivo_de_objeto, subir_archivos_para_objeto
-from ..services.ml_predictor import RiskPredictor
 from .mensajes import ERROR_GENERICO
 
 logger = logging.getLogger(__name__)
@@ -57,7 +50,7 @@ logger = logging.getLogger(__name__)
 
 def _error(mensaje, *, status=400):
     """Error de una vista de escritura: el sobre unico mas las dos claves que
-    `ciudadano_detail.html` lee hoy (`data.success` y `data.error`)."""
+    `solapas/_archivos.html` lee hoy (`data.success` y `data.error`)."""
     return error_json(mensaje, status=status, heredadas={"success": False, "error": mensaje})
 
 
@@ -65,19 +58,6 @@ def _error_con_lista(mensaje):
     """Igual, para las vistas que listan: el front recorre `data.results` sin
     mirar el status, asi que la lista vacia y su contador viajan igual."""
     return error_json(mensaje, status=500, heredadas={"results": [], "count": 0, "error": mensaje})
-
-
-@login_required
-@requiere("ciudadano.ver")
-def actividades_ciudadano_api(request, ciudadano_id):
-    """API para obtener todas las actividades de un ciudadano"""
-    try:
-        return JsonResponse(build_ciudadano_actividades_payload(ciudadano_id))
-    except Http404:
-        raise
-    except Exception:
-        logger.exception("Error armando las actividades del ciudadano %s", ciudadano_id)
-        return _error_con_lista(ERROR_GENERICO)
 
 
 @login_required
@@ -119,7 +99,7 @@ def _subir_archivos(request, instance):
         return _error(ERROR_GENERICO, status=500)
 
     resumen = f"{len(archivos_subidos)} archivo(s) subido(s) exitosamente"
-    # `ciudadano_detail.html:1245` lee el resumen en `mensaje`, no en `message`.
+    # `solapas/_archivos.html` lee el resumen en `mensaje`, no en `message`.
     return ok_json(message=resumen, archivos=archivos_subidos, heredadas={"success": True, "mensaje": resumen})
 
 
@@ -225,66 +205,6 @@ def cerrar_alerta_api(request, alerta_id):
     if not success:
         return _error("Alerta no encontrada", status=404)
     return ok_json(heredadas={"success": True})
-
-
-@login_required
-@requiere("ciudadano.sensible")  # D-11 = Sí: el contenido es sensible (SEC-11, Ola 2)
-def prediccion_riesgo_api(request, ciudadano_id):
-    """API para obtener predicción de riesgo con IA"""
-    ciudadano = get_object_or_404(Ciudadano, id=ciudadano_id)
-    try:
-        return JsonResponse(RiskPredictor.obtener_prediccion_completa(ciudadano))
-    except Exception:
-        logger.exception("Error calculando la predicción de riesgo del ciudadano %s", ciudadano_id)
-        return error_json(
-            ERROR_GENERICO,
-            status=500,
-            # `ciudadano_detail.html:1361` entra directo a `data.abandono`: sin el
-            # esqueleto en cero, el panel de riesgo tira un TypeError.
-            heredadas={
-                "error": ERROR_GENERICO,
-                "abandono": {"score": 0, "nivel": "BAJO", "factores": []},
-                "evento_critico": {"score": 0, "nivel": "BAJO", "factores": []},
-                "recomendaciones": [],
-            },
-        )
-
-
-@login_required
-@requiere("ciudadano.ver")
-def evolucion_legajo_api(request, legajo_id):
-    """API para obtener datos de evolución de un legajo"""
-    try:
-        return JsonResponse(build_legajo_evolucion_payload(legajo_id))
-    except Http404:
-        raise
-    except Exception:
-        logger.exception("Error armando la evolución del legajo %s", legajo_id)
-        return error_json(
-            ERROR_GENERICO,
-            status=500,
-            heredadas={
-                "error": ERROR_GENERICO,
-                "total_seguimientos": 0,
-                "adherencia_promedio": None,
-                "objetivos_totales": 0,
-                "objetivos_cumplidos": 0,
-                "hitos": [],
-            },
-        )
-
-
-@login_required
-@requiere("ciudadano.sensible")  # D-11 = Sí: el contenido es sensible (SEC-11, Ola 2)
-def timeline_ciudadano_api(request, ciudadano_id):
-    """API para obtener línea temporal de eventos del ciudadano"""
-    try:
-        return JsonResponse(build_ciudadano_timeline_payload(ciudadano_id))
-    except Http404:
-        raise
-    except Exception:
-        logger.exception("Error armando el timeline del ciudadano %s", ciudadano_id)
-        return error_json(ERROR_GENERICO, status=500, heredadas={"eventos": [], "count": 0, "error": ERROR_GENERICO})
 
 
 @login_required

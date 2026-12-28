@@ -34,7 +34,6 @@ from programas.services.cupo import (
     agregar_a_lista_espera,
     aprobar_de_oficio,
     aprobar_o_poner_en_espera,
-    estado_relevante_becas,
     motivo_bloqueo_aprobacion,
     promover_lista_espera,
 )
@@ -362,18 +361,6 @@ class PantallasDeLaConvocatoriaTests(TestCase):
         )
         self.assertTrue(form.is_valid(), form.errors)
         self.assertFalse(form.cleaned_data["ocupa_cupo"])
-
-
-class EstadoDeLaPersonaTests(SimpleTestCase):
-    def test_solo_informativa_dice_respondio_formulario(self):
-        self.assertEqual(estado_relevante_becas(set(), False, respondio_informativa=True)[0], "Respondió formulario")
-
-    def test_con_un_caso_con_beneficio_manda_ese(self):
-        self.assertEqual(estado_relevante_becas({E.APROBADO}, False, respondio_informativa=True)[0], "Beneficiario")
-        self.assertEqual(estado_relevante_becas({E.ENVIADO}, False, respondio_informativa=True)[0], "Pendiente")
-
-    def test_sin_informativas_no_cambia(self):
-        self.assertEqual(estado_relevante_becas({E.ENVIADO}, False)[0], "Pendiente")
 
 
 class TableroTests(SimpleTestCase):

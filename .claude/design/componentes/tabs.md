@@ -74,7 +74,8 @@ declarar el ARIA del contrato de arriba.
   evento en `window`.
 - Solapa que navega (`data-solapa-navega`, solo mientras su contenido no está cargado): su `@click` es
   `window.location.href='<url con ?tab=>'`; el atributo evita que pasar por ella con las flechas recargue la página.
-  Ver `arquetipos/detalle.md`.
+  Ver `arquetipos/detalle.md`. Si navegan todas (el legajo del ciudadano), los paneles que no se dibujan van vacíos con
+  `hidden`, para que cada `aria-controls` exista, y las solapas van sin ícono: son hasta ocho.
 - Solapa condicionada por permiso: el mismo `{% if %}` envuelve **el botón y el panel**.
 - Una acción de la pantalla que lleva a una solapa (un botón de «Qué hacer ahora» que dice «Anotar un contacto») solo cambia
   el estado del `x-data` (`@click="tab='contactos'"`), que el contenedor comparte con los modales; no escribe su propio manejo

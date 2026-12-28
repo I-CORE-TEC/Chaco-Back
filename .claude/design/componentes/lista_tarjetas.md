@@ -15,6 +15,9 @@ las únicas que entraron al CSS compilado.
   se ve (`hidden md:block` en el wrapper de la tabla, `md:hidden` en la lista), sin JS.
 - No es una grilla de tarjetas decorativa: es la misma lista, con otra forma, y sigue dentro de la card del listado.
 
+**Excepción:** el Resumen del legajo (`legajos/templates/legajos/solapas/_resumen.html`) repite este marcado a mano, con su
+`aria-label` y `data-lista-tarjetas`, porque el estado de un caso de Becas solo lo decide `_formulario_estado_badge.html`.
+
 ## Invocación
 
 ```django

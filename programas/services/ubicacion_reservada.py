@@ -20,6 +20,9 @@ from django.db.models import Exists, OuterRef, Q
 
 from programas.models import Dispositivo
 
+#: Lo que se lee en lugar del nombre de una institución de protección.
+UBICACION_RESERVADA = "Ubicación reservada"
+
 
 def q_sin_ubicacion_reservada(prefijo=""):
     """``Q`` que deja afuera los dispositivos cuyo tipo es de ubicación reservada.

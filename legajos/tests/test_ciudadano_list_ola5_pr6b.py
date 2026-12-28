@@ -94,7 +94,6 @@ class PantallaCanonicaTests(SimpleTestCase):
     def test_las_piezas_canonicas_reemplazan_a_las_copias(self):
         contenido = texto()
 
-        self.assertIn('{% include "components/_stat_card.html"', contenido)
         self.assertIn('{% include "components/_paginacion.html"', contenido)
         self.assertIn('{% include "components/_estado_vacio.html"', contenido)
         self.assertNotIn("page_obj.has_next", contenido)
