@@ -618,7 +618,13 @@
       url: '',
       grupos: [],
       repetibles: configRepetibles(),
-      f: { etiqueta: '', subtitulo: '', canal: 'ambos', texto: '', tipo: 'STRING', opciones: '', presentacion: 'LISTA', obligatorio: 'si', padre: '', texto_catalogo: '', repetible: false, etiqueta_fila: '', texto_boton: '', puede_ser_repetible: true },
+      f: { etiqueta: '', subtitulo: '', canal: 'ambos', texto: '', tipo: 'STRING', opciones: '', presentacion: 'LISTA', obligatorio: 'si', padre: '', texto_catalogo: '', repetible: false, etiqueta_fila: '', texto_boton: '', puede_ser_repetible: true, con_legajo: false, legajo: {}, preguntas: [] },
+      datosLegajo: [
+        { clave: 'nombre', titulo: 'Nombre' }, { clave: 'apellido', titulo: 'Apellido' },
+        { clave: 'genero', titulo: 'Sexo' }, { clave: 'documento', titulo: 'Documento' },
+        { clave: 'fecha_nacimiento', titulo: 'Fecha de nacimiento' }, { clave: 'provincia', titulo: 'Provincia de nacimiento' },
+        { clave: 'localidad', titulo: 'Localidad de nacimiento' }, { clave: 'parentesco', titulo: 'Parentesco' }
+      ],
       cond: { clave: '', titulo: '', modo: 'todas', reglas: [], fuentes: [], error: '', tenia: false },
 
       init: function () {
@@ -644,6 +650,11 @@
           f.etiqueta_fila = (dato && dato.repetible && dato.repetible.etiqueta_fila) || '';
           f.texto_boton = (dato && dato.repetible && dato.repetible.texto_boton) || '';
           f.puede_ser_repetible = dato ? dato.puede_ser_repetible !== false : true;
+          var legajos = (dato && dato.repetible && dato.repetible.legajos) || null;
+          f.con_legajo = !!legajos;
+          f.legajo = Object.assign({}, legajos || {});
+          f.preguntas = dato ? (datos.items || []).filter(function (it) { return it.padre === dato.clave && it.tipo === 'campo'; })
+            .map(function (it) { return { clave: it.clave, titulo: it.titulo }; }) : [];
           this.url = dato ? urlDe('editar', dato.clave) : urlDe('grupo');
         } else if (detail.modal === 'texto') {
           f.texto = dato ? (dato.texto || '') : '';

@@ -20,6 +20,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic.detail import DetailView
 
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin, puede_alguna
 from programas.models import Formulario, ListaEspera, Relevamiento, Segmento
 from programas.services.autorizacion import (
@@ -44,7 +45,7 @@ from programas.services.resolucion_caso import informar_a_siis
 CAP_CUPO_VER = "becas.cupo.ver"
 CAP_BENEFICIARIO_VER = "becas.beneficiario.ver"
 CAP_BENEFICIARIO_EDITAR = "becas.beneficiario.editar"
-CUPO_PAGE_SIZE = 50
+CUPO_PAGE_SIZE = POR_PAGINA
 
 
 #: Los cinco JSON del caso. Ninguna de las tres tablas de esta pantalla los abre: lista

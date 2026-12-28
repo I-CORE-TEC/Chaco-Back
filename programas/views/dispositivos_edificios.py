@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import ListView, TemplateView
 
+from core.paginacion import POR_PAGINA
 from programas.mixins_dispositivos import DispositivoProgramaPermissionMixin
 from programas.models import Edificio
 from programas.selectors.edificios import (
@@ -42,7 +43,7 @@ class EdificioListView(DispositivoProgramaPermissionMixin, ListView):
 
     capacidad_requerida = CAP_VER_EDIFICIOS
     template_name = "programas/dispositivos/edificios/list.html"
-    paginate_by = 25
+    paginate_by = POR_PAGINA
     context_object_name = "edificios"
 
     def _filtros(self):

@@ -206,7 +206,7 @@ cuando la URL trae `?derivar=<id>` (variante «abierto por parámetro GET»): la
                   <td class="nodo-td text-center">{{ fila.total }}</td>
                 </tr>
                 {% endfor %}
-                <tr>
+                <tr data-paginador-fijo>
                   <td class="nodo-td text-heading font-bold">Total</td>
                   <td class="nodo-td text-center text-heading font-bold">{{ personas.total_femenino }}</td>
                   <td class="nodo-td text-center text-heading font-bold">{{ personas.total_masculino }}</td>

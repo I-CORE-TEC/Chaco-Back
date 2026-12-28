@@ -42,6 +42,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from core.paginacion import POR_PAGINA
 from core.rbac import puede
 from programas.api.throttles import rechazo_para_mostrar
 from programas.forms_emergencia import aviso_identidad_a_revisar
@@ -74,7 +75,7 @@ Estado = CasoEmergencia.Estado
 TEMPLATES = "programas/emergencia/dispositivo/"
 
 #: Filas por página de cada lista de «Llegadas» (derivaciones por recibir, ingresos en curso).
-LLEGADAS_POR_PAGINA = 25
+LLEGADAS_POR_PAGINA = POR_PAGINA
 
 SIN_ALCANCE_PARA_INGRESAR_IGUAL = (
     "Ingresar a una familia sin derivación lo puede hacer quien tiene a cargo la institución o alguno de sus "

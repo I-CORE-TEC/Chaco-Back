@@ -11,6 +11,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from core import rbac
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin
 from users.forms.roles import RolForm
 from users.selectors.roles import (
@@ -39,7 +40,7 @@ class RolListView(_RolesPermMixin, TemplateView):
     template_name = "rol/rol_list.html"
     # El listado paginaba «1 de 1» con los dos botones deshabilitados y la tabla
     # entera debajo: un pie que afirmaba algo falso (FE-17). Pagina de verdad.
-    por_pagina = 25
+    por_pagina = POR_PAGINA
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
