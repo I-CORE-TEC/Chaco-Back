@@ -27,7 +27,7 @@ def buscar_ciudadanos_rapido(q):
     if q.isdigit():
         qs = qs.filter(dni=q)
     elif codigo := inicio_de_codigo_sin_documento(q):
-        qs = qs.filter(codigo_sin_documento__startswith=codigo)
+        qs = qs.filter(codigo_sin_documento__istartswith=codigo)
     elif len(q) >= 3:
         qs = qs.filter(Q(nombre__icontains=q) | Q(apellido__icontains=q))
     else:
@@ -54,7 +54,7 @@ def buscar_ciudadanos_rapido(q):
 def get_ciudadanos_queryset(search=""):
     queryset = Ciudadano.objects.filter(activo=True)
     if codigo := inicio_de_codigo_sin_documento(search):
-        queryset = queryset.filter(codigo_sin_documento__startswith=codigo)
+        queryset = queryset.filter(codigo_sin_documento__istartswith=codigo)
     elif search:
         queryset = queryset.filter(
             Q(dni__icontains=search) | Q(nombre__icontains=search) | Q(apellido__icontains=search)

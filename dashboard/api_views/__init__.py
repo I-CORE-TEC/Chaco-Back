@@ -166,7 +166,7 @@ def buscar_ciudadanos(request):
         if query.isdigit():
             filtro = Q(dni__startswith=query)
         elif codigo := inicio_de_codigo_sin_documento(query):
-            filtro = Q(codigo_sin_documento__startswith=codigo)
+            filtro = Q(codigo_sin_documento__istartswith=codigo)
         else:
             filtro = Q(nombre__istartswith=query) | Q(apellido__istartswith=query)
         coincidencias = list(

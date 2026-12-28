@@ -125,10 +125,11 @@ _INICIO_DE_CODIGO = re.compile(r"[A-Z]{2}[0-9]{2}([A-Z]|[A-Z]{2}(-[0-9]*)?)?")
 
 
 def inicio_de_codigo_sin_documento(texto):
-    """Lo buscado, listo para un ``startswith``, si es un código entero o empezado; si no, ``""``.
+    """Lo buscado, listo para un ``istartswith``, si es un código entero o empezado; si no, ``""``.
 
     Los buscadores preguntan esto antes de mirar la columna: sumarla con un ``OR`` a la búsqueda
-    por nombre la sacaría del índice en todas las demás.
+    por nombre la sacaría del índice en todas las demás. Va con ``istartswith``: en MySQL,
+    ``startswith`` es ``LIKE BINARY`` y no usa el índice de la columna.
     """
     texto = str(texto or "").strip().upper()
     return texto if _INICIO_DE_CODIGO.fullmatch(texto) else ""

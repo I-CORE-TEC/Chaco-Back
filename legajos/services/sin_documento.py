@@ -38,7 +38,7 @@ def base_del_codigo(nombre, apellido, fecha_nacimiento, sigla):
 
 
 def _ultimo_numero(base):
-    codigos = Ciudadano.objects.filter(codigo_sin_documento__startswith=f"{base}-").values_list(
+    codigos = Ciudadano.objects.filter(codigo_sin_documento__istartswith=f"{base}-").values_list(
         "codigo_sin_documento", flat=True
     )
     # Se compara como número: como texto, «-10» queda antes que «-2».
@@ -83,15 +83,19 @@ def validar_datos(datos):
     return errores
 
 
+def _comparable(texto):
+    return " ".join(sin_tildes(texto).lower().split())
+
+
 def legajos_parecidos(apellido, fecha_nacimiento):
     """Los legajos con ese apellido y esa fecha de nacimiento, tengan DNI o no.
 
     El nombre no se compara: suele venir abreviado o con otro orden. Las tildes se sacan en
     Python porque no todos los motores las ignoran igual.
     """
-    buscado = sin_tildes(apellido).strip().lower()
+    buscado = _comparable(apellido)
     candidatos = Ciudadano.objects.filter(activo=True, fecha_nacimiento=fecha_nacimiento).order_by("nombre", "pk")
-    return [persona for persona in candidatos if sin_tildes(persona.apellido).strip().lower() == buscado]
+    return [persona for persona in candidatos if _comparable(persona.apellido) == buscado]
 
 
 def crear_sin_documento(datos):

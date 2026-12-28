@@ -4,7 +4,7 @@ from core.models import Localidad, Provincia
 from programas.services.catalogo_geografico import catalogos_geograficos
 
 from ..models import Ciudadano
-from ..services.sin_documento import LOCALIDAD_DE_OTRA_PROVINCIA, OBLIGATORIO, validar_datos
+from ..services.sin_documento import LOCALIDAD_DE_OTRA_PROVINCIA, validar_datos
 from .ciudadanos import INPUT_CLASS
 
 ARGENTINA = "argentina"
@@ -74,13 +74,13 @@ class SinDocumentoForm(forms.Form):
         datos = super().clean()
         if datos.get("nacio_en") == OTRO_PAIS:
             datos["provincia"] = datos["localidad"] = None
-            if not datos.get("pais") and "pais" not in self.errors:
-                self.add_error("pais", OBLIGATORIO)
         else:
             datos["pais"] = ""
             self._resolver_lugar(datos)
         for campo, mensaje in validar_datos(datos).items():
-            if campo not in self.errors and not (campo == "provincia" and self.nacio_afuera):
+            if campo == "provincia" and self.nacio_afuera:
+                campo = "pais"  # Sin país, el servicio supone Argentina: lo que falta es el país.
+            if campo not in self.errors:
                 self.add_error(campo, mensaje)
         return datos
 

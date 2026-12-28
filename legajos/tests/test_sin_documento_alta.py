@@ -124,6 +124,10 @@ class ParecidosTests(BaseAlta):
         Ciudadano.objects.create(dni="30111224", nombre="Ana", apellido="Sosa", fecha_nacimiento=date(1980, 1, 1))
         self.assertEqual({p.pk for p in legajos_parecidos("paz", date(1980, 1, 1))}, {ana.pk, con_dni.pk})
 
+    def test_un_espacio_de_mas_no_lo_esconde(self):
+        persona = self.crear(apellido="De la Cruz")
+        self.assertEqual(legajos_parecidos("De  la  cruz", date(1980, 1, 1)), [persona])
+
     def test_avisa_antes_de_crear_y_deja_seguir(self):
         previa = self.crear()
         respuesta = self.alta()

@@ -55,9 +55,6 @@ class ConsultaRenaperForm(forms.Form):
 class CiudadanoForm(forms.ModelForm):
     """Formulario para crear/editar ciudadanos con datos de RENAPER"""
 
-    #: Se edita un legajo sin DNI: puede seguir así o recibirlo (Cambio 701).
-    sin_documento = False
-
     class Meta:
         model = Ciudadano
         labels = {"dni": "DNI", "genero": "Género", "telefono": "Teléfono", "domicilio": "Domicilio actual"}
@@ -158,8 +155,6 @@ class CiudadanoForm(forms.ModelForm):
         no se guardaba nada —ni el teléfono—. Corregir esos DNI es un trabajo aparte
         (`manage.py listar_dni_no_normalizados`, P-17) y lo hace quien puede editarlo.
         """
-        if self.sin_documento and not self.cleaned_data.get("dni"):
-            return None
         anterior = self.instance.dni if self.instance.pk else None
         return validar_dni_ingresado(self.cleaned_data.get("dni"), anterior=anterior)
 
@@ -307,8 +302,10 @@ class CiudadanoUpdateForm(CiudadanoForm):
                 self.fields["estado_migratorio"].initial = self.instance.estado_migratorio
 
     def clean_dni(self):
+        if self.sin_documento and not self.cleaned_data.get("dni"):
+            return None
         dni = super().clean_dni()
-        if self.sin_documento and dni and CiudadanosService.existe_con_dni(dni):
+        if self.sin_documento and CiudadanosService.existe_con_dni(dni):
             raise forms.ValidationError(DNI_DE_OTRO_LEGAJO)
         return dni
 
