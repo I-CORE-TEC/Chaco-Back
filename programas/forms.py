@@ -1711,6 +1711,23 @@ class RequisitoNativoForm(_PresentacionMixin, _OpcionesMixin):
         )
 
 
+def form_requisito_del_constructor(objeto, post):
+    """El form de la pantalla del catálogo, alimentado desde el lápiz del constructor (Cambio 708).
+
+    El modal manda solo texto, tipo, opciones, presentación, obligatorio y canal: lo demás
+    (destino SIIS, orden, grupo, activo, fuente) sale de ``objeto`` y queda como estaba.
+    """
+    clase = PreguntaGlobalForm if isinstance(objeto, PreguntaGlobal) else RequisitoNativoForm
+    datos = forms.model_to_dict(objeto, fields=clase._meta.fields)
+    datos["opciones_texto"] = "\n".join(objeto.opciones or [])
+    for campo in ("texto", "tipo", "opciones_texto", "presentacion", "obligatorio", "canal"):
+        if campo in post:
+            datos[campo] = post[campo]
+    if clase is PreguntaGlobalForm:
+        return PreguntaGlobalForm(datos, instance=objeto)
+    return RequisitoNativoForm(datos, instance=objeto, segmento=objeto.segmento, subsegmento=objeto.subsegmento)
+
+
 class AsignacionCoordinadorForm(forms.ModelForm):
     """Asigna un coordinador (usuario con rol Coordinador) a un segmento."""
 

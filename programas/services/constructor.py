@@ -133,6 +133,22 @@ def datos(diseno, items):
     }
 
 
+def edicion_de_catalogo(objeto):
+    """Lo que el modal necesita para editar un requisito del catálogo en el lugar.
+    Los bloqueos son los de ``PreguntaGlobalForm``: acá solo se dibujan."""
+    protegido = bool(getattr(objeto, "protegido", False))
+    return {
+        "texto": objeto.texto,
+        "tipo": objeto.tipo,
+        "opciones": objeto.opciones or [],
+        "presentacion": objeto.presentacion or PresentacionCampo.LISTA,
+        "obligatorio": bool(objeto.obligatorio),
+        "canal": objeto.canal,
+        "tipo_fijo": protegido or bool(getattr(objeto, "fuente_opciones", None)),
+        "obligatorio_fijo": bool(getattr(objeto, "es_identidad", False)),
+    }
+
+
 def arbol(items):
     """``[(grupo, [hijos])]`` para el parcial; los sueltos (no debería haber)
     van bajo ``None``."""

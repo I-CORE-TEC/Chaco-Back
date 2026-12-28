@@ -27,16 +27,28 @@ from django.views import View
 from django.views.decorators.http import require_POST
 
 from core.http import error_json, ok_json
-from core.rbac import CapacidadRequeridaMixin, requiere
-from programas.forms import ItemCampoPropioForm, ItemEtiquetaForm, ItemGrupoForm, ItemTextoForm
+from core.rbac import CapacidadRequeridaMixin, puede, requiere
+from programas.forms import (
+    ItemCampoPropioForm,
+    ItemEtiquetaForm,
+    ItemGrupoForm,
+    ItemTextoForm,
+    form_requisito_del_constructor,
+)
 from programas.models import CanalFormulario, PresentacionCampo, TipoCampo
 from programas.services import constructor
-from programas.services.autorizacion import convocatorias_visibles, puede_gestionar_segmento
+from programas.services.autorizacion import (
+    convocatorias_visibles,
+    puede_gestionar_segmento,
+    tiene_alcance_sobre_requisito,
+)
 from programas.services.diseno import generar_por_defecto, items_ordenados, obtener_o_crear_diseno
 from programas.validadores import validar_condicion_json
 from programas.views.ajax_utils import ajax_errors
 
 CAP_CONVOCATORIA_EDITAR = "becas.convocatoria.editar"
+CAP_PREGUNTA_EDITAR = "becas.pregunta.editar"
+CAP_REQUISITO_EDITAR = "becas.requisito.editar"
 TARGET = "#constructor-items"
 PARTIAL = "programas/becas/formulario/_constructor_items.html"
 
@@ -93,6 +105,42 @@ DisenoInvalido = constructor.DisenoInvalido
 _operadores = constructor.operadores
 
 
+def _editor_de_catalogo(user, convocatoria):
+    """``item -> ¿puede editar su requisito del catálogo desde acá?``: la misma capacidad
+    y el mismo alcance que la pantalla del catálogo. Resuelve cada ancla una sola vez."""
+    preguntas = puede(user, CAP_PREGUNTA_EDITAR)
+    requisitos = puede(user, CAP_REQUISITO_EDITAR)
+    anclas = {}
+
+    def puede_editar(item):
+        if item.pregunta_id:
+            return preguntas
+        if not (requisitos and item.requisito_id):
+            return False
+        req = item.requisito
+        ancla = (req.programa_id, req.segmento_id, req.subsegmento_id)
+        if ancla not in anclas:
+            anclas[ancla] = tiene_alcance_sobre_requisito(
+                user,
+                req,
+                segmento=convocatoria.segmento if req.segmento_id == convocatoria.segmento_id else None,
+                subsegmento=(convocatoria.subsegmento if req.subsegmento_id == convocatoria.subsegmento_id else None),
+            )
+        return anclas[ancla]
+
+    return puede_editar
+
+
+def _datos(request, diseno, items):
+    """Los datos de la pantalla, con lo editable del catálogo para este usuario."""
+    datos = constructor.datos(diseno, items)
+    puede_editar = _editor_de_catalogo(request.user, diseno.convocatoria)
+    for item in items:
+        if item.es_campo and not item.es_propio and puede_editar(item):
+            item.ui["catalogo_edicion"] = constructor.edicion_de_catalogo(item.objeto_catalogo)
+    return datos
+
+
 def _contexto(request, diseno, avisos=None, items=None):
     if items is None:
         items = items_ordenados(diseno)
@@ -101,7 +149,7 @@ def _contexto(request, diseno, avisos=None, items=None):
         "diseno": diseno,
         "items": items,
         "arbol": constructor.arbol(items),
-        "datos": constructor.datos(diseno, items),
+        "datos": _datos(request, diseno, items),
         "avisos": avisos or {},
     }
 
@@ -142,6 +190,7 @@ class ConvocatoriaFormularioView(CapacidadRequeridaMixin, LoginRequiredMixin, Vi
                 "tipo_choices": [
                     (valor, texto) for valor, texto in TipoCampo.choices if valor not in TipoCampo.con_adjunto()
                 ],
+                "tipo_catalogo_choices": TipoCampo.choices,
                 "presentacion_choices": PresentacionCampo.choices,
                 "operadores": _operadores(),
                 "form_grupo": ItemGrupoForm(),
@@ -248,6 +297,32 @@ def formulario_item_editar(request, pk, clave):
         return ajax_errors(form)
 
     return _mutar(request, diseno, "Cambios guardados.", lambda: constructor.editar(item, form.cleaned_data))
+
+
+@login_required
+@requiere(CAP_CONVOCATORIA_EDITAR)
+@require_POST
+def formulario_catalogo_editar(request, pk, clave):
+    """Edita el requisito del catálogo de un ítem (y su etiqueta acá) sin salir del
+    constructor. El cambio rige para todos los formularios que usan ese requisito."""
+    diseno, _ = _diseno(request, pk, reconciliar_con_catalogo=False)
+    item = _item(diseno, clave)
+    if item.objeto_catalogo is None:
+        return error_json("Este ítem no viene del catálogo.")
+    if not _editor_de_catalogo(request.user, diseno.convocatoria)(item):
+        raise PermissionDenied("No tiene permiso para editar este requisito.")
+    etiqueta = ItemEtiquetaForm(request.POST)
+    if not etiqueta.is_valid():
+        return ajax_errors(etiqueta)
+    requisito = form_requisito_del_constructor(item.objeto_catalogo, request.POST)
+    if not requisito.is_valid():
+        return ajax_errors(requisito)
+
+    def guardar():
+        requisito.save()
+        constructor.editar(item, etiqueta.cleaned_data)
+
+    return _mutar(request, diseno, "Requisito actualizado.", guardar)
 
 
 @login_required

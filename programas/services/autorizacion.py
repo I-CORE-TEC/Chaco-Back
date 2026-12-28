@@ -363,6 +363,19 @@ def convocatorias_visibles(user, programa=None):
 # una sola, y la usan también los reportes, el dashboard, el cupo y la solapa
 # del legajo, que antes no la aplicaban.
 # ---------------------------------------------------------------------------
+def tiene_alcance_sobre_requisito(user, requisito, segmento=None, subsegmento=None):
+    """El alcance según el ancla del requisito: subsegmento → **ese** subsegmento;
+    segmento → configuración del segmento; programa → solo el Administrador (SEC-30).
+
+    ``segmento`` / ``subsegmento``: el ancla ya cargada, para no volver a leerla.
+    """
+    if requisito.subsegmento_id:
+        return puede_operar_subsegmento(user, subsegmento or requisito.subsegmento)
+    if requisito.segmento_id:
+        return puede_configurar_segmento(user, segmento or requisito.segmento)
+    return es_admin_becas(user)
+
+
 def puede_relevamiento_publico(user, programa=None):
     """¿El usuario ve los relevamientos de link público? (RN-P13).
 

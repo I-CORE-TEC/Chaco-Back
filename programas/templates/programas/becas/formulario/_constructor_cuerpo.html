@@ -198,16 +198,16 @@ Parámetros:
     </div>
   </div>
 
-  {# ── Modal: etiqueta de un campo del catálogo ── #}
+  {# ── Modal: campo del catálogo (etiqueta y, con permiso, el requisito: Cambio 708) ── #}
   <div x-show="mEtiqueta" x-cloak x-becas-modal="mEtiqueta" class="fixed inset-0 z-50 flex items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/50" style="backdrop-filter:blur(4px)" @click="mEtiqueta=false"></div>
-    <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden" @click.stop
+    <div class="relative bg-white rounded-2xl shadow-xl w-full max-h-[90vh] flex flex-col overflow-hidden" :class="f.catalogo ? 'max-w-lg' : 'max-w-md'" @click.stop
          role="dialog" aria-modal="true" aria-labelledby="cons-etiqueta-titulo">
-      {% include "programas/becas/_modal_header.html" with titulo="Etiqueta en este formulario" titulo_id="cons-etiqueta-titulo" icono="fa-tag" cerrar="mEtiqueta=false" %}
+      {% include "programas/becas/_modal_header.html" with titulo="Etiqueta en este formulario" titulo_id="cons-etiqueta-titulo" titulo_x_text="f.catalogo ? 'Editar requisito' : 'Etiqueta en este formulario'" icono="fa-tag" cerrar="mEtiqueta=false" %}
       <form method="post" :action="url" data-ajax data-reset="false" class="flex flex-col flex-1 min-h-0">
         {% csrf_token %}
         <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
-          <div class="rounded-lg bg-secondary px-4 py-3 text-sm">
+          <div class="rounded-lg bg-secondary px-4 py-3 text-sm" :hidden="f.catalogo">
             <p class="text-xs text-body-subtle">En el catálogo</p>
             <p class="text-heading font-medium" x-text="f.texto_catalogo"></p>
           </div>
@@ -216,7 +216,47 @@ Parámetros:
             <input id="ce-etiqueta" type="text" name="etiqueta" x-model="f.etiqueta" maxlength="240" class="nodo-field" placeholder="Vacío = el texto del catálogo">
             <p class="mt-1 text-xs text-fg-danger hidden" data-error="etiqueta"></p>
           </div>
-          <p class="text-xs text-body-subtle">El tipo, las opciones, la obligatoriedad y el canal de un requisito se cambian en el catálogo y rigen para todos los formularios.</p>
+          <p class="text-xs text-body-subtle" x-show="!f.catalogo">El tipo, las opciones, la obligatoriedad y el canal de un requisito se cambian en el catálogo y rigen para todos los formularios.</p>
+          {% if not sin_canal %}<template x-if="f.catalogo">
+            <div class="border-t border-light pt-5 space-y-5">
+              <p class="rounded-lg bg-warning-soft border border-warning-subtle px-4 py-3 text-xs text-body">Lo de abajo es el requisito del catálogo: el cambio rige para todos los formularios que lo usan.</p>
+              <div>
+                <label class="block text-sm font-medium text-heading mb-1" for="ce-texto">Texto <span class="text-fg-danger">*</span></label>
+                <input id="ce-texto" type="text" name="texto" x-model="f.texto" required class="nodo-field">
+                <p class="mt-1 text-xs text-fg-danger hidden" data-error="texto"></p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-sm font-medium text-heading mb-1" for="ce-tipo">Tipo de campo <span class="text-fg-danger">*</span></label>
+                  <select id="ce-tipo" name="tipo" x-model="f.tipo" class="nodo-field" :disabled="f.tipo_fijo">{% for val, label in tipo_catalogo_choices %}<option value="{{ val }}" :selected="f.tipo === '{{ val }}'">{{ label }}</option>{% endfor %}</select>
+                  <p class="mt-1 text-xs text-fg-danger hidden" data-error="tipo"></p>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-heading mb-1" for="ce-obligatorio">Obligatorio</label>
+                  <select id="ce-obligatorio" x-model="f.obligatorio" class="nodo-field" :disabled="f.obligatorio_fijo">
+                    <option value="si" :selected="f.obligatorio === 'si'">Obligatorio</option>
+                    <option value="" :selected="f.obligatorio === ''">Opcional</option>
+                  </select>
+                  <input type="hidden" name="obligatorio" :value="f.obligatorio ? 'True' : 'False'">
+                </div>
+              </div>
+              <div x-show="!f.tipo_fijo && (f.tipo === 'SELECTOR' || f.tipo === 'SELECTOR_MULTIPLE')">
+                <label class="block text-sm font-medium text-heading mb-1" for="ce-opciones">Opciones (una por línea) <span class="text-fg-danger">*</span></label>
+                <textarea id="ce-opciones" name="opciones_texto" x-model="f.opciones" rows="4" class="nodo-field"></textarea>
+                <p class="mt-1 text-xs text-fg-danger hidden" data-error="opciones_texto"></p>
+              </div>
+              <div x-show="!f.tipo_fijo && (f.tipo === 'SELECTOR' || f.tipo === 'SELECTOR_MULTIPLE')">
+                <label class="block text-sm font-medium text-heading mb-1" for="ce-presentacion">Presentación</label>
+                <select id="ce-presentacion" name="presentacion" x-model="f.presentacion" class="nodo-field">{% for val, label in presentacion_choices %}<option value="{{ val }}" :selected="f.presentacion === '{{ val }}'">{{ label }}</option>{% endfor %}</select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-heading mb-1" for="ce-canal">Se pide en</label>
+                <select id="ce-canal" name="canal" x-model="f.canal" class="nodo-field">{% for val, label in canal_choices %}<option value="{{ val }}" :selected="f.canal === '{{ val }}'">{{ label }}</option>{% endfor %}</select>
+              </div>
+              <p class="text-xs text-fg-danger hidden" data-error="destino_siis"></p>
+              <p class="text-xs text-fg-danger hidden" data-error="__all__"></p>
+            </div>
+          </template>{% endif %}
         </div>
         {% include "programas/becas/_modal_footer.html" with cancelar="mEtiqueta=false" accion_texto="Guardar" accion_icono="fa-check" %}
       </form>
