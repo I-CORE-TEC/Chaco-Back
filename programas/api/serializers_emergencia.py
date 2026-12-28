@@ -92,7 +92,10 @@ class CasoEmergenciaEnvioSerializer(serializers.Serializer):
     traslado = texto(help_text=f"Obligatorio. Fuerza que traslada: {_TRASLADOS}.")
     traslado_otro = texto(help_text="Obligatorio si `traslado` es `OTRA`.")
     dni = texto(
-        help_text="Obligatorio. DNI del responsable; solo números; admite puntos, guiones o espacios. Con letras, 400."
+        help_text=(
+            "Obligatorio salvo con `sin_documento`. DNI del responsable; solo números; admite puntos, guiones o "
+            "espacios. También su código de quien no tiene documento (`MF97BA-1`). Con otras letras, 400."
+        )
     )
     nombre = texto(
         help_text=(
@@ -107,6 +110,19 @@ class CasoEmergenciaEnvioSerializer(serializers.Serializer):
         )
     )
     fecha_nacimiento = serializers.DateField(required=False, allow_null=True, default=None)
+    sin_documento = _aviso(
+        help_text=(
+            "El responsable no tiene documento: `dni` va vacío y son obligatorios `nombre`, `apellido`, `sexo`, "
+            "`fecha_nacimiento` y dónde nació. Nace su legajo con un código."
+        )
+    )
+    sexo = texto(help_text="`F`, `M` o `X`. Solo se usa con `sin_documento`.")
+    provincia_nacimiento = texto(help_text="Nombre de la provincia. Con `sin_documento`, esta o `pais_nacimiento`.")
+    localidad_nacimiento = texto(help_text="Opcional: nombre de la localidad de esa provincia.")
+    pais_nacimiento = texto(help_text="Solo si nació en otro país; sin provincia.")
+    otra_persona = _aviso(
+        help_text="Confirma que es otra persona después del 400 en `otra_persona` (puede que ya tenga legajo)."
+    )
     telefono = texto()
     documento_extraviado = _aviso(help_text="Perdió el documento pero sabe el número.")
     identidad_en_conflicto = _aviso(
@@ -197,12 +213,19 @@ class CasoEmergenciaCreadoSerializer(serializers.ModelSerializer):
         )
     )
 
+    codigo_sin_documento = serializers.SerializerMethodField(
+        help_text="Aditiva. El código del responsable que no tiene documento; vacío si tiene DNI."
+    )
+
     def get_ya_tenia_caso(self, caso) -> bool:
         return caso.familia_ya_tenia_caso
 
+    def get_codigo_sin_documento(self, caso) -> str:
+        return caso.grupo.responsable.codigo_si_no_tiene_dni
+
     class Meta:
         model = CasoEmergencia
-        fields = ["id", "numero", "prioridad", "total_declarado", "ya_tenia_caso"]
+        fields = ["id", "numero", "prioridad", "total_declarado", "ya_tenia_caso", "codigo_sin_documento"]
         read_only_fields = fields
 
 
@@ -309,6 +332,7 @@ class PersonaDelIntegranteSerializer(serializers.Serializer):
     id = serializers.IntegerField(help_text="`id` del legajo.")
     nombre = serializers.CharField(help_text="«Apellido, Nombre».")
     dni = serializers.CharField()
+    codigo_sin_documento = serializers.CharField(help_text="Su código si no tiene documento; si no, vacío.")
 
 
 class PlazaDelIntegranteSerializer(serializers.Serializer):
@@ -419,9 +443,15 @@ class ResponsableSerializer(serializers.Serializer):
     nombre = serializers.CharField(source="grupo.responsable.nombre")
     apellido = serializers.CharField(source="grupo.responsable.apellido")
     dni = serializers.CharField(source="grupo.responsable.dni_o_vacio")
+    codigo_sin_documento = serializers.SerializerMethodField(
+        help_text="Aditiva. El código de quien no tiene documento; vacío si tiene DNI."
+    )
     identidad_a_revisar = IdentidadDeclaradaSerializer(
         source="identidad_pendiente", allow_null=True, help_text=_IDENTIDAD_A_REVISAR_HELP
     )
+
+    def get_codigo_sin_documento(self, caso) -> str:
+        return caso.grupo.responsable.codigo_si_no_tiene_dni
 
 
 class GrupoDeLaDerivacionSerializer(serializers.ModelSerializer):

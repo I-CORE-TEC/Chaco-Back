@@ -82,6 +82,7 @@ CLAVES_FORMULARIO = [
     "motivo_rechazo",
     "validado_renaper",
     "ciudadano",
+    "ciudadano_codigo",
     "ciudadano_dni",
     "ciudadano_nombre",
     "ciudadano_apellido",

@@ -33,6 +33,7 @@ from legajos.models import Ciudadano
 from legajos.services import CiudadanosService
 from programas.models import Plaza, ReservaPlaza, Sector
 from programas.services.dispositivos import bloquear_instituciones, dispositivos_en_alcance, q_edificios_en_alcance
+from programas.services.emergencia_sin_documento import alta_sin_documento
 from programas.services.estadias import (
     CAP_ADMITIR,
     ingresar_persona,
@@ -282,6 +283,8 @@ def confirmar_ingreso(
     with transaction.atomic():
         if ciudadano_id:
             ciudadano = Ciudadano.objects.get(pk=ciudadano_id)
+        elif datos_manual and datos_manual.get("sin_documento"):
+            ciudadano = alta_sin_documento(datos_manual, usuario)
         elif datos_manual:
             ciudadano = _alta_manual(datos_manual)
         else:
