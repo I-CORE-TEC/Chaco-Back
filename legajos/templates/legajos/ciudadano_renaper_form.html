@@ -7,6 +7,7 @@
 <div class="space-y-5">
   {% url 'legajos:ciudadanos' as url_ciudadanos %}
   {% page_header titulo="Nuevo ciudadano" bajada="Buscá a la persona en RENAPER por DNI y sexo. En el paso siguiente revisás los datos antes de crear la ficha." volver_url=url_ciudadanos volver_label="ciudadanos" %}
+    <a href="{% url 'legajos:ciudadano_sin_documento' %}" class="btn-nodo btn-tertiary btn-base"><i class="fas fa-id-card" aria-hidden="true"></i> No tiene documento</a>
   {% endpage_header %}
 
   <form method="post" class="bg-white rounded-xl border border-base shadow-sm p-6">

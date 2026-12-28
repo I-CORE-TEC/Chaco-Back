@@ -7,6 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
+from core.dni import documento_de
 from core.exportacion import celda_segura
 from core.rbac import requiere
 from programas.models import InscripcionPrograma
@@ -91,7 +92,7 @@ def exportar_reportes_csv(request):
                     legajo.codigo,
                     legajo.linked_ciudadano_apellido or "",
                     legajo.linked_ciudadano_nombre or "",
-                    legajo.linked_ciudadano_dni or "",
+                    documento_de(legajo.linked_ciudadano_dni, legajo.linked_ciudadano_codigo),
                     legajo.estado,
                     legajo.nivel_riesgo,
                     legajo.fecha_admision,

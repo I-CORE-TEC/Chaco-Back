@@ -127,6 +127,12 @@ solo pone etiqueta y error.
   Se declara con `{# arquetipo: formulario + vistaprevia #}`. Evidencia:
   `programas/templates/programas/becas/apariencias/form.html`.
 
+- **Alta que avisa un posible repetido** (persona sin documento, Cambio 701): el primer envío no crea si hay registros
+  parecidos; vuelve con una `_alerta` warning arriba de los campos, que los lista con link (`contenido_template`), y la
+  acción primaria pasa a «Crear igual». Viaja en un oculto cuáles se vieron, así otro parecido vuelve a frenar. Un campo
+  que depende de otro y usa `nodo-cascada-geo.js` se esconde con `:hidden`, no con `x-show`. Evidencia:
+  `legajos/templates/legajos/ciudadano_sin_documento_form.html`.
+
 - **Formulario de un destino con tabla de cantidades** (Cambio 586, «Nueva entrega» de kits de Emergencia).
   Dos surfaces `bg-white rounded-xl border border-base shadow-sm p-6`: primero «Destino» (un `<form method="get">`
   con el campo canónico, que no escribe nada) y, con el destino elegido, el `<form method="post">` con la tabla
