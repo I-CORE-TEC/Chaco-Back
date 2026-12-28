@@ -12,7 +12,7 @@
 
 -   :material-counter: **Avance**
 
-    Alcance en definición con el Ministerio
+    906 h de alcance estimado
 
 -   :material-clock-outline: **Horas del período**
 
@@ -21,16 +21,16 @@
 </div>
 
 !!! abstract "Objetivo"
-    Llevar a **producción** lo construido al cierre de la Versión 002 y completar la **operación del Programa Dispositivos** —stock y equipo por edificio, y lo que queda de la Versión 2, propuesto como **Versión 3**, cuando el Ministerio lo apruebe—. En paralelo, el Ministerio tiene para aprobar cuatro propuestas: la **Versión 3 de Dispositivos**, las **capacitaciones internas**, la **apariencia del link público** y las **novedades de versión**.
+    Llevar a **producción** lo construido al cierre de la Versión 002 y completar la **operación del Programa Dispositivos** —stock y equipo por edificio—. Incluye además tres propuestas ya analizadas —las **capacitaciones internas**, la **apariencia del link público** y las **novedades de versión**— y los requerimientos incorporados en diciembre. La **Versión 3 de Dispositivos** no se toma en esta versión.
 
 !!! info "Continuidad de la Versión 002"
     Esta versión toma los frentes que quedaron abiertos al [cierre de la Versión 002](version-002.md#que-continua-despues-del-cierre). El alcance se completa a medida que se acuerdan las definiciones con el Ministerio: acá se publica solo lo confirmado.
 
 ---
 
-## :material-lightbulb-on-outline: Propuestas analizadas, a aprobar
+## :material-lightbulb-on-outline: Propuestas incluidas en la versión
 
-Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar. Cada análisis cuenta el problema de hoy, qué se propone, las pantallas, las horas y las decisiones que tiene que tomar el Ministerio.
+Tres propuestas, analizadas y estimadas, que forman parte de esta versión. Cada análisis cuenta el problema de hoy, qué se propone, las pantallas, las horas y las decisiones que tiene que tomar el Ministerio.
 
 <div class="grid cards" markdown>
 
@@ -40,7 +40,7 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 
     Capacitaciones por módulo, con videos, lecturas y documentos, asignadas a quien corresponda y con el avance de cada persona.
 
-    :material-clock-outline: **156 h** a aprobar · Transversal
+    :material-clock-outline: **156 h** · Transversal
 
     [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-capacitaciones.md) · [Ver pantallas](../mockups/analisis-011-013.html#capacitaciones)
 
@@ -50,7 +50,7 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 
     Que el Ministerio cambie por sí mismo los colores, los logos, los textos y los datos de contacto del link de inscripción de Becas.
 
-    :material-clock-outline: **112 h** a aprobar · Becas
+    :material-clock-outline: **112 h** · Publicado en testing · Becas
 
     [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-apariencia-link-publico.md) · [Ver pantallas](../mockups/analisis-011-013.html#apariencia)
 
@@ -60,19 +60,9 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 
     Avisarle al usuario cuando sale una versión nueva y contarle qué trae, una sola vez y con un historial para volver a consultarlo.
 
-    :material-clock-outline: **102 h** a aprobar (86 h sistema web + 16 h app) · Transversal
+    :material-clock-outline: **102 h** (86 h sistema web + 16 h app) · Transversal
 
     [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-novedades-de-version.md) · [Ver pantallas](../mockups/analisis-011-013.html#novedades)
-
--   :material-home-city-outline: **Programa Dispositivos — Versión 3**
-
-    ---
-
-    Lo que la Versión 2 definió y el MVP no construyó: el circuito completo de la persona, los formularios con información sensible, el pase de guardia, la mirada de red, lo que falta del edificio y el programa Merenderos.
-
-    :material-clock-outline: **557 h** a aprobar (seis etapas que se aprueban por separado) · Dispositivos
-
-    [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-dispositivos-v3.md) · [Ver pantallas](../mockups/dispositivos-v3/v3/index.html)
 
 </div>
 
@@ -85,14 +75,14 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 | 1 | Publicación en producción de lo construido desde mediados de noviembre | Becas, Dispositivos y Transversal | Publicado en testing, a validar | — |
 | 2 | Stock por institución y edificio | Dispositivos | En desarrollo | A estimar |
 | 3 | Equipo por edificio en la app de campo | Dispositivos | Pendiente | A estimar |
-| 4 | [Programa Dispositivos — Versión 3](../funcionalidades/propuesta-dispositivos-v3.md) *(lo que queda de la Versión 2)* | Dispositivos | Propuesta, a aprobar | 557 h *(a aprobar, en seis etapas)* |
+| 4 | [Programa Dispositivos — Versión 3](../funcionalidades/propuesta-dispositivos-v3.md) *(lo que queda de la Versión 2)* | Dispositivos | No se toma en esta versión | — |
 | 5 | Análisis funcional de la Versión 2.2 de Dispositivos | Dispositivos | En análisis | — |
-| 6 | [Capacitaciones internas](../funcionalidades/propuesta-capacitaciones.md) | Transversal | Propuesta, a aprobar | 156 h *(a aprobar)* |
-| 7 | [Apariencia del link público](../funcionalidades/propuesta-apariencia-link-publico.md) | Becas | Propuesta, a aprobar | 112 h *(a aprobar)* |
+| 6 | [Capacitaciones internas](../funcionalidades/propuesta-capacitaciones.md) | Transversal | Incluida, a desarrollar | 156 h |
+| 7 | [Apariencia del link público](../funcionalidades/propuesta-apariencia-link-publico.md) | Becas | Publicado en testing | 112 h |
 | 8 | Campo «Firma» del constructor de formularios | Becas | Publicado en testing | — |
 | 9 | App de campo con el formulario por convocatoria | Becas | Pendiente de confirmación | A estimar |
 | 10 | Textos de los correos de credenciales — aprobación | Transversal | Pendiente del Ministerio | — |
-| 11 | [Novedades de versión](../funcionalidades/propuesta-novedades-de-version.md) | Transversal | Propuesta, a aprobar | 102 h *(a aprobar: 86 h sistema + 16 h app)* |
+| 11 | [Novedades de versión](../funcionalidades/propuesta-novedades-de-version.md) | Transversal | Incluida, a desarrollar | 102 h *(86 h sistema + 16 h app)* |
 | 12 | Personas sin documento, con código propio | Transversal | En desarrollo | 94 h *(estimadas)* |
 | 13 | Integrantes de la ficha social con legajo y relaciones familiares | Becas | Definido, a desarrollar | 36 h *(estimadas)* |
 | 14 | Ficha nueva del legajo ciudadano y su listado | Transversal | En desarrollo | 44 h *(estimadas)* |
@@ -106,11 +96,14 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 | 22 | Roles ordenados por programa | Transversal | Publicado en testing | 16 h *(estimadas)* |
 | 23 | Diseño unificado de pantallas y botón «Volver» | Transversal | Publicado en testing | 40 h *(estimadas)* |
 | 24 | Mejoras pedidas durante las pruebas | Becas y Dispositivos | Publicado en testing | 16 h *(estimadas)* |
+| | **Total de la versión** | | | **906 h** |
 
 !!! note "Criterio de las horas"
-    Las cuatro propuestas suman **927 h** a aprobar: 557 h de la Versión 3 de Dispositivos, 156 h de capacitaciones internas, 112 h de apariencia del link público y 102 h de novedades de versión. Cada una se construye recién cuando el Ministerio la apruebe. La Versión 3 reemplaza a las 827 h de la Versión 2 completa: es lo que quedó de ella después del MVP, estimado de nuevo, y no se suma a esa cifra. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
+    La versión suma **906 h**: 370 h de las tres propuestas incluidas (156 h de capacitaciones internas, 112 h de apariencia del link público y 102 h de novedades de versión) y 536 h de los requerimientos incorporados en diciembre. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición y no están en ese total. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
 
-    Los requerimientos 12 a 24 se incorporaron durante diciembre y suman **536 h estimadas**: 194 h de los cuatro que están en desarrollo o en definición (12 a 15) y 342 h de los nueve ya publicados en testing (16 a 24). Son una estimación del alcance, no horas consumidas, y no están incluidas en las 927 h de las propuestas.
+    La **Versión 3 de Dispositivos** (557 h) no se toma en esta versión y no suma al total. Su propuesta queda publicada como referencia.
+
+    Los requerimientos 12 a 24 se incorporaron durante diciembre y suman **536 h estimadas**: 194 h de los cuatro que están en desarrollo o en definición (12 a 15) y 342 h de los nueve ya publicados en testing (16 a 24). Son una estimación del alcance, no horas consumidas.
 
 ---
 
@@ -130,7 +123,7 @@ En el sistema, cada integrante del equipo ve solo lo de sus edificios *(publicad
 
 ### :material-home-city-outline: 4. Programa Dispositivos — Versión 3
 
-La [propuesta funcional de la Versión 2](../funcionalidades/propuesta-dispositivos-v2.md) se estimó en 827 h. Su primer tramo se construyó en la Versión 002 como [MVP](../funcionalidades/mvp-dispositivos-v2.md); lo que queda —el circuito completo de la persona, los formularios con información sensible, el pase de guardia, la mirada de red, lo que falta del edificio y el programa Merenderos— se estimó de nuevo en **557 h**, en seis etapas que se aprueban por separado. No se construye hasta su aprobación. Ver la [propuesta de la Versión 3](../funcionalidades/propuesta-dispositivos-v3.md).
+La [propuesta funcional de la Versión 2](../funcionalidades/propuesta-dispositivos-v2.md) se estimó en 827 h. Su primer tramo se construyó en la Versión 002 como [MVP](../funcionalidades/mvp-dispositivos-v2.md); lo que queda —el circuito completo de la persona, los formularios con información sensible, el pase de guardia, la mirada de red, lo que falta del edificio y el programa Merenderos— se estimó de nuevo en **557 h**, en seis etapas. **No se toma en esta versión:** sus horas no suman al total y la propuesta queda como referencia. Ver la [propuesta de la Versión 3](../funcionalidades/propuesta-dispositivos-v3.md).
 
 ### :material-file-search-outline: 5. Versión 2.2 de Dispositivos
 
@@ -138,11 +131,11 @@ Análisis funcional en curso. Su alcance y sus horas se publican acá cuando se 
 
 ### :material-school-outline: 6. Capacitaciones internas
 
-Un espacio dentro del sistema para armar capacitaciones por módulo con videos, lecturas y documentos, asignarlas por rol, programa o persona y ver quién avanzó. Está estimada en 156 h y a la espera de la aprobación del Ministerio. Ver la [propuesta](../funcionalidades/propuesta-capacitaciones.md).
+Un espacio dentro del sistema para armar capacitaciones por módulo con videos, lecturas y documentos, asignarlas por rol, programa o persona y ver quién avanzó. Está incluida en esta versión, con 156 h estimadas. Ver la [propuesta](../funcionalidades/propuesta-capacitaciones.md).
 
 ### :material-link-variant: 7. Apariencia del link público
 
-Que el Ministerio configure por sí mismo los colores, logos, textos y contacto del link de inscripción de Becas, con vista previa y sin tocar la estructura de la página. Está estimada en 112 h y a la espera de la aprobación del Ministerio. Ver la [propuesta](../funcionalidades/propuesta-apariencia-link-publico.md).
+Que el Ministerio configure por sí mismo los colores, logos, textos y contacto del link de inscripción de Becas, con vista previa y sin tocar la estructura de la página. Está incluida en esta versión, con 112 h estimadas, y publicada en testing a la espera de su validación. Ver la [propuesta](../funcionalidades/propuesta-apariencia-link-publico.md).
 
 ### :material-draw: 8. Campo «Firma» del constructor
 
@@ -158,7 +151,7 @@ Los correos de alta de usuario y de recuperación de contraseña están operativ
 
 ### :material-bullhorn-outline: 11. Novedades de versión
 
-Un aviso que se muestra una vez al usuario cuando sale una versión nueva, con lo que trae en lenguaje claro, un historial para consultarlo y el número de versión visible. Está estimada en 102 h (86 h del sistema web y 16 h de la app móvil) y a la espera de la aprobación del Ministerio. Ver la [propuesta](../funcionalidades/propuesta-novedades-de-version.md).
+Un aviso que se muestra una vez al usuario cuando sale una versión nueva, con lo que trae en lenguaje claro, un historial para consultarlo y el número de versión visible. Está incluida en esta versión, con 102 h estimadas (86 h del sistema web y 16 h de la app móvil). Ver la [propuesta](../funcionalidades/propuesta-novedades-de-version.md).
 
 ### :material-card-account-details-outline: 12. Personas sin documento
 

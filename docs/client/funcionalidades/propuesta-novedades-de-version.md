@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Alcance** | Transversal: sistema web y app móvil |
-| **Estado** | Propuesta, a aprobar por el Ministerio |
+| **Estado** | Incluida en la [Versión 003](../versiones/version-003.md), a desarrollar |
 | **Esfuerzo estimado** | 102 h: 86 h del sistema web + 16 h de la app móvil |
 | **Fecha** | 30/11/2026 |
 

@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Alcance** | Transversal: todo el sistema, empezando por Becas |
-| **Estado** | Propuesta, a aprobar por el Ministerio |
+| **Estado** | Incluida en la [Versión 003](../versiones/version-003.md), a desarrollar |
 | **Esfuerzo estimado** | 156 h |
 | **Fecha** | 30/11/2026 |
 

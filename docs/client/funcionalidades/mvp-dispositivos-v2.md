@@ -84,7 +84,7 @@ Aparte de la Versión 2, el **stock de insumos por edificio** y el **equipo por 
 
 ## 3. Qué no se entrega
 
-Nada de esto se descarta: está definido en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), se retoma cuando el Ministerio la apruebe. Lo que el MVP terminó adelantando figura en la sección anterior, en «Lo que se sumó durante la construcción».
+Nada de esto se descarta: está definido en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), no se toma en la Versión 003 del sistema y queda como referencia. Lo que el MVP terminó adelantando figura en la sección anterior, en «Lo que se sumó durante la construcción».
 
 ### Del legajo de la institución
 
