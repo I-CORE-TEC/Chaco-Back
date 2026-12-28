@@ -75,6 +75,12 @@ def _json(request):
     return datos if isinstance(datos, dict) else None
 
 
+def _sin_legajos(datos):
+    """La marca «cada fila es una persona» es de Becas: acá nada validaría a la titular (Cambio 703)."""
+    (datos.get("repeticion") or {}).pop("legajos", None)
+    return datos
+
+
 def _en_ambos(form):
     """El formulario de un tipo no se divide por canal: todo se pide en «ambos»,
     venga lo que venga en el POST."""
@@ -230,7 +236,7 @@ class FormularioTipoGrupoView(_MutacionView):
         form = ItemGrupoForm(request.POST)
         if not form.is_valid():
             return ajax_errors(form)
-        datos = _en_ambos(form)
+        datos = _sin_legajos(_en_ambos(form))
         return _mutar(
             request,
             formulario,
@@ -281,7 +287,7 @@ class FormularioTipoItemEditarView(_MutacionView):
             form = ItemEtiquetaForm(request.POST)
         if not form.is_valid():
             return ajax_errors(form)
-        datos = _en_ambos(form)
+        datos = _sin_legajos(_en_ambos(form))
         return _mutar(request, formulario, "Cambios guardados.", lambda: constructor.editar(item, datos))
 
 

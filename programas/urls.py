@@ -270,6 +270,11 @@ urlpatterns = [
         name="formulario_forzar_identidad",
     ),
     path(
+        "revision/formulario/<int:pk>/crear-integrantes/",
+        rev.formulario_crear_integrantes,
+        name="formulario_crear_integrantes",
+    ),
+    path(
         "revision/formulario/<int:pk>/validar-padron/",
         rev.formulario_validar_padron,
         name="formulario_validar_padron",

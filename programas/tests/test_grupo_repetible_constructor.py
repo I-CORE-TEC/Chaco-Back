@@ -199,3 +199,45 @@ class CoherenciaSinPantallaTests(_Base):
         items = list(diseno.items.select_related("pregunta", "requisito", "grupo_catalogo", "padre"))
         errores = constructor.errores_de_loops(items)
         self.assertIn("g-segmento", errores)
+
+
+@HABILITADO
+class CadaFilaEsUnaPersonaTests(_ConLoop):
+    """Cambio 703."""
+
+    def _marcar(self, loop, claves):
+        datos = {"etiqueta": "Integrantes", "subtitulo": "", "canal": "ambos", "repetible": "on", "con_legajo": "on"}
+        datos |= {f"legajo_{dato}": clave for dato, clave in claves.items()}
+        return self._form("formulario_item_editar", datos, loop.clave)
+
+    def _loop_con_datos(self):
+        loop = self._crear_loop()
+        claves = {
+            dato: self._propio_en(loop, texto=dato.title(), tipo="STRING").clave
+            for dato in ("nombre", "apellido", "genero", "documento")
+        }
+        return loop, claves
+
+    def test_se_guarda_que_pregunta_es_cada_dato(self):
+        loop, claves = self._loop_con_datos()
+
+        self.assertEqual(self._marcar(loop, claves).status_code, 200)
+
+        self.assertEqual(self._item(loop.clave).repeticion["legajos"], claves)
+
+    def test_una_pregunta_de_otro_grupo_no_sirve(self):
+        loop, claves = self._loop_con_datos()
+
+        resp = self._marcar(loop, claves | {"nombre": "cp-no-esta"})
+
+        self.assertEqual(resp.status_code, 400)
+        self.assertNotIn("legajos", self._item(loop.clave).repeticion)
+
+    def test_no_se_puede_sacar_una_pregunta_que_el_legajo_usa(self):
+        loop, claves = self._loop_con_datos()
+        self._marcar(loop, claves)
+
+        resp = self._json("formulario_item_eliminar", {}, claves["nombre"])
+
+        self.assertEqual(resp.status_code, 400, resp.content)
+        self.assertTrue(self._diseno().items.filter(clave=claves["nombre"]).exists())

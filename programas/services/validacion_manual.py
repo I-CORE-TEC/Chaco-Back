@@ -7,6 +7,7 @@ from legajos.models import Ciudadano
 from programas.models import Formulario
 from programas.services.becas import registrar_traza, resolver_ciudadano_offline
 from programas.services.inscripcion_publica import caso_del_mismo_legajo
+from programas.services.integrantes import crear_integrantes
 from programas.services.titular_sin_documento import marcar_duplicado
 
 YA_VALIDADA = "La identidad de este caso ya está validada."
@@ -44,6 +45,7 @@ def validar_identidad_a_mano(formulario, usuario, motivo, legajo_id=None):
         # Un caso del link sin legajo lo crea acá, con lo declarado que el operador da por bueno.
         resolver_ciudadano_offline(formulario)
     registrar_traza(formulario, usuario, cambios)
+    return crear_integrantes(formulario, usuario)
 
 
 def _vincular(formulario, legajo):
