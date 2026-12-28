@@ -382,17 +382,17 @@ class PanelTests(BaseHistorial):
         self.assertEqual(vacio.context["contadores"]["historial"], 0)
         self.assertContains(vacio, "Todavía no hay movimientos en este edificio")
 
-    def test_pagina_de_a_20_con_su_parametro_y_conserva_la_solapa(self):
+    def test_pagina_de_a_15_con_su_parametro_y_conserva_la_solapa(self):
         for numero in range(25):
             self._traza("PLAZA_EN_SERVICIO", f"Plaza A-LIBRE (Varones) · vuelta {numero}")
 
         primera = self._historial()
         segunda = self._historial(historial_page=2)
 
-        self.assertEqual(len(primera.context["eventos_historial"]), 20)
+        self.assertEqual(len(primera.context["eventos_historial"]), 15)
         self.assertEqual(primera.context["contadores"]["historial"], primera.context["historial"].paginator.count)
         self.assertEqual(segunda.context["historial"].number, 2)
-        self.assertEqual(len(segunda.context["eventos_historial"]), segunda.context["historial"].paginator.count - 20)
+        self.assertEqual(len(segunda.context["eventos_historial"]), segunda.context["historial"].paginator.count - 15)
         self.assertContains(primera, "historial_page=2")
         self.assertContains(primera, "tab=historial")
 

@@ -35,7 +35,7 @@ y los de `legajo/_equipo_modales.html` cuando la URL abre un modal. Se arma solo
       </thead>
       <tbody>
         {% for miembro in equipo %}
-        <tr class="hover:bg-secondary transition{% if miembro.pk == miembro_nuevo %} bg-success-soft{% endif %}">
+        <tr class="hover:bg-secondary transition{% if miembro.pk == miembro_nuevo %} bg-success-soft{% endif %}"{% if miembro.pk == miembro_nuevo %} data-paginador-inicial{% endif %}>
           <td class="nodo-td">
             <span class="font-medium text-heading">{{ miembro.persona }}</span>
             {# En celular el resto de la fila va bajo el nombre: la columna fija de acciones tapa lo demás #}

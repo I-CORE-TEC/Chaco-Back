@@ -6,6 +6,7 @@ from django.core.paginator import Paginator
 from django.http import HttpResponseBadRequest
 from django.views.generic import TemplateView, View
 
+from core.paginacion import POR_PAGINA
 from core.rbac import puede
 from programas.forms_reportes import ReporteBecasFiltroForm
 from programas.services import reportes_becas as datasets
@@ -83,7 +84,7 @@ class ReporteBecasView(ReportesPermissionMixin, TemplateView):
             form, parametros = _filtros(self.request, codigo)
             if codigo == "beneficiarios":
                 queryset = datasets.beneficiarios_queryset(self.request.user, **parametros)
-                paginator = Paginator(queryset, 25)
+                paginator = Paginator(queryset, POR_PAGINA)
                 page_obj = paginator.get_page(self.request.GET.get("page"))
                 reporte = datasets.reporte_beneficiarios_desde_queryset(page_obj.object_list)
                 query = self.request.GET.copy()

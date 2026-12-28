@@ -244,7 +244,7 @@ class ReportesBecasTests(TestCase):
         self.assertEqual(self.client.get(reverse("becas:reporte_detalle", args=["cupos"])).status_code, 403)
 
     def test_padron_pagina_pantalla_pero_exporta_todo(self):
-        for indice in range(26):
+        for indice in range(16):
             self._formulario(self.rel_propio, Formulario.Estado.APROBADO)
         self.client.force_login(self.admin)
 
@@ -252,11 +252,11 @@ class ReportesBecasTests(TestCase):
         segunda = self.client.get(reverse("becas:reporte_detalle", args=["beneficiarios"]), {"page": 2})
         exportado = self.client.get(reverse("becas:reporte_exportar", args=["beneficiarios", "csv"]))
 
-        self.assertEqual(len(primera.context["reporte"].filas), 25)
+        self.assertEqual(len(primera.context["reporte"].filas), 15)
         self.assertEqual(len(segunda.context["reporte"].filas), 1)
         self.assertIn("LIMIT 25", str(beneficiarios_queryset(self.admin)[:25].query).upper())
         filas_csv = list(csv.reader(StringIO(exportado.content.decode("utf-8-sig"))))
-        self.assertEqual(len(filas_csv), 27)
+        self.assertEqual(len(filas_csv), 17)
 
     def test_periodo_invalido_informa_error_y_no_exporta(self):
         self.client.force_login(self.admin)

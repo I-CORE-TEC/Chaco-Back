@@ -127,7 +127,7 @@ class FiltrosTests(BaseListado):
         self.assertContains(respuesta, f'href="{URL}"')
 
     def test_la_paginacion_conserva_los_filtros(self):
-        for numero in range(30):
+        for numero in range(20):
             Edificio.objects.create(codigo=f"ED-P{numero:02}", nombre=f"Pabellón {numero:02}").dispositivos.add(
                 self.cis
             )
@@ -158,7 +158,7 @@ class PresupuestoTests(BaseListado):
         filas_despues, despues = self._medir()
 
         techo = json.loads(PRESUPUESTOS.read_text(encoding="utf-8"))["servicios"]["dispositivos_edificios_listado"]
-        self.assertEqual((filas_antes, filas_despues), (2, 20))
+        self.assertEqual((filas_antes, filas_despues), (2, 15))
         self.assertEqual(antes, despues)
         self.assertLessEqual(despues, techo["consultas_fijas"])
 

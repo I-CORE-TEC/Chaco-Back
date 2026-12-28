@@ -34,11 +34,13 @@ from programas.selectors.auditoria_dispositivo import (
 )
 from programas.selectors.trayectoria import _fila
 from programas.services.detalle_dispositivo import (
-    POR_PAGINA_ESTADIAS,
-    estadias_del_dispositivo,
     eventos_de_historial,
 )
 from programas.services.estadias import ingresar_persona
+from programas.services.estadias_listado import (
+    POR_PAGINA_ESTADIAS,
+    estadias_del_dispositivo,
+)
 from programas.services.ocupacion import Censo, Conteo, OcupacionDispositivo, OcupacionSector, ocupacion_de_plazas
 from programas.tests.test_dispositivos_estadias import CAPACIDADES_OPERATIVAS, BaseEstadias
 
@@ -752,8 +754,8 @@ class HistorialTests(BaseDetalle):
         pagina_2 = self.client.get(self.url, {"historial_page": 2, "tab": "historial"})
 
         self.assertEqual(pagina_1.context["historial"].paginator.count, 25)
-        self.assertEqual(len(pagina_1.context["eventos"]), 20)
-        self.assertEqual(len(pagina_2.context["eventos"]), 5)
+        self.assertEqual(len(pagina_1.context["eventos"]), 15)
+        self.assertEqual(len(pagina_2.context["eventos"]), 10)
         self.assertContains(pagina_1, "?historial_page=2&amp;tab=historial")
 
 

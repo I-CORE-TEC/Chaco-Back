@@ -731,7 +731,7 @@ class SinRelevarTests(BaseListado):
         solapa = self._sin_relevar(respuesta)
 
         self.assertEqual(solapa["total"], 27)
-        self.assertEqual(len(solapa["filas"]), 2)
+        self.assertEqual(len(solapa["filas"]), 12)
         self.assertIn("tab=sin_relevar", solapa["filtros_qs"])
 
 
@@ -838,7 +838,7 @@ class ListadoPresupuestoTests(BaseListado):
         respuesta = cliente.get(URL_LISTA, {"nuevo": "1", "tab": "sin_relevar"})
         self.assertNotContains(respuesta, "Edificio sin instituciones")
 
-        self.assertEqual((filas_pocas, filas_muchas), (2, 20))
+        self.assertEqual((filas_pocas, filas_muchas), (2, 15))
         self.assertEqual(pocas, muchas, "El listado hace consultas por fila.")
         self.assertLessEqual(
             muchas,

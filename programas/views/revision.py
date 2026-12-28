@@ -27,6 +27,7 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView
 
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin, puede, puede_alguna, requiere, respuesta_sin_permiso
 from legajos.models import Ciudadano
 from programas.forms import (
@@ -96,7 +97,7 @@ from programas.views.cupo import CAP_BENEFICIARIO_VER, CAP_CUPO_VER
 CAP_REVISION_VER = "becas.revision.ver"
 CAP_REVISION_EDITAR = "becas.revision.editar"
 #: Casos por página en la revisión de un relevamiento.
-CASOS_POR_PAGINA = 50
+CASOS_POR_PAGINA = POR_PAGINA
 # RED-54: `EXTENSIONES_IMAGEN` y las constantes de SIIS se fueron con sus
 # funciones a `programas/selectors/revision.py`; acá no las leía nadie más.
 
@@ -324,7 +325,7 @@ class RevisionPersonasListView(CapacidadRequeridaMixin, LoginRequiredMixin, List
     capacidades_requeridas = CAP_REVISION_VER
     template_name = "programas/becas/revision/personas_list.html"
     context_object_name = "formularios"
-    paginate_by = 25
+    paginate_by = POR_PAGINA
 
     #: Orden de la bandeja. El desempate por pk la vuelve estable entre páginas y
     #: permite rehidratar la página en el mismo orden.
@@ -403,7 +404,7 @@ class RevisionPersonasListView(CapacidadRequeridaMixin, LoginRequiredMixin, List
 class RenaperPendientesListView(LoginRequiredMixin, ListView):
     template_name = "programas/becas/revision/renaper_pendientes.html"
     context_object_name = "formularios"
-    paginate_by = 50
+    paginate_by = POR_PAGINA
     orden = ("-creado", "-pk")
 
     def dispatch(self, request, *args, **kwargs):
