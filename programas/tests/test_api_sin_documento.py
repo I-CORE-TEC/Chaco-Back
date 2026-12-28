@@ -1,5 +1,7 @@
 """La app manda personas sin documento: Formulario 1, ingreso a la cama, reservas y Becas."""
 
+from unittest import mock
+
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -197,3 +199,45 @@ class BecasSinDocumentoApiTests(_AltaBase):
         segundo = self.client.post(self.url, cuerpo, format="json")
         self.assertEqual(segundo.status_code, 200, segundo.content)
         self.assertEqual(primero.json()["id"], segundo.json()["id"])
+
+
+class BecasSinDocumentoBordesTests(BecasSinDocumentoApiTests):
+    def test_un_nombre_demasiado_largo_es_400_y_no_guarda(self):
+        respuesta = self._cargar(nombre="a" * 130)
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        self.assertFalse(Formulario.objects.exists())
+
+    def test_el_reintento_completa_un_alta_cortada(self):
+        datos = {
+            "sin_documento": True,
+            "nombre": "Ana",
+            "apellido": "Paz",
+            "sexo": "F",
+            "fecha_nacimiento": "2000-01-01",
+            "nacimiento": {"provincia": "Chaco"},
+        }
+        cuerpo = self._cuerpo(datos_identificacion=datos)
+        with mock.patch("programas.api.views.resolver_ciudadano_offline", side_effect=RuntimeError("corte")):
+            self.client.raise_request_exception = False
+            self.client.post(self.url, cuerpo, format="json")
+        respuesta = self.client.post(self.url, cuerpo, format="json")
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertEqual(respuesta.json()["ciudadano_codigo"], "AP00CH-1")
+
+    def test_el_mismo_uuid_con_otra_persona_es_409(self):
+        base = {"sin_documento": True, "sexo": "F", "fecha_nacimiento": "2000-01-01"}
+        base["nacimiento"] = {"provincia": "Chaco"}
+        cuerpo = self._cuerpo(datos_identificacion={**base, "nombre": "Ana", "apellido": "Paz"})
+        self.client.post(self.url, cuerpo, format="json")
+        cuerpo["datos_identificacion"] = {**base, "nombre": "Eva", "apellido": "Ruiz"}
+        respuesta = self.client.post(self.url, cuerpo, format="json")
+        self.assertEqual(respuesta.status_code, 409, respuesta.content)
+
+    def test_un_origen_de_escaneo_no_da_la_identidad_por_validada(self):
+        respuesta = self._cargar(origen="scan")
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        self.assertFalse(Formulario.objects.get(pk=respuesta.json()["id"]).validado_renaper)
+
+    def test_la_marca_de_texto_en_el_dni_se_acepta(self):
+        respuesta = self._cargar(dni="Sin documento")
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)

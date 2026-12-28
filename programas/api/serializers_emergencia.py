@@ -221,8 +221,7 @@ class CasoEmergenciaCreadoSerializer(serializers.ModelSerializer):
         return caso.familia_ya_tenia_caso
 
     def get_codigo_sin_documento(self, caso) -> str:
-        responsable = caso.grupo.responsable
-        return "" if responsable.dni else responsable.codigo_sin_documento or ""
+        return caso.grupo.responsable.codigo_si_no_tiene_dni
 
     class Meta:
         model = CasoEmergencia
@@ -452,8 +451,7 @@ class ResponsableSerializer(serializers.Serializer):
     )
 
     def get_codigo_sin_documento(self, caso) -> str:
-        responsable = caso.grupo.responsable
-        return "" if responsable.dni else responsable.codigo_sin_documento or ""
+        return caso.grupo.responsable.codigo_si_no_tiene_dni
 
 
 class GrupoDeLaDerivacionSerializer(serializers.ModelSerializer):

@@ -160,7 +160,7 @@ class IngresoPersonaView(_VistaDeIngreso):
                     "persona": {
                         "id": ciudadano.pk,
                         "dni": ciudadano.dni_o_vacio,
-                        "codigo_sin_documento": "" if ciudadano.dni else ciudadano.codigo_sin_documento or "",
+                        "codigo_sin_documento": ciudadano.codigo_si_no_tiene_dni,
                         "nombre_completo": ciudadano.nombre_completo,
                     },
                     "alojada": verificacion.alojada,

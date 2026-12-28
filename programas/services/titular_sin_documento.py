@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.utils.dateparse import parse_date
 
 from core.provincias import sin_tildes
+from legajos.models import Ciudadano
 from legajos.services.sin_documento import (
     LOCALIDAD_DE_OTRA_PROVINCIA,
     crear_sin_documento,
@@ -23,6 +24,7 @@ from programas.services.personas import fecha_iso
 
 #: ``origen`` de la identificación del paso 1 de quien no tiene documento.
 ORIGEN_SIN_DOCUMENTO = "sin_documento"
+SEXO_INVALIDO = "El sexo es F, M o X."
 
 
 def datos_sin_documento(formulario):
@@ -37,42 +39,35 @@ def _fecha(datos):
     return parse_date(fecha_iso(datos.get("fecha_nacimiento")) or "")
 
 
+def _datos_de_alta(datos):
+    """``(datos para el servicio de legajos, nombre de la localidad declarada)``."""
+    lugar = datos.get("nacimiento")
+    lugar = lugar if isinstance(lugar, dict) else {}
+    provincia, localidad = lugar_por_nombre(lugar.get("provincia"), lugar.get("localidad"))
+    alta = {
+        "nombre": datos.get("nombre"),
+        "apellido": datos.get("apellido"),
+        "genero": datos.get("sexo"),
+        "fecha_nacimiento": _fecha(datos),
+        "provincia": provincia,
+        "localidad": localidad,
+        "pais": lugar.get("pais"),
+    }
+    return alta, lugar.get("localidad")
+
+
 def crear_legajo_declarado(datos):
     """El legajo con código, con lo que declaró la persona. Lanza `ValidationError` si algo no sirve."""
-    lugar = datos.get("nacimiento") or {}
-    provincia, localidad = lugar_por_nombre(lugar.get("provincia"), lugar.get("localidad"))
-    return crear_sin_documento(
-        {
-            "nombre": datos.get("nombre"),
-            "apellido": datos.get("apellido"),
-            "genero": datos.get("sexo"),
-            "fecha_nacimiento": _fecha(datos),
-            "provincia": provincia,
-            "localidad": localidad,
-            "pais": lugar.get("pais"),
-        }
-    )
+    return crear_sin_documento(_datos_de_alta(datos)[0])
 
 
 def errores_declarados(datos):
     """``{campo: mensaje}`` de lo que impediría crear el legajo con lo declarado (la app de campo)."""
-    lugar = datos.get("nacimiento")
-    lugar = lugar if isinstance(lugar, dict) else {}
-    provincia, localidad = lugar_por_nombre(lugar.get("provincia"), lugar.get("localidad"))
-    errores = validar_datos(
-        {
-            "nombre": datos.get("nombre"),
-            "apellido": datos.get("apellido"),
-            "genero": datos.get("sexo"),
-            "fecha_nacimiento": _fecha(datos),
-            "provincia": provincia,
-            "localidad": localidad,
-            "pais": lugar.get("pais"),
-        }
-    )
-    if "genero" in errores or datos.get("sexo") not in (None, "", "F", "M", "X"):
-        errores["sexo"] = errores.pop("genero", "El sexo es F, M o X.")
-    if lugar.get("localidad") and provincia and localidad is None:
+    alta, localidad_declarada = _datos_de_alta(datos)
+    errores = validar_datos(alta)
+    if "genero" in errores or (alta["genero"] and alta["genero"] not in Ciudadano.Genero.values):
+        errores["sexo"] = errores.pop("genero", SEXO_INVALIDO)
+    if localidad_declarada and alta["provincia"] and alta["localidad"] is None:
         errores["localidad"] = LOCALIDAD_DE_OTRA_PROVINCIA
     return errores
 
@@ -118,6 +113,17 @@ def _caso_de_la_misma_persona(formulario, datos):
         if _persona(nombre, apellido) == buscada:
             return caso
     return None
+
+
+def es_la_misma_persona(caso, datos):
+    """¿``datos`` declara a la persona de este caso? Nombre, apellido y fecha, del legajo o de lo declarado."""
+    legajo = caso.ciudadano if caso.ciudadano_id else None
+    if legajo:
+        nombre, apellido, fecha = legajo.nombre, legajo.apellido, legajo.fecha_nacimiento
+    else:
+        declarado = _declarado(caso)
+        nombre, apellido, fecha = declarado.get("nombre"), declarado.get("apellido"), _fecha(declarado)
+    return (_persona(nombre, apellido), fecha) == (_persona(datos.get("nombre"), datos.get("apellido")), _fecha(datos))
 
 
 def marcar_si_se_repite(formulario):

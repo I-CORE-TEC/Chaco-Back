@@ -7,7 +7,7 @@ from django.utils.dateparse import parse_date
 from rest_framework import serializers
 from rest_framework.settings import api_settings
 
-from core.dni import dni_bien_escrito, validar_dni_ingresado
+from core.dni import SIN_DOCUMENTO, dni_bien_escrito, validar_dni_ingresado
 from core.utils_fechas import fecha_local
 from core.validators import (
     ADJUNTO_EXTENSIONES,
@@ -24,7 +24,7 @@ from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 from programas.services.foto_campos import campos_de_loops
 from programas.services.padron import normalizar_dni
 from programas.services.personas import fecha_iso
-from programas.services.titular_sin_documento import errores_declarados
+from programas.services.titular_sin_documento import ORIGEN_SIN_DOCUMENTO, errores_declarados
 
 MENSAJE_FECHA_INVALIDA = "La fecha de nacimiento no es una fecha válida."
 
@@ -240,7 +240,7 @@ class FormularioSerializer(serializers.ModelSerializer):
 
     def get_ciudadano_codigo(self, formulario) -> str:
         legajo = formulario.ciudadano if formulario.ciudadano_id else None
-        return "" if legajo is None or legajo.dni else legajo.codigo_sin_documento or ""
+        return "" if legajo is None else legajo.codigo_si_no_tiene_dni
 
     def validate(self, attrs):
         relevamiento = self.context.get("relevamiento") or (self.instance.relevamiento if self.instance else None)
@@ -288,9 +288,15 @@ class FormularioSerializer(serializers.ModelSerializer):
         # cruzar con el padrón, ni consultar en SIIS, ni unir a un legajo—.
         # El resto de lo que venga mal se acepta y se observa (`services.campo`).
         if isinstance(datos, dict) and datos.get("sin_documento"):
-            if datos.get("dni"):
+            if datos.get("dni") not in (None, "", SIN_DOCUMENTO):
                 raise rechazo_legible({"datos_identificacion": {"dni": DNI_Y_SIN_DOCUMENTO}}, DNI_Y_SIN_DOCUMENTO)
             datos["dni"] = ""
+            # Lo declarado no acredita nada: un «scan» de la app no vale sin documento.
+            datos["origen"] = ORIGEN_SIN_DOCUMENTO
+            if "respuestas" in attrs and foto is not None:
+                clave = respuestas_servicio.clave_por_vinculo(foto).get((OrigenRequisito.LEGAJO, "dni"))
+                if clave:
+                    attrs["respuestas"] = {**attrs["respuestas"], clave: SIN_DOCUMENTO}
             if errores := errores_declarados(datos):
                 raise rechazo_legible({"datos_identificacion": errores}, " ".join(errores.values()))
         elif isinstance(datos, dict) and datos.get("dni") is not None:

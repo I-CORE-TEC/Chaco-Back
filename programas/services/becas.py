@@ -465,7 +465,8 @@ def alta_incompleta(formulario):
     Lo usan la API de la app (reintento de un alta) y la revisión, que con un
     «Guardar» sin cambios solo repara lo que quedó a medias (#347)."""
     datos = formulario.datos_identificacion if isinstance(formulario.datos_identificacion, dict) else {}
-    return not formulario.definicion or (not formulario.ciudadano_id and bool(datos.get("dni")))
+    identificado = bool(datos.get("dni") or datos.get("sin_documento"))
+    return not formulario.definicion or (not formulario.ciudadano_id and identificado)
 
 
 def carga_anonima_sin_aprobar(formulario):
