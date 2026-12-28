@@ -710,6 +710,8 @@ CLAVES_ITEM_GRUPO = {"tipo", "clave", "titulo", "subtitulo", "condicion", "canal
 # Grupo repetible (#1493): solo un loop lleva `repetible`, con exactamente estas claves.
 CLAVES_ITEM_GRUPO_OPCIONALES = {"repetible"}
 CLAVES_REPETIBLE = {"etiqueta_fila", "texto_boton", "maximo"}
+# Cambio 703: solo una tabla de personas suma ``legajos`` ({dato: clave de la pregunta}).
+CLAVES_REPETIBLE_OPCIONALES = {"legajos"}
 CLAVES_ITEM_TEXTO = {"tipo", "clave", "texto", "condicion"}
 CLAVES_ITEM_CAMPO = {
     "tipo_item",
@@ -1098,13 +1100,20 @@ class ContratoDeErroresYLoginTests(_BaseApiTest):
 
         grupo = next(g for g in definicion["items"] if g["clave"] == "g-contrato-loop")
         self.assertEqual(set(grupo), CLAVES_ITEM_GRUPO | CLAVES_ITEM_GRUPO_OPCIONALES)
-        self.assertEqual(set(grupo["repetible"]), CLAVES_REPETIBLE)
+        self.assertEqual(set(grupo["repetible"]) - CLAVES_REPETIBLE_OPCIONALES, CLAVES_REPETIBLE)
         self.assertEqual(
             grupo["repetible"], {"etiqueta_fila": "Integrante", "texto_boton": "Agregar integrante", "maximo": 50}
         )
         self.assertEqual([h["clave"] for h in grupo["items"]], [f"pg-{pregunta.pk}"])
         self.assertNotIn(pregunta.pk, [p["id"] for p in definicion["globales"]])
         self.assertTrue(all("repetible" not in g for g in definicion["items"] if g["clave"] != "g-contrato-loop"))
+
+        loop.repeticion = {**loop.repeticion, "legajos": {"nombre": f"pg-{pregunta.pk}"}}
+        loop.save(update_fields=["repeticion"])
+        resp = self.client.get(reverse("becas_api:relevamiento-detail", args=[self.rel.pk]))
+        grupo = next(g for g in resp.json()["definicion_formulario"]["items"] if g["clave"] == "g-contrato-loop")
+        self.assertEqual(set(grupo["repetible"]), CLAVES_REPETIBLE | CLAVES_REPETIBLE_OPCIONALES)
+        self.assertEqual(grupo["repetible"]["legajos"], {"nombre": f"pg-{pregunta.pk}"})
 
     def test_las_claves_de_cada_tipo_de_item(self):
         definicion = self._definicion_con_texto_y_campo_propio()

@@ -256,6 +256,14 @@ def errores_de_loops(items):
         campos[item.clave] = campo_dict(item)
         if item.padre_id in loops:
             loop_de[item.clave] = loops[item.padre_id].clave
+    for grupo in loops.values():
+        for clave in (grupo.repeticion.get("legajos") or {}).values():
+            if loop_de.get(clave) != grupo.clave:
+                errores.setdefault(grupo.clave, []).append(
+                    "Una pregunta que usa el legajo de cada fila ya no está en el grupo: "
+                    "editá el grupo y elegí otra, o quitá la marca."
+                )
+                break
     for clave, loop in loop_de.items():
         motivo = motivo_para_no_ir_en_un_loop(campos[clave])
         if motivo:

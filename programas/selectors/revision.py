@@ -37,6 +37,7 @@ from programas.services.autorizacion import puede_validar_identidad
 from programas.services.cupo import advertencia_aprobacion, motivo_bloqueo_aprobacion
 from programas.services.firma import texto_del_firmante
 from programas.services.identidad import gran_base_activa, sexo_protegido
+from programas.services.integrantes import puede_crear_integrantes
 from programas.services.padron import identidad_del_caso, padron_de
 from programas.services.respuestas import respuestas_legibles
 from programas.services.titular_sin_documento import datos_sin_documento, legajos_candidatos
@@ -241,6 +242,7 @@ def contexto_identidad(formulario, user):
         "mapa": mapa_de_la_toma(formulario),
         # Cambio 334: la misma regla que las cuatro acciones de identidad.
         "puede_revalidar_renaper": puede_validar_identidad(user),
+        "puede_crear_integrantes": puede_validar_identidad(user) and puede_crear_integrantes(formulario),
         "gran_base_activa": gran_base_activa(),
         "convocatoria_tiene_padron": padron_de(formulario.relevamiento).exists(),
         "titular_sin_documento": datos_sin_documento(formulario) is not None,
