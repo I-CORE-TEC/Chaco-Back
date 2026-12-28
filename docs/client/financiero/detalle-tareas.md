@@ -1991,7 +1991,7 @@
 ### :material-package-variant-closed: Consumo del 7 al 11 de diciembre — por entregable
 
 !!! note "Período del 7 al 11/12"
-    Edificios, stock, plazas y validación de documentos.
+    Edificios, stock, plazas y validación de documentos. El 8/12 no se computa.
 
 | Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
 |---|---|---|---|---|---:|---:|
@@ -2028,7 +2028,7 @@
 ### :material-package-variant-closed: Consumo del 14 al 18 de diciembre — por entregable
 
 !!! note "Período del 14 al 18/12"
-    Análisis y desarrollo del grupo repetible, egreso en la app y casos de prueba. El 8/12 no se computa.
+    Análisis y desarrollo del grupo repetible, egreso en la app y casos de prueba.
 
 | Período | Persona | Programa | Entregable | Qué incluye | Horas | Equiv. |
 |---|---|---|---|---|---:|---:|
@@ -2137,8 +2137,8 @@
 | **Consumo de diciembre 2026** | **856 h 00 min** |
 
 !!! note "Qué incluye"
-    Trabajo del 1 al 28 de diciembre, con el mes todavía en curso. Incluye el trabajo del módulo de
-    Emergencia.
+    Trabajo del 1 al 28 de diciembre, con el mes todavía en curso. Desde diciembre, el trabajo del módulo de
+    Emergencia se imputa a este registro.
 
 ---
 

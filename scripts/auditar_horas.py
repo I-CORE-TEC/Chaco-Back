@@ -202,9 +202,15 @@ if desg:
     sd = sum(int(a) * 60 + int(b) for _, a, b in desg)
     ok(sd == mins, f"desglose del contador {sd} min vs contador {mins} min")
     for nombre, a, b in desg:
-        mes = {"junio": "06", "julio": "07", "agosto": "08", "septiembre": "09", "octubre": "10", "noviembre": "11", "diciembre": "12"}[
-            nombre.lower()
-        ]
+        mes = {
+            "junio": "06",
+            "julio": "07",
+            "agosto": "08",
+            "septiembre": "09",
+            "octubre": "10",
+            "noviembre": "11",
+            "diciembre": "12",
+        }[nombre.lower()]
         ok(
             abs(int(a) + int(b) / 60 - mes_h[mes]) < 0.02,
             f"desglose — {nombre}: {a} h {b} min vs registro {hm(mes_h[mes])}",
@@ -278,6 +284,14 @@ ok(
 dic = hm(mes_h.get("12", 0))
 ok(dic in idx, f"índice: consumido de diciembre {dic}")
 ok(f"{int(mes_h.get('12', 0))}h" in port, f"portada: consumido de diciembre {dic}")
+pct_dic = f"({round(mes_h.get('12', 0) / 850 * 100)}%)"
+exc_dic = f"**{hm(max(mes_h.get('12', 0) - 850, 0))}**"
+pag = leer(os.path.join(FIN, "mes-2026-12.md"))
+for nombre, texto in (("índice", idx), ("portada", port), ("página del mes", pag)):
+    linea = [ln for ln in texto.split("\n") if pct_dic in ln and dic.split(" h ")[0] in ln]
+    ok(bool(linea), f"{nombre}: porcentaje de diciembre {pct_dic}")
+for nombre, texto in (("índice", idx), ("página del mes", pag)):
+    ok(exc_dic in texto, f"{nombre}: excedente de diciembre {exc_dic}")
 
 print("\n" + "=" * 64)
 print("AUDITORÍA OK — todo cierra" if not fallos else f"{len(fallos)} DIFERENCIAS:")
