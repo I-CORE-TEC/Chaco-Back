@@ -10,9 +10,10 @@ from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 
-from core.dni import dni_valido, normalizar_dni
+from core.dni import dni_ingresado_valido, normalizar_dni
 from core.provincias import sin_tildes
 from legajos.models import Ciudadano
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
@@ -86,14 +87,14 @@ def _persona(datos):
         faltan.append("el sexo")
     if faltan:
         raise _NoSeCrea(f"falta {', '.join(faltan)}")
-    dni = normalizar_dni(datos["documento"])
-    if datos["documento"] and not dni_valido(dni):
+    # Sobre lo escrito y no lo normalizado: «AB1234567» no es el DNI 1234567.
+    if datos["documento"] and not dni_ingresado_valido(datos["documento"]):
         raise _NoSeCrea("el número de documento no es válido")
-    return datos | {
-        "genero": genero,
-        "documento": dni,
-        "fecha_nacimiento": parse_date(fecha_iso(datos.get("fecha_nacimiento")) or ""),
-    }
+    dni = normalizar_dni(datos["documento"])
+    fecha = parse_date(fecha_iso(datos.get("fecha_nacimiento")) or "")
+    if fecha and fecha > timezone.localdate():
+        raise _NoSeCrea("la fecha de nacimiento es futura")
+    return datos | {"genero": genero, "documento": dni, "fecha_nacimiento": fecha}
 
 
 def _es(legajo, persona):
@@ -103,6 +104,12 @@ def _es(legajo, persona):
         and _comparable(legajo.apellido) == _comparable(persona["apellido"])
         and (not fecha or legajo.fecha_nacimiento == fecha)
     )
+
+
+def _ya_esta(familiar, persona):
+    """Con dos DNI conocidos deciden ellos: un hijo puede llamarse igual que su padre."""
+    dni = persona["documento"]
+    return familiar.dni == dni if dni and familiar.dni else _es(familiar, persona)
 
 
 def _con_dni(persona):
@@ -147,10 +154,11 @@ def _tipo_de_vinculo(texto):
 
 
 @transaction.atomic
-def crear_integrantes(formulario, usuario):
+def crear_integrantes(formulario, usuario, *, trazar_problemas=False):
     """Crea (o encuentra) el legajo de cada fila y lo vincula a la persona titular.
 
-    Una fila que no se puede pasar no frena a las demás: vuelve en ``problemas``.
+    Una fila que no se puede pasar no frena a las demás: vuelve en ``problemas``. Quien no tiene
+    pantalla donde mostrarlos (la aprobación) pide ``trazar_problemas``.
     """
     resultado = Resultado()
     if not puede_crear_integrantes(formulario):
@@ -161,13 +169,17 @@ def crear_integrantes(formulario, usuario):
         "ciudadano_vinculado"))]  # fmt: skip
     cambios = []
     for grupo, mapa in tablas_con_legajo(formulario):
+        # Una pregunta de otro canal no viaja: sin ella no se sabe si la persona tiene documento.
+        sin_documento_preguntado = mapa["documento"] not in {campo.get("clave") for campo in grupo.get("items") or []}
         for numero, fila in enumerate(filas_de((formulario.respuestas or {}).get(grupo["clave"])), start=1):
             datos = _leer(fila, mapa)
             etiqueta = etiqueta_de_fila(grupo, numero)
             try:
+                if sin_documento_preguntado:
+                    raise _NoSeCrea("en este canal no se preguntó el documento")
                 persona = _persona(datos)
                 dni = persona["documento"]
-                if any((dni and f.dni == dni) or _es(f, persona) for f in familia):
+                if any(_ya_esta(f, persona) for f in familia):
                     continue
                 with transaction.atomic():
                     legajo = _con_dni(persona) if dni else _sin_dni(persona)
@@ -178,11 +190,11 @@ def crear_integrantes(formulario, usuario):
                         tipo_vinculo=tipo,
                         defaults={"convive": True, "observaciones": f"Declarado en el caso {formulario.numero}"},
                     )
-            except _NoSeCrea as motivo:
-                resultado.problemas.append(f"{etiqueta}: {motivo}.")
-                continue
-            except ValidationError as error:
-                resultado.problemas.append(f"{etiqueta}: {' '.join(error.messages)}")
+            except (_NoSeCrea, ValidationError) as error:
+                motivo = " ".join(error.messages) if isinstance(error, ValidationError) else f"{error}."
+                resultado.problemas.append(f"{etiqueta}: {motivo}")
+                if trazar_problemas:
+                    cambios.append((f"Legajo · {etiqueta}", "", f"Sin legajo: {motivo}"))
                 continue
             familia.append(legajo)
             resultado.vinculados += 1

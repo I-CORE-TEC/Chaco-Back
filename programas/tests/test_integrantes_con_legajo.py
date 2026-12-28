@@ -5,6 +5,7 @@ Los legajos y sus vínculos nacen cuando se valida a la persona titular, nunca a
 
 from datetime import date
 from io import StringIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -16,6 +17,7 @@ from legajos.models import Ciudadano, VinculoFamiliar
 from portal.tests.test_inscripcion_envio import _BasePaso2Test
 from programas.forms import ItemGrupoForm
 from programas.models import Formulario, TracaFormulario
+from programas.services.cupo import _escribir_estado
 from programas.services.integrantes import crear_integrantes
 from programas.services.validacion_manual import validar_identidad_a_mano
 
@@ -132,6 +134,36 @@ class CrearIntegrantesTests(_Base):
         self.assertEqual([p.split(":")[0] for p in resultado.problemas],
                          ["Integrante 1", "Integrante 2", "Integrante 3"])  # fmt: skip
 
+    def test_un_documento_con_letras_no_se_convierte_en_otro(self):
+        resultado = crear_integrantes(self.caso(fila(documento="AB1234567")), self.usuario)
+
+        self.assertEqual(Ciudadano.objects.count(), 1)
+        self.assertIn("documento", resultado.problemas[0])
+
+    def test_un_homonimo_con_otro_dni_es_otra_persona(self):
+        caso = self.caso(fila(nombre="Mario", genero="M", documento="50111222", fecha="", parentesco="Hijo"))
+
+        resultado = crear_integrantes(caso, self.usuario)
+
+        self.assertEqual((resultado.vinculados, resultado.problemas), (1, []))
+
+    def test_una_fecha_futura_no_crea_el_legajo(self):
+        resultado = crear_integrantes(self.caso(fila(documento="50111222", fecha="2099-01-01")), self.usuario)
+
+        self.assertEqual(Ciudadano.objects.count(), 1)
+        self.assertIn("futura", resultado.problemas[0])
+
+    def test_si_el_documento_no_se_pregunto_no_se_toma_como_sin_documento(self):
+        caso = self.caso(fila())
+        grupo = caso.definicion["items"][0]
+        grupo["items"] = [c for c in grupo["items"] if c["clave"] != "cp-doc"]
+        caso.save(update_fields=["definicion"])
+
+        resultado = crear_integrantes(caso, self.usuario)
+
+        self.assertEqual(Ciudadano.objects.count(), 1)
+        self.assertIn("no se preguntó", resultado.problemas[0])
+
     def test_la_persona_titular_en_la_tabla_no_se_vincula_consigo_misma(self):
         resultado = crear_integrantes(self.caso(fila(nombre="Mario", genero="M", documento="30123456")), self.usuario)
 
@@ -170,6 +202,18 @@ class DisparadoresTests(_Base):
         self.client.post(url)
 
         self.assertEqual(VinculoFamiliar.objects.count(), 1)
+
+    def test_al_aprobar_queda_quien_aprobo_y_lo_que_no_se_pudo_pasar(self):
+        caso = self.caso(fila(), fila(nombre="Sin", provincia=""), estado=Formulario.Estado.ENVIADO)
+        caso.created_by = None
+        caso.save(update_fields=["created_by"])
+
+        with mock.patch("programas.services.cupo.carga_anonima_sin_aprobar", return_value=True):
+            _escribir_estado(caso, Formulario.Estado.APROBADO, Formulario.Estado.ENVIADO, self.usuario)
+
+        trazas = TracaFormulario.objects.filter(campo__startswith="Legajo · ").order_by("campo")
+        self.assertEqual([t.editado_por for t in trazas], [self.usuario, self.usuario])
+        self.assertIn("provincia", trazas[1].valor_nuevo)
 
     def test_sin_la_marca_no_hay_boton(self):
         caso = self.caso(fila(), mapa=None)
