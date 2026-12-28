@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from conversaciones.models import Conversacion
+from core.dni import SIN_DOCUMENTO
 from legajos.models import Ciudadano
 from portal.selectors.ciudadano import get_ciudadano_conversaciones
 from programas.api.serializers import FormularioSerializer
@@ -52,7 +53,7 @@ class LectoresSinDniTests(_BaseRevisionTest):
 
     def test_la_identidad_del_caso_es_texto(self):
         self.assertEqual(identidad_del_caso(self.fresco()), ("", "F"))
-        self.assertEqual(_identidad_de(self.fresco())["dni"], "")
+        self.assertEqual(_identidad_de(self.fresco())["dni"], SIN_DOCUMENTO)
 
     def test_un_apoderado_sin_dni_no_se_desvincula(self):
         apoderado = self.crear_persona("AP80CH-2")

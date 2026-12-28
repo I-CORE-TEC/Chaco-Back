@@ -1,0 +1,100 @@
+{% extends 'portal/inscripcion/base_inscripcion.html' %}
+{% load static %}
+
+{% comment %}El paso 1 de quien no tiene documento: los datos con los que, al validar la inscripción, se arma su código.
+Misma URL y mismo aspecto que `paso1.html`.{% endcomment %}
+
+{% block title %}Inscripción a {{ convocatoria.nombre }} - Portal Ciudadano{% endblock %}
+
+{% block stepper %}{% include "portal/inscripcion/_stepper.html" with paso_activo=1 %}{% endblock %}
+
+{% block pie_whatsapp %}{% endblock %}
+
+{% block content %}
+<div>
+    <div class="mb-6">
+        <span class="inline-block text-xs font-bold px-3 py-1 bg-brand-soft text-fg-brand rounded-full">Paso 1 de 3 · Identificación</span>
+        <h2 class="text-2xl font-bold mt-2 text-heading">Persona sin documento</h2>
+    </div>
+
+    <div>
+        <p class="text-sm mb-6 text-body">Completá los datos de quien se inscribe. El equipo del programa los va a revisar.</p>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="sin_documento" value="1">
+            {% include "portal/inscripcion/_errores_paso1.html" %}
+
+            <div class="space-y-4">
+                <div>
+                    <label for="{{ form.nombre.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.nombre.label }} <span class="text-fg-danger">*</span></label>
+                    {{ form.nombre }}
+                    {% for error in form.nombre.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label for="{{ form.apellido.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.apellido.label }} <span class="text-fg-danger">*</span></label>
+                    {{ form.apellido }}
+                    {% for error in form.apellido.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label for="{{ form.genero.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.genero.label }} <span class="text-fg-danger">*</span></label>
+                    {{ form.genero }}
+                    {% for error in form.genero.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label for="{{ form.fecha_nacimiento.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.fecha_nacimiento.label }} <span class="text-fg-danger">*</span></label>
+                    {{ form.fecha_nacimiento }}
+                    {% for error in form.fecha_nacimiento.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label for="{{ form.nacio_en.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.nacio_en.label }} <span class="text-fg-danger">*</span></label>
+                    {{ form.nacio_en }}
+                    {% for error in form.nacio_en.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                <div data-nacio="otro_pais"{% if not form.nacio_afuera %} hidden{% endif %}>
+                    <label for="{{ form.pais.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.pais.label }} <span class="text-fg-danger">*</span></label>
+                    {{ form.pais }}
+                    {% for error in form.pais.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                <div data-nacio="argentina"{% if form.nacio_afuera %} hidden{% endif %}>
+                    <label for="{{ form.provincia.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.provincia.label }} <span class="text-fg-danger">*</span></label>
+                    {{ form.provincia }}
+                    {% for error in form.provincia.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                <div data-nacio="argentina"{% if form.nacio_afuera %} hidden{% endif %}>
+                    <label for="{{ form.localidad.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ form.localidad.label }}</label>
+                    {{ form.localidad }}
+                    <p class="text-xs mt-1 text-body-subtle">{{ form.localidad.help_text }}</p>
+                    {% for error in form.localidad.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+                </div>
+                {% include "portal/inscripcion/_captcha.html" %}
+            </div>
+
+            <button type="submit" class="btn-nodo btn-brand btn-lg w-full mt-6">Continuar</button>
+        </form>
+        <a href="{% url 'portal:inscripcion_paso1' relevamiento.token_publico %}" class="btn-nodo btn-tertiary btn-lg w-full mt-3">Tengo documento</a>
+    </div>
+
+    <p class="text-xs mt-4 text-body-subtle">Tus datos personales se usan únicamente para esta inscripción y se tratan según la Ley 25.326 de Protección de Datos Personales.</p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ form.catalogos|json_script:"catalogos-geo" }}
+<script>
+// El lugar de nacimiento pide la provincia o el país, según dónde nació.
+(function () {
+  var nacio = document.getElementById('{{ form.nacio_en.id_for_label }}');
+  if (!nacio) return;
+  function mostrar() {
+    document.querySelectorAll('[data-nacio]').forEach(function (caja) {
+      caja.hidden = caja.getAttribute('data-nacio') !== nacio.value;
+    });
+  }
+  nacio.addEventListener('change', mostrar);
+  mostrar();
+})();
+</script>
+<script src="{% static 'custom/js/nodo-cascada-geo.js' %}"></script>
+{% if captcha_tipo == "recaptcha" %}<script src="https://www.google.com/recaptcha/api.js" async defer></script>{% endif %}
+{% endblock %}

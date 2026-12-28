@@ -3,9 +3,9 @@
     <div class="flex items-start gap-3">
       <i class="fas fa-triangle-exclamation mt-1 text-fg-warning"></i>
       <div class="flex-1">
-        <h2 class="font-bold text-fg-warning">DNI cargado desde más de un dispositivo</h2>
+        <h2 class="font-bold text-fg-warning">{% if conflicto_pendiente.dni_titular %}DNI cargado desde más de un dispositivo{% else %}Posible inscripción repetida{% endif %}</h2>
         <p class="mt-1 text-sm text-fg-warning">
-          Los casos {{ conflicto_pendiente.duplicado_de.numero }} y {{ conflicto_pendiente.numero }} corresponden al mismo DNI.
+          Los casos {{ conflicto_pendiente.duplicado_de.numero }} y {{ conflicto_pendiente.numero }} {% if conflicto_pendiente.dni_titular %}corresponden al mismo DNI{% else %}parecen ser de la misma persona{% endif %}.
           Revisá ambas cargas{% if puede_editar_caso %} y decidí cuál conservar{% endif %}.
         </p>
         <div class="mt-4 flex flex-wrap gap-2">

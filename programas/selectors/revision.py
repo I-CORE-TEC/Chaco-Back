@@ -39,6 +39,7 @@ from programas.services.firma import texto_del_firmante
 from programas.services.identidad import gran_base_activa, sexo_protegido
 from programas.services.padron import identidad_del_caso, padron_de
 from programas.services.respuestas import respuestas_legibles
+from programas.services.titular_sin_documento import datos_sin_documento, legajos_candidatos
 
 #: Capacidades que leen los tres bloques. Repetidas acá y no importadas de
 #: `views/revision.py` para no invertir la dependencia (las vistas importan
@@ -228,6 +229,9 @@ def contexto_identidad(formulario, user):
     caiga del contexto no da 500: deja el botón que corresponde sin dibujar.
     """
     dni, sexo = identidad_del_caso(formulario)
+    parecidos = legajos_candidatos(formulario)
+    # Sin `ciudadano.ver` se avisa que hay legajos parecidos, sin decir de quién (Cambio 701).
+    ve_personas = puede(user, "ciudadano.ver")
     return {
         "genero_form": CiudadanoGeneroRevisionForm(initial={"genero": sexo}),
         "tiene_dni": bool(dni),
@@ -239,7 +243,9 @@ def contexto_identidad(formulario, user):
         "puede_revalidar_renaper": puede_validar_identidad(user),
         "gran_base_activa": gran_base_activa(),
         "convocatoria_tiene_padron": padron_de(formulario.relevamiento).exists(),
-        "forzar_identidad_form": ForzarIdentidadForm(),
+        "titular_sin_documento": datos_sin_documento(formulario) is not None,
+        "forzar_identidad_form": ForzarIdentidadForm(candidatos=parecidos if ve_personas else []),
+        "legajos_parecidos_ocultos": 0 if ve_personas else len(parecidos),
     }
 
 
