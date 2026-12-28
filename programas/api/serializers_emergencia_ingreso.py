@@ -4,11 +4,13 @@ Solo la forma del envío y de las respuestas: las reglas de fondo (plaza libre, 
 legajo) son de ``programas.services.ingreso`` y ``programas.services.estadias``.
 """
 
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from rest_framework import serializers
 
-from core.dni import validar_dni_ingresado
+from core.dni import validar_documento_buscado
 from legajos.models import Ciudadano
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 
 
 class PersonaNuevaEnvioSerializer(serializers.Serializer):
@@ -16,17 +18,33 @@ class PersonaNuevaEnvioSerializer(serializers.Serializer):
 
     Lo que el modelo exige de verdad es DNI, nombre y apellido; ``sexo`` y ``fecha_nacimiento`` son opcionales
     (la app los pide, pero una persona sin esos datos no queda sin cama). Sin ``estado_renaper``: no se validó.
+
+    Quien no tiene documento va con ``sin_documento`` y sin ``dni``: ahí sexo, fecha y lugar de nacimiento son
+    obligatorios y nace su legajo con un código (``emergencia_sin_documento``).
     """
 
-    dni = serializers.CharField(max_length=32)
+    dni = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
+    sin_documento = serializers.BooleanField(required=False, default=False)
+    provincia_nacimiento = serializers.CharField(required=False, allow_blank=True, default="")
+    localidad_nacimiento = serializers.CharField(required=False, allow_blank=True, default="")
+    pais_nacimiento = serializers.CharField(required=False, allow_blank=True, default="")
+    otra_persona = serializers.BooleanField(required=False, default=False)
     nombre = serializers.CharField(max_length=Ciudadano._meta.get_field("nombre").max_length)
     apellido = serializers.CharField(max_length=Ciudadano._meta.get_field("apellido").max_length)
     # CharField y no ChoiceField: un enum «sexo» más choca con los del esquema (drf-spectacular).
     sexo = serializers.CharField(max_length=1, required=False, allow_null=True, allow_blank=True, default="")
     fecha_nacimiento = serializers.DateField(required=False, allow_null=True, default=None)
 
-    def validate_dni(self, valor):
-        return validar_dni_ingresado(valor)
+    def validate(self, datos):
+        if datos["sin_documento"]:
+            if datos["dni"]:
+                raise serializers.ValidationError({"dni": [DNI_Y_SIN_DOCUMENTO]})
+            return datos
+        try:
+            datos["dni"] = validar_documento_buscado(datos["dni"])
+        except ValidationError as error:
+            raise serializers.ValidationError({"dni": error.messages}) from None
+        return datos
 
     def validate_sexo(self, valor):
         if valor and valor not in Ciudadano.Genero.values:
@@ -69,6 +87,7 @@ class IngresarEnvioSerializer(serializers.Serializer):
 class PersonaDelIngresoSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     dni = serializers.CharField()
+    codigo_sin_documento = serializers.CharField(help_text="Su código si no tiene documento; si no, vacío.")
     nombre_completo = serializers.CharField()
 
 

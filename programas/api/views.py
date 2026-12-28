@@ -65,6 +65,7 @@ from programas.services.identidad import (
 from programas.services.inspecciones import CAP_RELEVAR
 from programas.services.padron import datos_de_fila, fila_padron, normalizar_dni
 from programas.services.respuestas import sincronizar_desde_legacy
+from programas.services.titular_sin_documento import es_la_misma_persona, marcar_si_se_repite
 from users.models import Profile
 
 logger = logging.getLogger(__name__)
@@ -102,7 +103,7 @@ def _formulario_por_client_uuid(client_uuid):
     return formulario_por_client_uuid_global(client_uuid)
 
 
-def _es_el_mismo_alta(existente, relevamiento, dni):
+def _es_el_mismo_alta(existente, relevamiento, datos):
     """¿Es un reintento del mismo alta? Mismo relevamiento y misma persona.
 
     Si el caso viejo no permite saber su DNI (ni columna, ni legajo, ni
@@ -115,7 +116,15 @@ def _es_el_mismo_alta(existente, relevamiento, dni):
         or (existente.ciudadano.dni_o_vacio if existente.ciudadano_id else "")
         or (existente.datos_identificacion or {}).get("dni")
     )
-    return not dni_existente or dni_existente == dni
+    declarado = existente.datos_identificacion if isinstance(existente.datos_identificacion, dict) else {}
+    legajo = existente.ciudadano if existente.ciudadano_id else None
+    sin_documento = declarado.get("sin_documento") or bool(legajo and legajo.codigo_si_no_tiene_dni)
+    if datos.get("sin_documento"):
+        # Sin DNI que comparar: la misma persona es el mismo nombre, apellido y fecha.
+        return es_la_misma_persona(existente, datos)
+    if sin_documento and not dni_existente:
+        return False
+    return not dni_existente or dni_existente == datos.get("dni")
 
 
 def _captura_habilitada(relevamiento, capturado_en=None):
@@ -455,6 +464,7 @@ def _completar_alta(formulario, relevamiento, datos_identificacion, definicion=N
         campo.revisar_carga(formulario, relevamiento, identidad=datos_identificacion),
     )
     resolver_ciudadano_offline(formulario)
+    marcar_si_se_repite(formulario)
 
 
 def _formulario_fresco(pk):
@@ -689,7 +699,7 @@ class RelevamientoViewSet(viewsets.ReadOnlyModelViewSet):
             # persona, no es un reintento y devolver ese caso (o romper con un
             # 500 por el UNIQUE) perdía la carga en silencio.
             existente = _formulario_por_client_uuid(client_uuid) if client_uuid else None
-            if existente is not None and not _es_el_mismo_alta(existente, bloqueado, dni):
+            if existente is not None and not _es_el_mismo_alta(existente, bloqueado, datos_identificacion):
                 return _error(CLIENT_UUID_EN_USO_MENSAJE, "CLIENT_UUID_EN_USO", status.HTTP_409_CONFLICT)
             if existente is None:
                 if bloqueado.formularios.count() >= bloqueado.cupo_maximo:

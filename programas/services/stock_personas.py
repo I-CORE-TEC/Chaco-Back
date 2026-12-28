@@ -1,4 +1,4 @@
-"""Quién recibe una entrega de insumos: la persona, por DNI (análisis 010, PR 2b, RN-010-09).
+"""Quién recibe una entrega de insumos: la persona, por DNI o código (análisis 010, PR 2b, RN-010-09).
 
 Se apoya en ``services/ingreso`` y **no duplica** su lógica: el legajo se busca con ``buscar_ciudadano_por_dni``, el
 Registro de Personas con ``buscar_en_registro_de_personas`` y el alta es la del asistente de ingreso
@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 
-from core.dni import es_codigo_sin_documento, rotulo_documento, validar_documento_buscado
+from core.dni import es_codigo_sin_documento, validar_documento_buscado
 from legajos.models import Ciudadano
 from programas.selectors.kits import fecha_hora
 from programas.services import ingreso
@@ -81,7 +81,10 @@ class PersonaResuelta(NamedTuple):
     @property
     def rotulo(self):
         """El documento como se lo muestra: «DNI 30111222» o «Sin documento · MF97CH-1»."""
-        return rotulo_documento("", self.dni) if es_codigo_sin_documento(self.dni) else f"DNI {self.dni}"
+        if self.ciudadano is not None:
+            # Quien ya tiene DNI y se buscó por su código se muestra con el DNI, no como «Sin documento».
+            return self.ciudadano.documento_rotulado
+        return f"DNI {self.dni}"
 
     def _dato(self, campo):
         if self.ciudadano is not None:
@@ -97,7 +100,7 @@ def _texto(valor):
 def resolver_persona(dni, sexo="", nombre="", apellido=""):
     """La persona a la que se le entrega, **sin escribir nada** (RN-010-09). Devuelve :class:`PersonaResuelta`.
 
-    1. **Legajo** por DNI (``buscar_ciudadano_por_dni``: encuentra también las fichas con separadores). Si el legajo
+    1. **Legajo** por DNI o código (``buscar_ciudadano_por_documento``: encuentra también las fichas con separadores). Si el legajo
        figura fallecido, se rechaza.
     2. Sin legajo y con ``sexo``: **Registro de Personas**. Si figura fallecida, se rechaza. Si responde, esos datos.
     3. Sin Registro (no la tiene, o no respondió): el **alta mínima** con ``nombre`` y ``apellido``.

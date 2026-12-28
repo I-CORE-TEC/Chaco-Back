@@ -41,7 +41,7 @@ from programas.services.estadias import (
     sacar_plaza_de_servicio,
     volver_plaza_a_servicio,
 )
-from programas.services.ingreso import buscar_ciudadano_por_dni
+from programas.services.ingreso import buscar_ciudadano_por_documento
 from programas.services.plazas_app import mapa_del_edificio, q_plazas_en_alcance
 from programas.services.sectores_plazas import (
     ACCION_FUERA_SERVICIO,
@@ -159,7 +159,7 @@ class _ReservaDeCamaView(_AccionDeCamaView):
     tipo = ReservaPlaza.Tipo.RESERVA
 
     def _ejecutar_accion(self, request, plaza, datos):
-        ciudadano = buscar_ciudadano_por_dni(datos["dni"])
+        ciudadano = buscar_ciudadano_por_documento(datos["dni"])
         if ciudadano is None:
             return _persona_no_encontrada()
         _, respuesta = self._ejecutar(

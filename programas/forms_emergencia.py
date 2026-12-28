@@ -18,11 +18,13 @@ from django import forms
 from django.contrib.auth.models import User
 
 from core.coordenadas import VALIDADORES_LATITUD, VALIDADORES_LONGITUD, exigir_par
-from core.dni import validar_dni_ingresado
+from core.dni import validar_documento_buscado
 from core.forms_sugerencias import attrs_sugerencias
 from core.selectors.geografia import localidades_operativas
 from core.validators import validar_foto
 from core.widgets import SwitchInput
+from legajos.models import Ciudadano
+from programas import forms_sin_documento as sin_doc
 from programas.forms import INPUT_CLASS
 from programas.models import (
     AdjuntoCaso,
@@ -49,6 +51,7 @@ from programas.services.configuracion_emergencia import (
 from programas.services.emergencia import MOTIVOS_DE_CIERRE_MANUAL, NECESIDADES
 from programas.services.emergencia_alta import CasoAbiertoDeLaFamilia, DniRegistrado
 from programas.services.emergencia_cierre_mesa import MOTIVO_LARGO, MOTIVO_OBLIGATORIO
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 
 #: Tope de plazas que acepta el panel «Derivar»: el del campo `plazas_pedidas` (smallint).
 PLAZAS_MAXIMAS = 32767
@@ -347,9 +350,10 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
         widget=forms.TextInput(attrs={"class": INPUT_CLASS}),
     )
     dni = forms.CharField(
-        label="DNI del responsable",
+        label="DNI o código del responsable",
+        required=False,
         max_length=12,
-        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "inputmode": "numeric", "autocomplete": "off"}),
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "autocomplete": "off"}),
     )
     nombre = forms.CharField(
         label="Nombre",
@@ -371,6 +375,24 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
         help_text="Queda anotado en la persona nueva del legajo. A quien ya tiene legajo no se le cambia nada.",
         widget=SwitchInput(),
     )
+    sin_documento = sin_doc.sin_documento()
+    sexo = forms.ChoiceField(
+        label="Sexo",
+        required=False,
+        choices=[("", "Elegí una opción"), *Ciudadano.Genero.choices],
+        help_text="Solo para quien no tiene documento.",
+        widget=forms.Select(attrs={"class": INPUT_CLASS}),
+    )
+    fecha_nacimiento = forms.DateField(
+        label="Fecha de nacimiento",
+        required=False,
+        help_text="Solo para quien no tiene documento. Si no la sabe, cargá una aproximada.",
+        widget=forms.DateInput(attrs={"class": INPUT_CLASS, "type": "date"}, format="%Y-%m-%d"),
+    )
+    provincia_nacimiento = sin_doc.provincia_nacimiento()
+    localidad_nacimiento = sin_doc.localidad_nacimiento()
+    pais_nacimiento = sin_doc.pais_nacimiento()
+    otra_persona = sin_doc.otra_persona()
     telefono = forms.CharField(
         label="Teléfono de contacto",
         required=False,
@@ -457,6 +479,15 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
     )
 
     CAMPOS_DE_TRASLADO = ("traslado", "traslado_otro", "dni", "telefono", "nombre", "apellido", "documento_extraviado")
+    CAMPOS_SIN_DOCUMENTO = (
+        "sin_documento",
+        "sexo",
+        "fecha_nacimiento",
+        "provincia_nacimiento",
+        "localidad_nacimiento",
+        "pais_nacimiento",
+        "otra_persona",
+    )
     CAMPOS_DE_ASISTENCIA = ("dependientes", "mayores_dependientes", "lactantes")
     FOTOS = {"foto_vivienda": AdjuntoCaso.Tipo.VIVIENDA, "foto_acceso": AdjuntoCaso.Tipo.ACCESO}
 
@@ -466,12 +497,9 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
             raise forms.ValidationError("Indicá qué fuerza traslada.")
         return otro
 
-    def clean_dni(self):
-        dni = validar_dni_ingresado(self.cleaned_data.get("dni"))
-        return dni
-
     def clean(self):
         datos = super().clean()
+        self._resolver_documento(datos)
         exigir_par(self)
         return datos
 
@@ -483,6 +511,7 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
         """
 
         super().__init__(*args, **kwargs)
+        self.catalogos_geo = sin_doc.preparar_lugar(self)
         if url_sugerencias:
             self.fields["dni"].help_text = AYUDA_BUSCAR_DNI
             self.fields["nombre"].help_text = self.fields["apellido"].help_text = AYUDA_NOMBRE_CON_BUSCADOR
@@ -542,6 +571,27 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
 
     def campos_de_observaciones(self):
         return [self["observaciones"]]
+
+    def _resolver_documento(self, datos):
+        """Sin marcar «No tiene documento», el DNI o el código es obligatorio."""
+
+        if datos.get("sin_documento"):
+            if datos.get("dni"):
+                self.add_error("dni", DNI_Y_SIN_DOCUMENTO)
+            return
+        if "dni" in self.errors:
+            return
+        valor = datos.get("dni")
+        if not valor:
+            self.add_error("dni", "Este campo es requerido.")
+            return
+        try:
+            datos["dni"] = validar_documento_buscado(valor)
+        except forms.ValidationError as error:
+            self.add_error("dni", error)
+
+    def campos_de_sin_documento(self):
+        return [self[nombre] for nombre in self.CAMPOS_SIN_DOCUMENTO]
 
     def datos_formulario1(self):
         """El dict que recibe ``crear_caso``, con las claves que documenta ese servicio."""

@@ -228,7 +228,7 @@ MENSAJE_DNI_SIN_PERSONA = "No encontramos a nadie con ese DNI: dala de alta desd
 
 
 class ReservarPlazaForm(forms.Form):
-    """Reservar una plaza disponible para una persona del Legajo, que se busca por DNI.
+    """Reservar una plaza disponible para una persona del Legajo, que se busca por DNI o código.
 
     La búsqueda es la del asistente de ingreso (`ingreso.buscar_ciudadano_por_dni`): sin
     alta de personas desde acá. Las reglas de fondo —plaza libre con su fila bloqueada,

@@ -12,16 +12,16 @@ guarda ``IntegranteGrupo.ficha`` y que consumen la API y la app.
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from core.dni import dni_valido, normalizar_dni
+from core.dni import dni_valido, es_codigo_sin_documento, normalizar_dni
 from core.edad import edad_en_anios, fecha_o_none
 from legajos.models import Ciudadano
 from programas.models import IntegranteGrupo
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 
 Parentesco = IntegranteGrupo.Parentesco
 
 SIN_NUMERO_DE_DOCUMENTO = (
-    "Sin un número de DNI válido no se puede confirmar a la persona con cama. "
-    "Cerrá el ingreso con diferencia, motivo «Otro», y contá que no tiene número de documento."
+    "Falta un número de DNI válido. Si la persona no tiene documento, marcá «No tiene documento» y cargá dónde nació."
 )
 
 #: Versión del esquema. Va **adentro** de la ficha (clave ``version``): una ficha guardada
@@ -117,6 +117,12 @@ ESQUEMA_FICHA = {
         "fecha_nacimiento_aproximada": (BOOLEANO, None),
         "telefono": (TEXTO, 40),
         "documento_extraviado": (BOOLEANO, None),
+        # Quien no tiene documento: con esto se arma su código (``emergencia_sin_documento``).
+        "sin_documento": (BOOLEANO, None),
+        "provincia_nacimiento": (TEXTO, 100),
+        "localidad_nacimiento": (TEXTO, 200),
+        "pais_nacimiento": (TEXTO, 80),
+        "otra_persona": (BOOLEANO, None),
     },
     SECCION_AVISOS: {
         "embarazo": (BOOLEANO, None),
@@ -264,10 +270,17 @@ def normalizar_ficha(ficha):
         limpia[seccion] = armada
     dni = limpia[SECCION_DATOS].get("dni")
     if dni:
-        limpia[SECCION_DATOS]["dni"] = normalizar_dni(dni) or dni
+        codigo = dni.upper()
+        limpia[SECCION_DATOS]["dni"] = codigo if es_codigo_sin_documento(codigo) else normalizar_dni(dni) or dni
     if errores:
         raise ValidationError(errores)
     return limpia
+
+
+def documento_valido(valor):
+    """¿Identifica a una persona? Su DNI o su código de quien no tiene documento."""
+
+    return es_codigo_sin_documento(valor) or dni_valido(valor)
 
 
 def ficha_minima_valida(ficha, *, hoy=None):
@@ -297,7 +310,12 @@ def ficha_minima_valida(ficha, *, hoy=None):
     elif parentesco["parentesco"] == Parentesco.OTRO and not parentesco.get("parentesco_otro"):
         errores["parentesco_otro"] = "Con el parentesco «Otro», indicá cuál."
 
-    if not dni_valido(datos.get("dni")):
+    if datos.get("sin_documento") and datos.get("dni") and not es_codigo_sin_documento(datos["dni"]):
+        errores["dni"] = DNI_Y_SIN_DOCUMENTO
+    elif datos.get("sin_documento") and not datos.get("dni"):
+        if not datos.get("provincia_nacimiento") and not datos.get("pais_nacimiento"):
+            errores["provincia_nacimiento"] = "Falta: la provincia de nacimiento, o el país si nació afuera."
+    elif not documento_valido(datos.get("dni")):
         errores["dni"] = SIN_NUMERO_DE_DOCUMENTO
     for campo, falta in (("nombre", "el nombre"), ("apellido", "el apellido"), ("sexo", "el sexo")):
         if not datos.get(campo):

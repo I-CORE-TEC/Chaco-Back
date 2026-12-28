@@ -445,7 +445,7 @@ def datos_del_responsable(responsable, caso):
     """
 
     return {
-        "dni": responsable.dni_o_vacio,
+        "dni": responsable.documento,
         "nombre": responsable.nombre,
         "apellido": responsable.apellido,
         "sexo": responsable.genero,
@@ -508,6 +508,7 @@ def _persona_de_la_fila(ciudadano):
         "id": ciudadano.pk,
         "nombre": ciudadano.apellido_nombre,
         "dni": ciudadano.dni_o_vacio,
+        "codigo_sin_documento": ciudadano.codigo_si_no_tiene_dni,
         "documento": ciudadano.documento,
     }
 

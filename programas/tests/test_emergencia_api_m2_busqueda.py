@@ -67,7 +67,13 @@ class BuscarFamiliaApiTests(BaseApiLlegadas):
         self.assertEqual(tarjeta["caso"]["id"], caso.pk)
         self.assertEqual(
             tarjeta["responsable"],
-            {"nombre": "Rosa", "apellido": "Benítez", "dni": "30111222", "identidad_a_revisar": None},
+            {
+                "nombre": "Rosa",
+                "apellido": "Benítez",
+                "dni": "30111222",
+                "codigo_sin_documento": "",
+                "identidad_a_revisar": None,
+            },
         )
         self.assertEqual(tarjeta["necesidades"], ["embarazo"])
         self.assertEqual(tarjeta["derivada_por"], "Ana López")
