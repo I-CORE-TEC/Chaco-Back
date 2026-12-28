@@ -16,7 +16,6 @@ SQLite sí lo crea, así que el test pasaría por el motivo equivocado).
 
 from django.utils import timezone
 
-from core.dni import normalizar_dni
 from programas.models import CasoEmergencia, Derivacion, GrupoFamiliar, IntegranteGrupo, NumeradorEmergencia
 from programas.services.emergencia_comun import _bloquear_numerador
 
@@ -140,11 +139,11 @@ def caso_del_envio_sumado(dni, uuid_cliente, usuario):
     primer envío no puede depender de si hoy quedan camas.
     """
 
-    from programas.services.ingreso import buscar_ciudadano_por_dni
+    from programas.services.ingreso import buscar_ciudadano_por_documento
 
     if uuid_cliente is None:
         return None
-    ciudadano = buscar_ciudadano_por_dni(normalizar_dni(dni or ""))
+    ciudadano = buscar_ciudadano_por_documento(dni)
     caso = caso_abierto_de_la_familia(ciudadano)
     if caso is None:
         caso = ultimo_caso_de_la_familia(ciudadano)  # el caso se pudo cerrar entre el envío y su reenvío

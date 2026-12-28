@@ -12,7 +12,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
-from core.dni import validar_dni_ingresado
+from core.dni import validar_documento_buscado
 from programas.models import (
     CasoEmergencia,
     Derivacion,
@@ -52,7 +52,7 @@ from programas.services.emergencia_ingreso_comun import (
     puede_ingresar_igual,
 )
 from programas.services.estadias import verificar_alojamiento_en_red
-from programas.services.ingreso import buscar_ciudadano_por_dni
+from programas.services.ingreso import buscar_ciudadano_por_documento
 
 # ---------------------------------------------------------------------------
 # Resultados de la búsqueda por DNI (03 §7, `…/buscar/?dni=`)
@@ -169,12 +169,12 @@ def buscar_por_dni(*, dispositivo, dni, usuario):
     if not puede_avisar:
         raise PermissionDenied(SIN_ALCANCE)
     try:
-        dni = validar_dni_ingresado(dni)
+        dni = validar_documento_buscado(dni)
     except ValidationError as error:
         raise ValidationError({"dni": error.messages}) from None
 
     libres = len(camas_libres(dispositivo, usuario=usuario))
-    ciudadano = buscar_ciudadano_por_dni(dni)
+    ciudadano = buscar_ciudadano_por_documento(dni)
     if ciudadano is None:
         return _sin_derivacion(usuario, dispositivo, dni, libres, SIN_DERIVACION, puede_avisar)
 

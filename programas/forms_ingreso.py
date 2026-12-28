@@ -17,7 +17,7 @@ OPCIONES_DE_SEXO_O_GENERO = [("", "Seleccionar..."), *Ciudadano.Genero.choices]
 
 
 class IngresoPersonaForm(forms.Form):
-    """Paso 1 del asistente de ingreso: a quién se aloja. Busca solo por DNI, sin sexo."""
+    """Paso 1 del asistente de ingreso: a quién se aloja. Busca por DNI o código, sin sexo."""
 
     dni = forms.CharField(
         label="DNI o código",

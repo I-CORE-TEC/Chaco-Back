@@ -170,7 +170,7 @@ class LlegadasView(GuardiaView):
         buscado = "dni" in request.GET
         # Las sugerencias piden lo mismo que el endpoint: `ciudadano.ver` (ver `PersonasSugeridasView`).
         url_sugerencias = (
-            reverse("dispositivos:personas_buscar", args=[self.dispositivo.pk])
+            reverse("dispositivos:personas_buscar", args=[self.dispositivo.pk]) + "?codigo=1"
             if puede(request.user, CAP_VER_CIUDADANO)
             else None
         )

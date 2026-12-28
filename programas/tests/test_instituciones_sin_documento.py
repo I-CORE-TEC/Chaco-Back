@@ -2,11 +2,13 @@
 
 from urllib.parse import urlencode
 
+from django.test import TestCase
 from django.urls import reverse
 
 from legajos.models import Ciudadano
 from programas.forms_dispositivos import MENSAJE_DNI_SIN_PERSONA, ReservarPlazaForm
 from programas.models import OperacionStock
+from programas.services.stock_personas import PersonaResuelta
 from programas.tests.test_dispositivos_ingreso import BaseIngreso
 from programas.tests.test_stock_web_entregar import BaseWebEntregar
 
@@ -127,3 +129,12 @@ class VolverDelAltaTests(BaseIngreso):
         respuesta = self._alta("https://malo.example/x")
 
         self.assertNotIn("malo.example", respuesta.url)
+
+
+class RotuloDeQuienTieneDniTests(TestCase):
+    def test_buscado_por_codigo_se_muestra_con_el_dni(self):
+        persona = Ciudadano.objects.create(
+            nombre="Ana", apellido="Gómez", dni="30999888", codigo_sin_documento="AG90CH-1"
+        )
+        resuelta = PersonaResuelta(dni="AG90CH-1", ciudadano=persona, datos_registro=None, datos_manual=None)
+        self.assertEqual(resuelta.rotulo, "DNI 30999888")

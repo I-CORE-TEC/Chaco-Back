@@ -1,5 +1,5 @@
 {% extends "includes/base.html" %}
-{% load nodo_ui %}
+{% load static nodo_ui %}
 {% block title %}Emergencia · Persona {{ orden }} · Caso {{ caso.numero }}{% endblock %}
 
 {% comment %}E6 · la ficha individual (Formulario 2, M2-4). Arquetipo Formulario, con un bloque por sección del
@@ -77,4 +77,11 @@ secciones 4 a 8, que se pueden terminar después.{% endcomment %}
     </div>
   </form>
 </div>
+{% endblock %}
+
+{% block customJS %}
+{% if form.catalogos_geo %}
+{{ form.catalogos_geo|json_script:"catalogos-geo" }}
+<script src="{% static 'custom/js/nodo-cascada-geo.js' %}"></script>
+{% endif %}
 {% endblock %}
