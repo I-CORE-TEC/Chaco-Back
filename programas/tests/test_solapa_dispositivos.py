@@ -38,7 +38,6 @@ from programas.models import (
 )
 from programas.selectors.trayectoria import POR_PAGINA, trayectoria_de
 from programas.services.dispositivos import dispositivos_visibles
-from programas.services.solapas import SolapasService
 from users.models import Capacidad, RolMeta
 
 
@@ -111,7 +110,17 @@ class BaseSolapa(TestCase):
         )
 
     def url(self, persona=None):
-        return reverse("legajos:dispositivos_ciudadano", args=[(persona or self.persona).pk])
+        return reverse("legajos:ciudadano_detalle", args=[(persona or self.persona).pk]) + "?tab=dispositivos"
+
+    def solapa(self, usuario, persona=None):
+        """La solapa «Dispositivos» que la ficha le ofrece a ``usuario``, o ``None``."""
+        self.client.force_login(usuario)
+        respuesta = self.client.get(self.url(persona))
+        self.assertEqual(respuesta.status_code, 200)
+        solapas = [s for s in respuesta.context["solapas"] if s["id"] == "dispositivos"]
+        self.assertLessEqual(len(solapas), 1)
+        self.assertEqual(respuesta.context["tab"], "dispositivos" if solapas else "resumen")
+        return solapas[0] if solapas else None
 
     def del_programa(self, username="operador-programa"):
         """Del programa y con acceso al legajo: `dispositivo.ver` con alcance **y** `ciudadano.ver`, sin asignación."""
@@ -123,47 +132,26 @@ class SolapaSeOfreceTests(BaseSolapa):
         """Candado 1: antes exigía una admisión **alojada**; la trayectoria existe aunque ya no esté."""
         self.estadia_cerrada(self.cis, motivo="Alta")
 
-        solapas = SolapasService.obtener_solapas_ciudadano(self.persona, user=self.del_programa())
+        self.assertEqual(self.solapa(self.del_programa())["cantidad"], 1)
 
-        solapa = next(s for s in solapas if s["id"] == "programa_DISPOSITIVOS")
-        self.assertEqual(solapa["url"], self.url())
-        self.assertEqual(solapa["badge"]["valor"], 1)
-
-    def test_el_legajo_la_muestra_con_la_inscripcion_cerrada(self):
-        """Candado 3: antes exigía la inscripción activa; la historia no se va cuando se cierra."""
+    def test_la_inscripcion_al_programa_no_decide_nada(self):
+        """Candado 3: ni una inscripción cerrada la saca ni una vigente la duplica."""
         usuario = self.del_programa()
-        InscripcionPrograma.objects.create(
+        inscripcion = InscripcionPrograma.objects.create(
             ciudadano=self.persona,
             programa=self.programa,
             responsable=usuario,
             estado=InscripcionPrograma.Estado.CERRADO,
         )
         self.estadia_cerrada(self.cis)
+        self.assertIsNotNone(self.solapa(usuario))
 
-        solapas = SolapasService.obtener_solapas_ciudadano(self.persona, user=usuario)
-        self.assertEqual([s["id"] for s in solapas].count("programa_DISPOSITIVOS"), 1)
-        self.client.force_login(usuario)
-        detalle = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.persona.pk]))
-        self.assertContains(detalle, self.url())
-
-    def test_con_inscripcion_vigente_no_se_duplica(self):
-        usuario = self.del_programa()
-        InscripcionPrograma.objects.create(
-            ciudadano=self.persona,
-            programa=self.programa,
-            responsable=usuario,
-            estado=InscripcionPrograma.Estado.ACTIVO,
-        )
-        self.estadia_activa(self.cis, self.plaza)
-
-        solapas = SolapasService.obtener_solapas_ciudadano(self.persona, user=usuario)
-
-        self.assertEqual([s["id"] for s in solapas].count("programa_DISPOSITIVOS"), 1)
+        inscripcion.estado = InscripcionPrograma.Estado.ACTIVO
+        inscripcion.save()
+        self.assertIsNotNone(self.solapa(usuario))
 
     def test_sin_estadias_no_hay_nada_que_ofrecer(self):
-        solapas = SolapasService.obtener_solapas_ciudadano(self.persona, user=self.del_programa())
-
-        self.assertNotIn("programa_DISPOSITIVOS", [s["id"] for s in solapas])
+        self.assertIsNone(self.solapa(self.del_programa()))
 
     def test_no_se_ofrece_a_quien_no_es_del_programa(self):
         self.estadia_cerrada(self.cis)
@@ -171,9 +159,7 @@ class SolapaSeOfreceTests(BaseSolapa):
             "operador-becas", _rol("Rol becas", ["dispositivo.ver", "ciudadano.ver"], self.otro_programa)
         )
 
-        for usuario in (de_becas, None):
-            solapas = SolapasService.obtener_solapas_ciudadano(self.persona, user=usuario)
-            self.assertNotIn("programa_DISPOSITIVOS", [s["id"] for s in solapas])
+        self.assertIsNone(self.solapa(de_becas))
 
 
 class PantallaTests(BaseSolapa):
@@ -207,16 +193,6 @@ class PantallaTests(BaseSolapa):
         self.assertContains(respuesta, "Ramírez, Jorge")
         self.assertNotContains(respuesta, "Jorge Ramírez")
 
-    def test_sin_estadias_es_una_trayectoria_vacia_no_un_403(self):
-        """Candado 2: antes tiraba `PermissionDenied` sin admisión alojada."""
-        self.client.force_login(self.del_programa())
-
-        respuesta = self.client.get(self.url())
-
-        self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, "Todavía no hay estadías registradas")
-        self.assertContains(respuesta, "sin estadía activa en la red")
-
     def test_la_persona_egresada_sin_inscripcion_tambien_se_ve(self):
         self.estadia_cerrada(self.cis, motivo="Abandono")
         self.client.force_login(self.del_programa())
@@ -229,7 +205,7 @@ class PantallaTests(BaseSolapa):
     def test_persona_inexistente_es_404(self):
         self.client.force_login(self.del_programa())
 
-        self.assertEqual(self.client.get(reverse("legajos:dispositivos_ciudadano", args=[999999])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("legajos:ciudadano_detalle", args=[999999])).status_code, 404)
 
     def test_es_de_lectura_y_no_expone_campos_operativos(self):
         """Ni un botón operativo, ni las claves internas ni quién registró cada movimiento."""
@@ -266,102 +242,69 @@ class PantallaTests(BaseSolapa):
         self.assertContains(respuesta, "Abandono")
         self.assertNotContains(respuesta, "Observacion-reservada-del-egreso-qwz")
 
-    def test_el_enlace_al_legajo_esta_siempre(self):
-        self.estadia_cerrada(self.cis)
+
+class ResumenDelLegajoTests(BaseSolapa):
+    """La fila de Dispositivos en «Programas y registros»: antes decía «activo» con la persona egresada."""
+
+    def _fila(self):
         self.client.force_login(self.del_programa())
-
-        self.assertEqual(
-            self.client.get(self.url()).context["url_legajo"],
-            reverse("legajos:ciudadano_detalle", args=[self.persona.pk]),
-        )
-
-
-class LegajoProgramasActivosTests(BaseSolapa):
-    """El bloque «Programas activos» del legajo lee `badge.title` de cada solapa de programa."""
-
-    def _solapa(self, usuario=None):
-        solapas = SolapasService.obtener_solapas_ciudadano(self.persona, user=usuario or self.del_programa())
-        return next(s for s in solapas if s["id"] == "programa_DISPOSITIVOS")
+        respuesta = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.persona.pk]))
+        return next(f for f in respuesta.context["filas"] if f["solapa"] == "dispositivos")
 
     def test_con_estadia_abierta_dice_alojada(self):
         self.estadia_activa(self.cis, self.plaza)
 
-        self.assertEqual(self._solapa()["badge"]["title"], "Alojada")
+        self.assertEqual(self._fila()["situacion"], "Alojada")
 
     def test_con_solo_estadias_cerradas_no_dice_que_el_programa_sigue_activo(self):
         self.estadia_cerrada(self.cis)
-        usuario = self.del_programa()
-        self.client.force_login(usuario)
 
-        self.assertEqual(self._solapa(usuario)["badge"]["title"], "Sin estadía activa")
-        detalle = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.persona.pk]))
-        self.assertContains(detalle, "Sin estadía activa")
+        self.assertEqual(self._fila()["situacion"], "Egresada")
 
 
 class QuienPuedeVerlaTests(BaseSolapa):
-    def test_sin_capacidad_del_programa_es_403(self):
-        """Pertenecer al programa sigue habilitando: sin `dispositivo.ver` no hay pantalla."""
+    def setUp(self):
+        super().setUp()
         self.estadia_cerrada(self.cis)
-        self.client.force_login(_usuario("sin-rol", _rol("Rol solo legajo 2", ["ciudadano.ver"])))
 
-        self.assertEqual(self.client.get(self.url()).status_code, 403)
+    def test_solo_ciudadano_ver_no_alcanza(self):
+        """Pertenecer al programa sigue habilitando: sin `dispositivo.ver` no hay solapa ni datos."""
+        usuario = _usuario("solo-legajo", _rol("Rol solo legajo", ["ciudadano.ver"]))
 
-    def test_solo_dispositivo_ver_es_403_y_no_filtra_nombre_ni_dni(self):
-        """Sin `ciudadano.ver` no se llega: la URL aparte no puede saltearse el control del legajo."""
-        self.estadia_cerrada(self.cis)
-        self.client.force_login(
-            _usuario("solo-programa", _rol("Rol solo programa", ["dispositivo.ver"], self.programa))
-        )
+        self.assertIsNone(self.solapa(usuario))
+        self.assertNotContains(self.client.get(self.url()), "CIS N.º 3")
 
-        respuesta = self.client.get(self.url())
+    def test_solo_dispositivo_ver_no_abre_el_legajo_ni_filtra_nombre_ni_dni(self):
+        usuario = _usuario("solo-programa", _rol("Rol solo programa", ["dispositivo.ver"], self.programa))
+        self.client.force_login(usuario)
 
-        self.assertEqual(respuesta.status_code, 403)
-        self.assertNotContains(respuesta, "Ramírez", status_code=403)
-        self.assertNotContains(respuesta, "39000100", status_code=403)
-
-    def test_solo_ciudadano_ver_tampoco_alcanza(self):
-        self.estadia_cerrada(self.cis)
-        self.client.force_login(_usuario("solo-legajo", _rol("Rol solo legajo", ["ciudadano.ver"])))
-
-        self.assertEqual(self.client.get(self.url()).status_code, 403)
-
-    def test_la_solapa_no_se_ofrece_sin_ciudadano_ver(self):
-        self.estadia_cerrada(self.cis)
-        usuario = _usuario("solapa-sin-legajo", _rol("Rol solapa sin legajo", ["dispositivo.ver"], self.programa))
-
-        solapas = SolapasService.obtener_solapas_ciudadano(self.persona, user=usuario)
-
-        self.assertNotIn("programa_DISPOSITIVOS", [s["id"] for s in solapas])
+        for url in (self.url(), reverse("legajos:dispositivos_ciudadano", args=[self.persona.pk])):
+            with self.subTest(url=url):
+                respuesta = self.client.get(url)
+                self.assertRedirects(respuesta, reverse("core:inicio"), fetch_redirect_response=False)
+                self.assertNotIn("Ramírez", respuesta.content.decode())
+                self.assertNotIn("39000100", respuesta.content.decode())
 
     def test_la_capacidad_de_otro_programa_no_alcanza(self):
-        self.estadia_cerrada(self.cis)
-        self.client.force_login(
-            _usuario("de-becas", _rol("Rol becas", ["dispositivo.ver", "ciudadano.ver"], self.otro_programa))
-        )
+        usuario = _usuario("de-becas", _rol("Rol becas", ["dispositivo.ver", "ciudadano.ver"], self.otro_programa))
 
-        self.assertEqual(self.client.get(self.url()).status_code, 403)
+        self.assertIsNone(self.solapa(usuario))
 
     def test_un_grupo_con_el_nombre_del_programa_no_habilita(self):
         """Se autoriza por capacidad, nunca por el nombre de un grupo."""
-        self.estadia_cerrada(self.cis)
         usuario = _usuario("grupo-homonimo", _rol("Rol solo legajo 3", ["ciudadano.ver"]))
         usuario.groups.add(Group.objects.create(name="Dispositivos"))
-        self.client.force_login(usuario)
 
-        self.assertEqual(self.client.get(self.url()).status_code, 403)
+        self.assertIsNone(self.solapa(usuario))
 
     def test_un_rol_global_con_las_dos_capacidades_la_ve(self):
         """Decisión: un rol sin programa (`RolMeta.programa=None`) con las capacidades también habilita."""
-        self.estadia_cerrada(self.cis)
-        self.client.force_login(_usuario("global", _rol("Rol global", ["dispositivo.ver", "ciudadano.ver"])))
+        usuario = _usuario("global", _rol("Rol global", ["dispositivo.ver", "ciudadano.ver"]))
 
-        self.assertEqual(self.client.get(self.url()).status_code, 200)
+        self.assertIsNotNone(self.solapa(usuario))
 
     def test_el_superusuario_la_ve(self):
-        self.estadia_cerrada(self.cis)
-        self.client.force_login(User.objects.create_superuser("admin-solapa", password="x"))
-
-        self.assertEqual(self.client.get(self.url()).status_code, 200)
+        self.assertIsNotNone(self.solapa(User.objects.create_superuser("admin-solapa", password="x")))
 
     def test_anonimo_va_al_login(self):
         self.assertEqual(self.client.get(self.url()).status_code, 302)

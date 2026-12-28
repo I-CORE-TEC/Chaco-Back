@@ -1,0 +1,261 @@
+{% comment %}
+Solapa «Archivos» del legajo: los adjuntos de la persona, que se piden por `fetch` porque se recargan al subir y borrar.
+Subir y borrar piden `ciudadano.editar` (SEC-10); listar, solo `ciudadano.ver`. Sin la capacidad no se ofrecen.
+{% endcomment %}
+{% load rbac %}
+{# El envoltorio evita que el `space-y-5` del panel le ponga margen al fondo del modal. #}
+<div>
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="archivos-titulo">
+    <div class="px-5 py-4 border-b border-light flex items-center justify-between gap-2">
+        <h2 id="archivos-titulo" class="text-heading font-bold">Archivos <span class="badge badge-gray hidden" id="total-archivos"></span></h2>
+        {% if request.user|puede:"ciudadano.editar" %}
+        <button type="button" onclick="abrirModalArchivos()" class="btn-nodo btn-brand btn-sm">
+            <i class="fas fa-upload" aria-hidden="true"></i> Subir archivo
+        </button>
+        {% endif %}
+    </div>
+    <div id="lista-archivos" class="overflow-x-auto hidden">
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="nodo-thead-row">
+                    <th class="nodo-th">Archivo</th>
+                    <th class="nodo-th">Etiqueta</th>
+                    <th class="nodo-th">Origen</th>
+                    <th class="nodo-th">Fecha</th>
+                    <th class="nodo-th nodo-col-acciones text-right"><span class="sr-only">Acciones</span></th>
+                </tr>
+            </thead>
+            <tbody id="tabla-archivos"></tbody>
+        </table>
+    </div>
+    <div id="mensaje-sin-archivos" class="hidden">
+        {% include "components/_estado_vacio.html" with icono="fa-folder-open" titulo="No hay archivos subidos" texto="Los documentos e imágenes de la persona aparecen acá." only %}
+    </div>
+</section>
+
+{% if request.user|puede:"ciudadano.editar" %}
+<div id="modalArchivos" class="fixed inset-0 z-50 hidden bg-black/50">
+    <div class="flex min-h-screen items-center justify-center p-4">
+        <div class="w-full max-w-md overflow-hidden bg-white rounded-2xl shadow-xl" role="dialog" aria-modal="true" aria-labelledby="modal-archivos-title">
+            {% include "programas/becas/_modal_header.html" with titulo="Subir archivos" titulo_id="modal-archivos-title" icono="fa-upload" only %}
+            <form id="formArchivos" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="p-6 flex flex-col gap-5">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="archivo-nuevo" class="text-xs font-semibold text-heading">Archivo</label>
+                        <input type="file" id="archivo-nuevo" name="archivo" class="nodo-field w-full" required multiple>
+                        <p class="text-xs text-body-subtle">Formatos permitidos: PDF, DOC, DOCX, JPG, PNG (máx. 10 MB)</p>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="archivo-etiqueta" class="text-xs font-semibold text-heading">Etiqueta o descripción</label>
+                        <input type="text" id="archivo-etiqueta" name="etiqueta" class="nodo-field w-full" placeholder="Ej.: informe médico">
+                    </div>
+                </div>
+                {% include "programas/becas/_modal_footer.html" with accion_texto="Subir archivos" only %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+// Todo dato que llega de la API (nombres, DNI, etiquetas, descripciones) se escapa antes de
+// concatenarlo en un innerHTML: el ciudadano carga su nombre en la inscripción pública.
+function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+}
+
+function cerrarModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+}
+
+function abrirModalArchivos() {
+    document.getElementById('modalArchivos').classList.remove('hidden');
+}
+
+// FE-21: Escape, foco atrapado y foco devuelto al disparador, con el helper canónico `becas-modal.js`.
+document.addEventListener('DOMContentLoaded', function () {
+    cargarArchivos();
+    const overlay = document.getElementById('modalArchivos');
+    if (overlay && window.becasModal) {
+        window.becasModal.bind(overlay, { onClose: () => cerrarModal('modalArchivos') });
+    }
+});
+
+// Borrar un adjunto pide `ciudadano.editar` (SEC-10): sin la capacidad el botón
+// de la papelera no se dibuja. El guard real está en la vista; esto es la UI.
+const puedeEditarArchivos = {{ request.user|puede:"ciudadano.editar"|yesno:"true,false" }};
+
+// Las dos rutas de borrado salen del tag `url` con marcadores, no escritas a mano
+// (RED-42): el dueño del adjunto viaja en la URL y el backend borra solo los que
+// cuelgan de ESE ciudadano o de ESE legajo (SEC-10), así que una ruta mal armada
+// acá es un 404 silencioso en el peor momento.
+//
+// El reemplazo del id va **anclado al final** a propósito: con un `.replace('0', …)`
+// suelto, `/legajos/ciudadanos/10/archivos/0/eliminar/` se convertía en
+// `/legajos/ciudadanos/15/…` —se pisa el primer cero, que es del ciudadano—.
+const URL_ELIMINAR_CIUDADANO = "{% url 'legajos:eliminar_archivo_ciudadano' ciudadano.id 0 %}";
+const URL_ELIMINAR_LEGAJO = "{% url 'legajos:eliminar_archivo_legajo' '00000000-0000-0000-0000-000000000000' 0 %}";
+
+function urlEliminarArchivo(archivo) {
+    const plantilla = archivo.tipo_origen === 'legajo'
+        ? URL_ELIMINAR_LEGAJO.replace('00000000-0000-0000-0000-000000000000', encodeURIComponent(archivo.legajo_id))
+        : URL_ELIMINAR_CIUDADANO;
+    return plantilla.replace(/\/0\/eliminar\/$/, '/' + Number(archivo.id) + '/eliminar/');
+}
+
+function cargarArchivos() {
+    fetch("{% url 'legajos:archivos_ciudadano' ciudadano.id %}")
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('tabla-archivos');
+            const mensajeSin = document.getElementById('mensaje-sin-archivos');
+            const contador = document.getElementById('total-archivos');
+            const resultados = (data.results && data.results.length) ? data.results : [];
+
+            contador.textContent = resultados.length;
+            contador.classList.remove('hidden');
+            document.getElementById('lista-archivos').classList.toggle('hidden', !resultados.length);
+
+            if (resultados.length > 0) {
+                tbody.innerHTML = resultados.map(archivo => {
+                    const fecha = new Date(archivo.fecha_subida).toLocaleDateString('es-AR');
+                    const extension = archivo.nombre.split('.').pop().toLowerCase();
+                    const icono = getIconoArchivo(extension);
+                    const urlEliminar = urlEliminarArchivo(archivo);
+
+                    return `
+                        <tr class="hover:bg-secondary transition">
+                            <td class="nodo-td whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <i class="${icono} mr-3 text-2xl" aria-hidden="true"></i>
+                                    <div>
+                                        <div class="font-medium text-heading">${escaparHtml(archivo.nombre)}</div>
+                                        <div class="text-sm text-body-subtle">${archivo.faltante ? 'Archivo no disponible' : formatearTamano(archivo.tamano)}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="nodo-td whitespace-nowrap">${escaparHtml(archivo.etiqueta || '-')}</td>
+                            <td class="nodo-td whitespace-nowrap">
+                                ${archivo.tipo_origen === 'ciudadano' ?
+                                    '<span class="text-sm text-body-subtle">Ciudadano</span>' :
+                                    // FE-09: `/legajos/<id>/` no resuelve (no hay vista de detalle de
+                                    // LegajoAtencion). Hasta que exista, el origen es texto, no un link roto.
+                                    '<span class="text-sm text-body-subtle">Acompañamiento</span>'
+                                }
+                            </td>
+                            <td class="nodo-td whitespace-nowrap">${fecha}</td>
+                            <td class="nodo-td nodo-col-acciones text-right whitespace-nowrap">
+                                <div class="flex items-center justify-end gap-1">
+                                    <a href="${escaparHtml(archivo.url)}" target="_blank" class="nodo-icon-btn" title="Descargar" aria-label="Descargar ${escaparHtml(archivo.nombre)}">
+                                        <i class="fas fa-download" aria-hidden="true"></i>
+                                    </a>
+                                    ${puedeEditarArchivos ? `
+                                    <button type="button" onclick="eliminarArchivo('${urlEliminar}')" class="nodo-icon-btn" title="Eliminar" aria-label="Eliminar ${escaparHtml(archivo.nombre)}">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                    </button>` : ''}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                if (window.nodoTablas) window.nodoTablas.barrer();
+                mensajeSin.classList.add('hidden');
+            } else {
+                tbody.innerHTML = '';
+                mensajeSin.classList.remove('hidden');
+            }
+        })
+        .catch(() => {
+            document.getElementById('mensaje-sin-archivos').classList.add('hidden');
+            document.getElementById('lista-archivos').classList.remove('hidden');
+            document.getElementById('tabla-archivos').innerHTML = '<tr><td colspan="5" class="py-4 text-center text-sm text-fg-danger">Error al cargar archivos</td></tr>';
+        });
+}
+
+function getIconoArchivo(extension) {
+    // Colores por token: danger=PDF, info/brand=Word, success=imagen, muted=genérico
+    const iconos = {
+        'pdf':  'fas fa-file-pdf text-fg-danger',
+        'doc':  'fas fa-file-word text-fg-brand',
+        'docx': 'fas fa-file-word text-fg-brand',
+        'jpg':  'fas fa-file-image text-fg-success',
+        'jpeg': 'fas fa-file-image text-fg-success',
+        'png':  'fas fa-file-image text-fg-success'
+    };
+    return iconos[extension] || 'fas fa-file text-body-subtle';
+}
+
+function formatearTamano(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function eliminarArchivo(urlEliminar) {
+    Swal.fire({
+        title: '¿Eliminar archivo?',
+        text: 'Esta acción no se puede deshacer.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        customClass: { confirmButton: 'btn-nodo btn-danger', cancelButton: 'btn-nodo btn-tertiary' },
+        buttonsStyling: false
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        fetch(urlEliminar, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                // Sin esto, el rebote por falta de capacidad llega como el HTML
+                // del inicio y el front lo muestra como "error del sistema".
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                cargarArchivos();
+            } else {
+                window.toast('error', 'No se pudo eliminar el archivo.');
+            }
+        })
+        .catch(() => window.toast('error', 'No se pudo eliminar el archivo.'));
+    });
+}
+
+// El modal solo se renderiza con `ciudadano.editar`: sin él, `getElementById`
+// devuelve null y el `addEventListener` cortaba el resto del script de la página.
+document.getElementById('formArchivos')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    fetch("{% url 'legajos:subir_archivos_ciudadano' ciudadano.id %}", {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            cerrarModal('modalArchivos');
+            this.reset();
+            cargarArchivos();
+            window.toast('success', data.mensaje || 'Archivos subidos exitosamente');
+        } else {
+            window.toast('error', data.error || 'Error al subir archivos');
+        }
+    })
+    .catch(() => window.toast('error', 'Error al subir archivos'));
+});
+</script>
+</div>

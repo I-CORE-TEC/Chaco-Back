@@ -682,7 +682,7 @@ qué calcula hoy. **Desvío respecto del default D-F16:** no se borra la pantall
 LEG-06**», que es de la Ola 7 y es donde vive la decisión sobre derivaciones (D-L06); además `programa_detalle`
 sigue siendo el destino de redirect de `dar_de_baja_inscripcion` y de las derivaciones. Acá se saca la deuda
 visible; el borrado completo sigue siendo de LEG-06. **Test permanente:**
-`core.tests.test_front_ola5_pr7.ProgramasDeLegajosSinKpisVaciosTests.test_las_tres_anotaciones_muertas_no_estan`
+`legajos.tests.test_pantallas_retiradas.PantallasRetiradasTests.test_las_rutas_ya_no_existen`
 (+ `test_el_queryset_ya_no_se_declara_deprecado_con_anotaciones`).
 
 **Queda afuera, medido en la ronda 2:** `ProgramaDetailView` (`legajos/views/programas.py`) inyecta el mismo

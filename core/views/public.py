@@ -14,7 +14,7 @@ from dashboard.utils import (
     contar_usuarios,
 )
 
-from ..rbac import GRUPO_CIUDADANO_PORTAL, puede
+from ..rbac import GRUPO_CIUDADANO_PORTAL
 from ..selectors import get_localidades_values, get_municipios_values
 
 
@@ -73,7 +73,7 @@ def inicio_view(request):
 
     from django.utils import timezone
 
-    from programas.models import DerivacionPrograma, InscripcionPrograma
+    from programas.models import InscripcionPrograma
 
     User = get_user_model()
     ahora = timezone.now()
@@ -121,26 +121,6 @@ def inicio_view(request):
         f"{context['ingresos_24h']} ingreso{'' if context['ingresos_24h'] == 1 else 's'} "
         "al backoffice en las últimas 24 h"
     )
-
-    # --- Mi trabajo de hoy ---
-    # Los dos paneles nombran ciudadanos y DNIs: van detrás de la capacidad que
-    # habilita la pantalla de la que salen (SEC-14, auditoría oct-2026). La home la
-    # ve cualquier usuario autenticado del backoffice, así que sin capacidad el panel
-    # directamente no se arma (el template lo esconde con el mismo `|puede`).
-    context["derivaciones_pendientes_count"] = 0
-    context["derivaciones_pendientes"] = []
-    if puede(request.user, "ciudadano.ver"):
-        derivaciones_pendientes = (
-            DerivacionPrograma.objects.filter(estado="PENDIENTE")
-            .select_related("ciudadano", "programa_origen", "programa_destino")
-            .order_by("-creado")
-        )
-        context["derivaciones_pendientes_count"] = derivaciones_pendientes.count()
-        context["derivaciones_pendientes"] = derivaciones_pendientes[:8]
-
-    # G1-01 fase 2: el segundo panel de «Mi trabajo de hoy» era «Conversaciones sin
-    # asignar» (`conversaciones_sin_asignar{,_count}`, gateado por
-    # `conversacion.operar`). Se fue con el apagado de la app, junto con su card.
 
     # --- Inscripciones activas por programa (gráfico) ---
     # Era la única lectura pesada de la home sin cachear: agrega toda la tabla de

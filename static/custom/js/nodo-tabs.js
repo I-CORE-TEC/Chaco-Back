@@ -9,8 +9,7 @@
  *
  * Es una **mejora progresiva**: no cambia nada visual, no toca el estado de Alpine ni
  * el de ningún otro script. Para activar una solapa dispara su `click()`, que es
- * exactamente lo que ya hacía el mouse (en Alpine, el `@click` que mueve `tab`; en el
- * detalle del ciudadano, `cambiarTab(...)`). Sin este archivo las solapas siguen
+ * exactamente lo que ya hacía el mouse (en Alpine, el `@click` que mueve `tab`). Sin este archivo las solapas siguen
  * funcionando con el mouse igual que antes.
  *
  * Una solapa marcada con `data-solapa-navega` (la que, sin su contenido cargado, abre otra
@@ -26,8 +25,7 @@
  *
  * El `tabindex` se recalcula leyendo `aria-selected`, que es quien sabe cuál está
  * activa, y un `MutationObserver` lo vuelve a calcular cuando ese atributo cambia:
- * Alpine lo escribe con `:aria-selected` después del click, y el detalle del ciudadano
- * desde `cambiarTab()`, incluido el deep-link por hash al cargar la página.
+ * Alpine lo escribe con `:aria-selected` después del click.
  */
 (function () {
     'use strict';

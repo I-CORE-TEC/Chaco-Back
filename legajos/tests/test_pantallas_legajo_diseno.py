@@ -8,7 +8,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from legajos.models import Ciudadano
-from legajos.services.ml_predictor import RiskPredictor
 
 
 class PantallasConEncabezadoTests(TestCase):
@@ -33,8 +32,6 @@ class PantallasConEncabezadoTests(TestCase):
             ("legajos:ciudadano_manual",),
             ("legajos:ciudadano_detalle", self.ciudadano.pk),
             ("legajos:ciudadano_editar", self.ciudadano.pk),
-            ("legajos:dashboard_contactos",),
-            ("legajos:programas",),
             ("legajos:alertas_dashboard",),
             ("users:rol_crear",),
         ]
@@ -60,13 +57,3 @@ class PantallasConEncabezadoTests(TestCase):
         html = self._html("legajos:ciudadano_editar", self.ciudadano.pk)
         campo = html.split('name="dni"')[1].split(">")[0]
         self.assertNotIn("readonly", campo)
-
-
-class RecomendacionSinLegajoTests(TestCase):
-    def test_tiene_las_claves_que_lee_la_pantalla(self):
-        """Era un texto suelto: la ficha dibujaba una caja vacía."""
-        ciudadano = Ciudadano.objects.create(dni="27555998", nombre="Eva", apellido="Sol")
-
-        for recomendacion in RiskPredictor.generar_recomendaciones(ciudadano):
-            self.assertLessEqual({"prioridad", "icono", "texto"}, set(recomendacion))
-            self.assertTrue(recomendacion["texto"])

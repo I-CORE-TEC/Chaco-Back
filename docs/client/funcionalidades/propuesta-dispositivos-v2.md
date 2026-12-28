@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Programas** | Dispositivos y Merenderos |
-| **Estado** | Versión 1 desarrollada y entregada · **Versión 2: primer tramo construido como [MVP](mvp-dispositivos-v2.md) · lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h, a aprobar)** |
+| **Estado** | Versión 1 desarrollada y entregada · **Versión 2: primer tramo construido como [MVP](mvp-dispositivos-v2.md) · lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h; no se toma en la Versión 003 del sistema)** |
 | **Origen** | Relevamiento de campo en el Albergue Madre Teresa de Calcuta, el CIS N.º 3, la Dirección de Abordaje Psicosocial (Programa Mírame/Vedia) y el Parador Nocturno, más las reuniones del 19/06 y del 26/06 |
 | **Esfuerzo estimado** | 827 h · cinco etapas entregables por separado · 16 semanas ([detalle](estimacion-programa-dispositivos.md)) |
 | **Última actualización** | 2026-12-10 |

@@ -1,0 +1,92 @@
+{% comment %}
+Solapa «Dispositivos» del legajo. Contexto: `programas.selectors.trayectoria.trayectoria_de` (`hoy`, `filas`, `n_estadias`,
+`page_obj`) y `reservas`. Una institución de ubicación reservada llega sin nombre: acá solo se imprime.
+{% endcomment %}
+{% include "components/_alerta.html" with tono="info" titulo="Hoy:" texto=hoy %}
+
+{% if reservas %}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="reservas-titulo">
+    <div class="px-5 py-4 border-b border-light">
+        <h2 id="reservas-titulo" class="text-heading font-bold">Plazas reservadas</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="nodo-thead-row">
+                    <th class="nodo-th">Institución</th>
+                    <th class="nodo-th">Situación</th>
+                    <th class="nodo-th">Desde</th>
+                    <th class="nodo-th">Hasta</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reserva in reservas %}
+                <tr class="hover:bg-secondary transition">
+                    <td class="nodo-td">
+                        <span class="font-medium text-heading">{{ reserva.detalle }}</span>
+                        {% if reserva.nota %}<span class="block text-xs text-body-subtle">{{ reserva.nota }}</span>{% endif %}
+                    </td>
+                    <td class="nodo-td"><span class="badge badge-dot badge-{{ reserva.tono }}">{{ reserva.situacion }}</span></td>
+                    <td class="nodo-td whitespace-nowrap">{{ reserva.fecha|date:"d/m/Y" }}</td>
+                    <td class="nodo-td whitespace-nowrap">{{ reserva.hasta|date:"d/m/Y"|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+{# ===== Trayectoria completa: abiertas y cerradas, en toda la red ===== #}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="trayectoria-titulo">
+  <div class="px-5 py-4 border-b border-light flex items-center justify-between gap-2">
+    <h2 id="trayectoria-titulo" class="text-heading font-bold">Estadías</h2>
+    <span class="badge badge-gray">{{ n_estadias }}</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full border-collapse">
+      <thead>
+        <tr class="nodo-thead-row">
+          <th class="nodo-th">Institución</th>
+          <th class="nodo-th">Tipo</th>
+          <th class="nodo-th">Ingreso</th>
+          <th class="nodo-th">Egreso</th>
+          <th class="nodo-th">Estado</th>
+          <th class="nodo-th">Motivo de egreso</th>
+          <th class="nodo-th nodo-col-acciones text-right"><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+        <tr class="hover:bg-secondary transition">
+          <td class="nodo-td">
+            <span class="font-medium text-heading">{{ fila.dispositivo }}</span>
+            {% if fila.ubicacion %}<span class="block text-xs text-body-subtle">{{ fila.ubicacion }}</span>{% endif %}
+          </td>
+          <td class="nodo-td">{{ fila.tipo|default:"—" }}</td>
+          <td class="nodo-td whitespace-nowrap">{{ fila.ingreso|date:"d/m/Y" }}</td>
+          <td class="nodo-td whitespace-nowrap">{{ fila.egreso|date:"d/m/Y"|default:"—" }}</td>
+          <td class="nodo-td"><span class="badge badge-dot badge-{{ fila.tono }}">{{ fila.estado }}</span></td>
+          <td class="nodo-td">{{ fila.motivo|default:"—" }}</td>
+          <td class="nodo-td nodo-col-acciones text-right">
+            {% if fila.url_estadia %}
+            <a href="{{ fila.url_estadia }}" class="nodo-icon-btn" aria-label="Ver estadía en {{ fila.dispositivo }} del {{ fila.ingreso|date:'d/m/Y' }}">
+              <i class="fas fa-eye" aria-hidden="true"></i>
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="p-0">
+            {% include "components/_estado_vacio.html" with icono="fa-bed" titulo="Todavía no hay estadías registradas" texto="Cuando la persona ingrese a un dispositivo, su trayectoria aparece acá y se conserva aunque egrese." %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "components/_paginacion.html" with page_obj=page_obj entidad="estadía" param="estadias_page" extra_qs="tab=dispositivos" %}
+</section>
+
+<p class="text-xs text-body-subtle">Las secciones sensibles de cada ficha se muestran según tu rol. La trayectoria se conserva aunque no haya estadía activa.</p>

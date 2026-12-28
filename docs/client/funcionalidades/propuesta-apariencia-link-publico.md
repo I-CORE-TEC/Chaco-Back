@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Programa** | Becas |
-| **Estado** | Propuesta, a aprobar por el Ministerio |
+| **Estado** | Incluida en la [Versión 003](../versiones/version-003.md) · publicada en testing, a validar |
 | **Esfuerzo estimado** | 112 h |
 | **Fecha** | 30/11/2026 |
 

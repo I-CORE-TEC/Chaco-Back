@@ -28,8 +28,6 @@ def _leer(ruta_relativa):
 LOGIN = "users/templates/user/login.html"
 REPORTES = "legajos/templates/legajos/reportes.html"
 ALERTAS_DASHBOARD = "templates/legajos/alertas_dashboard.html"
-DASHBOARD_CONTACTOS = "legajos/templates/legajos/dashboard_contactos_simple.html"
-PROGRAMAS_LEGAJOS = "legajos/templates/legajos/programas/programa_list.html"
 CIUDADANO_EDIT = "legajos/templates/legajos/ciudadano_edit_form.html"
 INICIO = "templates/inicio.html"
 CONVOCATORIA_LIST = "programas/templates/programas/becas/relevamientos/convocatoria_list.html"
@@ -121,28 +119,6 @@ class EstadoWebsocketTests(SimpleTestCase):
         self.assertIn("{% endif %}", html[indice:])
 
 
-class EmojisComoIconosTests(SimpleTestCase):
-    """FE-22 · los emojis del dashboard de contactos los lee el lector de pantalla.
-
-    `📊` se anuncia «gráfico de barras» en medio de un estado vacío que ya dice
-    «No hay datos para mostrar».
-    """
-
-    EMOJIS = ("📊", "📈", "📋", "👥")
-
-    def test_el_dashboard_de_contactos_no_usa_emojis(self):
-        html = _leer(DASHBOARD_CONTACTOS)
-
-        for emoji in self.EMOJIS:
-            self.assertNotIn(emoji, html, f"{DASHBOARD_CONTACTOS} todavía usa el emoji {emoji}")
-
-    def test_los_iconos_que_los_reemplazan_estan_ocultos_a_la_accesibilidad(self):
-        html = _leer(DASHBOARD_CONTACTOS)
-
-        for fragmento in html.split('<i class="fas ')[1:]:
-            self.assertIn('aria-hidden="true"', fragmento.split(">")[0] + ">")
-
-
 class InicioSinHeroTests(SimpleTestCase):
     """FE-22 / D-F22 · el canon dice «no se arman heros para backoffice operativo».
 
@@ -164,32 +140,6 @@ class InicioSinHeroTests(SimpleTestCase):
         html = _leer(INICIO)
 
         self.assertNotIn("saludo", html)
-
-
-class ProgramasDeLegajosSinKpisVaciosTests(SimpleTestCase):
-    """FE-16 · las tres métricas por tarjeta leen anotaciones que ya no existen.
-
-    `get_queryset` las quitó al retirar `models_institucional` y quedó
-    documentado con un «DEPRECATED»: el template las sigue imprimiendo, así que
-    cada tarjeta muestra tres números en blanco bajo sus rótulos.
-    """
-
-    ANOTACIONES_MUERTAS = (
-        "programa.total_instituciones",
-        "programa.total_derivaciones_pendientes",
-        "programa.total_casos_activos",
-    )
-
-    def test_las_tres_anotaciones_muertas_no_estan(self):
-        html = _leer(PROGRAMAS_LEGAJOS)
-
-        for anotacion in self.ANOTACIONES_MUERTAS:
-            self.assertNotIn(anotacion, html, f"{PROGRAMAS_LEGAJOS} todavía imprime {anotacion}")
-
-    def test_el_queryset_ya_no_se_declara_deprecado_con_anotaciones(self):
-        vista = _leer("legajos/views/programas.py")
-
-        self.assertNotIn("filtros/annotates legacy removidos", vista)
 
 
 class EdicionDelCiudadanoTests(SimpleTestCase):

@@ -12,6 +12,8 @@ from django.views.generic import CreateView, DetailView, FormView, ListView, Upd
 from core.dni import dni_valido
 from core.exportacion import celda_segura
 from core.rbac import CapacidadRequeridaMixin, puede, requiere
+from core.templatetags.nodo_ui import dni
+from programas.services.legajo import programas_por_ciudadano
 
 from ..forms import (
     CiudadanoConfirmarForm,
@@ -23,7 +25,6 @@ from ..models import Ciudadano
 from ..selectors import (
     build_ciudadano_detail_context,
     get_ciudadano_unico_de_busqueda,
-    get_ciudadanos_dashboard_metrics,
     get_ciudadanos_queryset,
 )
 from ..services import CiudadanosService
@@ -54,14 +55,24 @@ class CiudadanoListView(CapacidadRequeridaMixin, LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        total_ciudadanos = None
-        if not self.request.GET.get("search"):
-            total_ciudadanos = context["paginator"].count
-        metricas = get_ciudadanos_dashboard_metrics(total_ciudadanos)
-        context["metricas"] = metricas
-        # `_stat_card.html` recibe el valor **ya formateado**: el «%» lo ponía el template.
-        # El dict de métricas está cacheado, así que la clave nueva va al contexto, no adentro.
-        context["tasa_adherencia_texto"] = f"{metricas.get('tasa_adherencia', 0)}%"
+        ciudadanos = context["ciudadanos"]
+        programas = programas_por_ciudadano([ciudadano.pk for ciudadano in ciudadanos], self.request.user)
+        for ciudadano in ciudadanos:
+            ciudadano.programas = programas[ciudadano.pk]
+        context["tarjetas"] = [
+            {
+                "titulo": ciudadano.apellido_nombre,
+                "subtitulo": f"DNI {dni(ciudadano.dni)}",
+                "badges": [{"texto": programa, "tono": "info"} for programa in ciudadano.programas],
+                "accion": {
+                    "texto": "Ver legajo",
+                    "url": reverse("legajos:ciudadano_detalle", args=[ciudadano.pk]),
+                    "icono": "fa-eye",
+                    "etiqueta": f"Ver legajo de {ciudadano.nombre} {ciudadano.apellido}",
+                },
+            }
+            for ciudadano in ciudadanos
+        ]
         context["puede_crear"] = puede(self.request.user, "ciudadano.crear")
         context["puede_exportar"] = puede(self.request.user, CAP_CIUDADANO_EXPORTAR)
         return context
@@ -122,11 +133,7 @@ class CiudadanoDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, DetailVie
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(
-            build_ciudadano_detail_context(
-                self.object, user=self.request.user, entregas_page=self.request.GET.get("entregas_page")
-            )
-        )
+        context.update(build_ciudadano_detail_context(self.object, user=self.request.user, parametros=self.request.GET))
         return context
 
 
