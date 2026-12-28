@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Alcance** | Transversal: sistema web y app móvil |
-| **Estado** | Propuesta, a aprobar por el Ministerio |
+| **Estado** | Incluida en la [Versión 003](../versiones/version-003.md), a desarrollar |
 | **Esfuerzo estimado** | 102 h: 86 h del sistema web + 16 h de la app móvil |
 | **Fecha** | 30/11/2026 |
 
@@ -101,8 +101,8 @@ Al abrir la app después de actualizarla, aparece una hoja con lo nuevo de la ap
 | Hoja de novedades en la app | La hoja que se abre al actualizar, el historial en el perfil y el registro de lectura | 16 |
 | **Subtotal app móvil** | | **16** |
 
-!!! note "Se puede aprobar por separado"
-    La parte del sistema web se puede construir sin la de la app; la app se suma cuando el Ministerio lo decida.
+!!! note "Se puede construir por separado"
+    La parte del sistema web no depende de la parte de la app. Las dos están incluidas en la [Versión 003](../versiones/version-003.md).
 
 ---
 

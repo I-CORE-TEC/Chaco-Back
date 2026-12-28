@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Programa** | Dispositivos y Merenderos |
-| **Estado** | Propuesta, a aprobar por el Ministerio |
+| **Estado** | Propuesta. No se toma en la [Versión 003](../versiones/version-003.md) del sistema; queda como referencia |
 | **Esfuerzo estimado** | 557 h · seis etapas · unas 11 semanas |
 | **Base** | La [propuesta funcional de la Versión 2](propuesta-dispositivos-v2.md) (827 h), descontado lo que ya construyó el [MVP](mvp-dispositivos-v2.md) |
 | **Fecha** | 02/12/2026 |

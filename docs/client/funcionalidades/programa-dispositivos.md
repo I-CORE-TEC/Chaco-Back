@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Módulo** | Programas |
-| **Estado** | **Versión 1 desarrollada** (legajo institucional, admisiones, camas, registro diario y reportes, entregados en la [Versión 001](../versiones/version-001.md)) · **[MVP de la Versión 2](mvp-dispositivos-v2.md) construido** · lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h, a aprobar) |
+| **Estado** | **Versión 1 desarrollada** (legajo institucional, admisiones, camas, registro diario y reportes, entregados en la [Versión 001](../versiones/version-001.md)) · **[MVP de la Versión 2](mvp-dispositivos-v2.md) construido** · lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h; no se toma en la Versión 003 del sistema) |
 | **Programas** | Dispositivos y Merenderos (sobre la base de Programas, después de Becas) |
 | **Última actualización** | 2026-12-10 |
 

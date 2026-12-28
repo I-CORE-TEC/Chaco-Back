@@ -9,7 +9,7 @@
 | **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock de insumos y el equipo por edificio en la aplicación siguen como frentes propios de la [Versión 003](../versiones/version-003.md) |
 | **Esfuerzo** | 700 h · aproximadamente 14 semanas |
 | **Entrega** | Construido durante octubre y noviembre de 2026 |
-| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h. Las 700 h de este MVP incluyeron piezas que la Versión 2 no tenía ([por qué no son 827 − 700](propuesta-dispositivos-v3.md#3-esfuerzo-y-plazos)). Lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), a aprobar por el Ministerio |
+| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h. Las 700 h de este MVP incluyeron piezas que la Versión 2 no tenía ([por qué no son 827 − 700](propuesta-dispositivos-v3.md#3-esfuerzo-y-plazos)). Lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), no se toma en la Versión 003 del sistema |
 | **Última actualización** | 2026-12-10 |
 
 !!! warning "Para qué sirve este documento"
@@ -84,7 +84,7 @@ Aparte de la Versión 2, el **stock de insumos por edificio** y el **equipo por 
 
 ## 3. Qué no se entrega
 
-Nada de esto se descarta: está definido en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), se retoma cuando el Ministerio la apruebe. Lo que el MVP terminó adelantando figura en la sección anterior, en «Lo que se sumó durante la construcción».
+Nada de esto se descarta: está definido en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), no se toma en la Versión 003 del sistema y queda como referencia. Lo que el MVP terminó adelantando figura en la sección anterior, en «Lo que se sumó durante la construcción».
 
 ### Del legajo de la institución
 
