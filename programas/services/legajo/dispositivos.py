@@ -32,12 +32,16 @@ class AporteDispositivos(AporteAlLegajo):
             .order_by("-fecha_ingreso", "-pk")
         )
 
+    @staticmethod
+    def _reservas_vigentes():
+        # Las de una derivación de Emergencia son de la familia, no de la persona, aunque lleven al responsable.
+        return ReservaPlaza.objects.que_toman().filter(derivacion__isnull=True)
+
     @cached_property
     def _reservas(self):
-        # Las de una derivación de Emergencia son de la familia, no de la persona, aunque lleven al responsable.
         return list(
-            ReservaPlaza.objects.que_toman()
-            .filter(ciudadano=self.ciudadano, derivacion__isnull=True)
+            self._reservas_vigentes()
+            .filter(ciudadano=self.ciudadano)
             .select_related("plaza__sector__dispositivo__tipo")
             .order_by("desde", "pk")
         )
@@ -112,4 +116,6 @@ class AporteDispositivos(AporteAlLegajo):
 
     @classmethod
     def ids_con_registros(cls, ids, user):
-        return set(Estadia.objects.filter(ciudadano_id__in=ids).values_list("ciudadano_id", flat=True))
+        alojadas = Estadia.objects.filter(ciudadano_id__in=ids).order_by().values_list("ciudadano_id", flat=True)
+        con_reserva = cls._reservas_vigentes().filter(ciudadano_id__in=ids).order_by()
+        return set(alojadas.union(con_reserva.values_list("ciudadano_id", flat=True)))

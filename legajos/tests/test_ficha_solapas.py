@@ -33,6 +33,7 @@ from programas.models import (
     Segmento,
     TipoDispositivo,
 )
+from programas.services.emergencia_confirmacion import VINCULO_DECLARADO_AL_ALOJAR
 from programas.tests.test_solapa_dispositivos import BaseSolapa, _rol, _usuario
 
 
@@ -336,7 +337,7 @@ class GrupoFamiliarTests(BaseFicha):
             ciudadano_principal=self.persona,
             ciudadano_vinculado=self.persona_nueva("52000007"),
             tipo_vinculo="HIJO",
-            observaciones="Declarado al alojar · Emergencia caso N.° 2026-0099",
+            observaciones=f"{VINCULO_DECLARADO_AL_ALOJAR}2026-0099",
         )
 
         sin_permiso = self.ficha("familia", self.solo_legajo)
@@ -344,6 +345,16 @@ class GrupoFamiliarTests(BaseFicha):
         self.assertNotContains(sin_permiso, "2026-0099")
         self.assertEqual([f["origen"] for f in sin_permiso.context["familiares"]], ["Legajo"])
         self.assertEqual([f["origen"] for f in self.ficha("familia").context["familiares"]], ["Emergencia"])
+
+    def test_una_nota_que_solo_menciona_emergencia_no_cambia_el_origen(self):
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.persona,
+            ciudadano_vinculado=self.persona_nueva("52000013"),
+            tipo_vinculo="HIJO",
+            observaciones="Contacto en caso de Emergencia",
+        )
+
+        self.assertEqual([f["origen"] for f in self.ficha("familia").context["familiares"]], ["Legajo"])
 
     def test_suma_al_apoderado_de_becas_una_sola_vez(self):
         hijo = self.persona_nueva("52000008")
@@ -389,6 +400,21 @@ class ListadoTests(BaseFicha):
         self.assertEqual(completo[self.persona.pk], ["Dispositivos", "Becas", "Emergencia"])
         self.assertEqual(completo[otra.pk], ["Emergencia"])
         self.assertEqual(self.programas(self.listado(self.solo_legajo))[self.persona.pk], ["Becas"])
+
+    def test_dice_los_mismos_programas_que_las_solapas_de_la_ficha(self):
+        apoderado = self.persona_nueva("52000010")
+        self.caso_becas(self.persona_nueva("52000011"), apoderado=apoderado)
+        con_reserva = self.persona_nueva("52000012")
+        ReservaPlaza.objects.create(
+            plaza=self.plaza, ciudadano=con_reserva, desde=self.ahora, hasta=self.ahora + timedelta(days=2)
+        )
+
+        programas = self.programas(self.listado(self.admin))
+
+        for persona, nombre, solapa in ((apoderado, "Becas", "becas"), (con_reserva, "Dispositivos", "dispositivos")):
+            with self.subTest(nombre):
+                self.assertEqual(programas[persona.pk], [nombre])
+                self.assertIn(solapa, self.ids(self.ficha(persona=persona)))
 
     def test_en_el_celular_los_programas_van_en_la_tarjeta(self):
         self.caso_becas(self.persona)

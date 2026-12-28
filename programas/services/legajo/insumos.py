@@ -5,7 +5,7 @@ from django.utils.functional import cached_property
 from programas.selectors.stock import resumen_de_entregas
 from programas.services.stock_legajo import entregas_del_legajo, ve_entregas_de_insumos
 
-from .base import AporteAlLegajo
+from .base import MAX_EVENTOS, AporteAlLegajo
 
 
 class AporteInsumos(AporteAlLegajo):
@@ -49,5 +49,5 @@ class AporteInsumos(AporteAlLegajo):
                 "titulo": "Entrega de insumos",
                 "detalle": " · ".join([*entrega["lineas"], entrega["lugar"]]),
             }
-            for entrega in entregas_del_legajo(self.user, self.ciudadano).object_list
+            for entrega in entregas_del_legajo(self.user, self.ciudadano, por_pagina=MAX_EVENTOS).object_list
         ]

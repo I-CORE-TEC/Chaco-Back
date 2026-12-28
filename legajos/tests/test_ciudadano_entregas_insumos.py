@@ -79,6 +79,18 @@ class BaseLegajoEntregas(BaseEntrega):
         return reservada, edificio, guardia
 
 
+class HistorialConEntregasTests(BaseLegajoEntregas):
+    def test_no_corta_en_la_primera_pagina_de_la_solapa(self):
+        total = selectores.ENTREGAS_DEL_LEGAJO_POR_PAGINA + 1
+        for _ in range(total):
+            self._entregar(lineas={self.frazada.pk: 1})
+        self.client.force_login(self.lector)
+
+        eventos = self.client.get(self.url, {"tab": "historial"}).context["eventos"]
+
+        self.assertEqual([e["titulo"] for e in eventos].count("Entrega de insumos"), total)
+
+
 class AlcanceDeLasEntregasTests(BaseLegajoEntregas):
     def test_entrega_en_mi_alcance_muestra_institucion_edificio_y_observacion(self):
         self._entregar(lineas={self.frazada.pk: 2}, observacion="Entrega en mano")

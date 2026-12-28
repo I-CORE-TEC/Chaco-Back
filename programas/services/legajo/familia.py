@@ -3,6 +3,7 @@
 from django.utils.functional import cached_property
 
 from legajos.models.contactos import TipoVinculo
+from programas.services.emergencia_confirmacion import VINCULO_DECLARADO_AL_ALOJAR
 from programas.services.emergencia_programa import puede_operar_la_mesa
 
 from .base import AporteAlLegajo
@@ -58,7 +59,11 @@ class AporteFamilia(AporteAlLegajo):
     @staticmethod
     def _origen(vinculo, ve_emergencia):
         # Que hubo una emergencia lo sabe solo quien ve la solapa Emergencia.
-        return "Emergencia" if ve_emergencia and "Emergencia" in vinculo.observaciones else "Legajo"
+        return (
+            "Emergencia"
+            if ve_emergencia and vinculo.observaciones.startswith(VINCULO_DECLARADO_AL_ALOJAR)
+            else "Legajo"
+        )
 
     @staticmethod
     def _sumar(filas, persona, rotulo, origen, convive):

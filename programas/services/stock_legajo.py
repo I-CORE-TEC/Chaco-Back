@@ -30,9 +30,9 @@ from programas.services.dispositivos import (
     pares_en_alcance,
     programa_dispositivos,
 )
+from programas.services.ubicacion_reservada import UBICACION_RESERVADA
 
 OTRA_INSTITUCION = selectores.OTRA_INSTITUCION
-UBICACION_RESERVADA = "Ubicación reservada"
 
 #: Quien tiene alguna de estas capacidades en Dispositivos ve la solapa (además de poder abrir el legajo).
 CAPACIDADES_DE_STOCK = (CAP_STOCK_VER, CAP_STOCK_ENTREGAR, CAP_STOCK_INGRESAR, CAP_STOCK_AJUSTAR)
@@ -52,7 +52,7 @@ def _linea(linea):
     return texto_insumo_cantidad(linea["nombre"], linea["cantidad"], linea["unidad"])
 
 
-def entregas_del_legajo(user, ciudadano, numero_de_pagina=None):
+def entregas_del_legajo(user, ciudadano, numero_de_pagina=None, por_pagina=selectores.ENTREGAS_DEL_LEGAJO_POR_PAGINA):
     """Una página de las entregas de insumos de ``ciudadano``, de la más nueva a la más vieja.
 
     Devuelve un ``Page`` de Django (para el pie de paginación) cuyos elementos son
@@ -64,7 +64,7 @@ def entregas_del_legajo(user, ciudadano, numero_de_pagina=None):
     :func:`ve_entregas_de_insumos`.
     """
 
-    paginador = Paginator(selectores.entregas_de_persona(ciudadano), selectores.ENTREGAS_DEL_LEGAJO_POR_PAGINA)
+    paginador = Paginator(selectores.entregas_de_persona(ciudadano), por_pagina)
     pagina = paginador.get_page(numero_de_pagina)
     operaciones = list(pagina.object_list)
     if not operaciones:

@@ -96,6 +96,9 @@ class AporteBecas(AporteAlLegajo):
 
     @classmethod
     def ids_con_registros(cls, ids, user):
-        casos = sin_formularios_publicos_si_no_puede(Formulario.objects.filter(ciudadano_id__in=ids), user)
-        # `.order_by()`: el `Meta.ordering` sumaría `creado` al DISTINCT.
-        return set(casos.order_by().values_list("ciudadano_id", flat=True).distinct())
+        def personas(campo):
+            casos = Formulario.objects.filter(**{f"{campo}__in": ids})
+            # `.order_by()`: una rama de un UNION no puede traer el `Meta.ordering`.
+            return sin_formularios_publicos_si_no_puede(casos, user).order_by().values_list(campo, flat=True)
+
+        return set(personas("ciudadano_id").union(personas("apoderado_ciudadano_id")))

@@ -33,13 +33,10 @@ from core import rbac
 from programas.models import Estadia
 from programas.services.dispositivos import dispositivos_visibles
 from programas.services.estadias import estado_visible
+from programas.services.ubicacion_reservada import UBICACION_RESERVADA
 
 #: Estadías por página. La trayectoria de una persona crece sin techo; el tope es de la vista.
 POR_PAGINA = 10
-
-
-#: Lo que se lee en lugar del nombre de una institución de protección.
-UBICACION_RESERVADA = "Ubicación reservada"
 
 
 def ubicacion_de(registro):
