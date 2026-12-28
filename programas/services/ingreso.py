@@ -27,7 +27,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 
-from core.dni import normalizar_dni
+from core.dni import es_codigo_sin_documento, normalizar_dni
 from legajos.forms import CiudadanoConfirmarForm, CiudadanoManualForm
 from legajos.models import Ciudadano
 from legajos.services import CiudadanosService
@@ -91,6 +91,18 @@ def buscar_ciudadano_por_dni(dni):
         if normalizar_dni(candidato_dni) == dni:
             return Ciudadano.objects.get(pk=candidato_id)
     return None
+
+
+CODIGO_SIN_PERSONA = "No hay ningún legajo con ese código."
+
+
+def buscar_ciudadano_por_documento(documento):
+    """El legajo por DNI o por el código de quien no tiene documento, o `None`."""
+    codigo = str(documento or "").strip().upper()
+    if es_codigo_sin_documento(codigo):
+        # Antes que el DNI: `normalizar_dni` dejaría de «MF97CH-1» solo los dígitos.
+        return Ciudadano.objects.filter(codigo_sin_documento=codigo).first()
+    return buscar_ciudadano_por_dni(documento)
 
 
 MOTIVO_NO_ESTA_EN_REGISTRO = "No está en el Registro de Personas."

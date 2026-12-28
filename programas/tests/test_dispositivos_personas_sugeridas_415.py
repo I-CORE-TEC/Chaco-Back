@@ -267,7 +267,7 @@ class IntegracionConElModalTests(BaseSugerencias):
         # `dispositivo.editar` da acceso al mapa; el que solo admite también lo ve.
         respuesta = self.client.get(reverse("dispositivos:sectores", args=[self.cis.pk]))
 
-        self.assertContains(respuesta, f'data-sugerencias-url="{self.url}"')
+        self.assertContains(respuesta, f'data-sugerencias-url="{self.url}?codigo=1"')
         self.assertContains(respuesta, "custom/js/nodo-sugerencias.js")
 
     def test_sin_ver_personas_el_campo_queda_como_siempre(self):
