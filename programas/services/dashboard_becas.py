@@ -1518,10 +1518,12 @@ def _texto_columna(campo, prefijo):
 
 
 def _identificacion(f):
-    """(dni, «Apellido, Nombre») desde el legajo si existe; si no, de los datos de
+    """(documento, «Apellido, Nombre») desde el legajo si existe; si no, de los datos de
     identificación offline. ``f`` es la fila del caso (ver ``_COLUMNAS_CASO``)."""
     if f["ciudadano_id"]:
-        return f["ciudadano__dni"], f"{f['ciudadano__apellido']}, {f['ciudadano__nombre']}".strip(", ")
+        return f["ciudadano__dni"] or f[
+            "ciudadano__codigo_sin_documento"
+        ] or "", f"{f['ciudadano__apellido']}, {f['ciudadano__nombre']}".strip(", ")
     ident = f["datos_identificacion"] if isinstance(f["datos_identificacion"], dict) else {}
     return str(ident.get("dni") or ""), f"{ident.get('apellido') or ''}, {ident.get('nombre') or ''}".strip(", ")
 
@@ -1542,7 +1544,8 @@ def _fecha_nacimiento(f):
 
 def _apoderado(f):
     if f["apoderado_ciudadano_id"]:
-        return f"{f['apoderado_ciudadano__apellido']}, {f['apoderado_ciudadano__nombre']} ({f['apoderado_ciudadano__dni']})"
+        documento = f["apoderado_ciudadano__dni"] or f["apoderado_ciudadano__codigo_sin_documento"] or ""
+        return f"{f['apoderado_ciudadano__apellido']}, {f['apoderado_ciudadano__nombre']} ({documento})"
     if f["apoderado_dni"] or f["apoderado_apellido"] or f["apoderado_nombre"]:
         return f"{f['apoderado_apellido']}, {f['apoderado_nombre']} ({f['apoderado_dni']})".strip(", ")
     return ""
@@ -1592,6 +1595,7 @@ _COLUMNAS_CASO = (
     "creado",
     "ciudadano_id",
     "ciudadano__dni",
+    "ciudadano__codigo_sin_documento",
     "ciudadano__apellido",
     "ciudadano__nombre",
     "ciudadano__fecha_nacimiento",
@@ -1604,6 +1608,7 @@ _COLUMNAS_CASO = (
     "apoderado_ciudadano__apellido",
     "apoderado_ciudadano__nombre",
     "apoderado_ciudadano__dni",
+    "apoderado_ciudadano__codigo_sin_documento",
     "apoderado_apellido",
     "apoderado_nombre",
     "apoderado_dni",
@@ -2094,6 +2099,7 @@ def _filas_de_loop(pks, definicion, grupo, campos):
                 "pk",
                 "ciudadano_id",
                 "ciudadano__dni",
+                "ciudadano__codigo_sin_documento",
                 "ciudadano__apellido",
                 "ciudadano__nombre",
                 "datos_identificacion",

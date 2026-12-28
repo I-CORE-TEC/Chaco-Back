@@ -418,7 +418,7 @@ class ResponsableSerializer(serializers.Serializer):
 
     nombre = serializers.CharField(source="grupo.responsable.nombre")
     apellido = serializers.CharField(source="grupo.responsable.apellido")
-    dni = serializers.CharField(source="grupo.responsable.dni")
+    dni = serializers.CharField(source="grupo.responsable.dni_o_vacio")
     identidad_a_revisar = IdentidadDeclaradaSerializer(
         source="identidad_pendiente", allow_null=True, help_text=_IDENTIDAD_A_REVISAR_HELP
     )

@@ -7,7 +7,7 @@
 <div class="space-y-5">
   {% url 'legajos:ciudadano_detalle' ciudadano.pk as url_volver %}
   {% page_header titulo="Red de Contactos" volver_url=url_volver volver_label="el legajo" %}
-    {% bajada %}{{ ciudadano.nombre_completo }} · DNI {{ ciudadano.dni }}{% endbajada %}
+    {% bajada %}{{ ciudadano.nombre_completo }} · {{ ciudadano.documento_rotulado }}{% endbajada %}
   {% endpage_header %}
 
   <div class="bg-white rounded-xl border border-base shadow-sm">

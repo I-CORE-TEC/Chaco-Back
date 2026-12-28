@@ -90,6 +90,8 @@ from django.http import QueryDict
 from django.template.base import NodeList, token_kwargs
 
 from core.coordenadas import url_en_google_maps
+from core.dni import es_codigo_sin_documento
+from core.dni import rotulo_documento as rotulo
 
 register = template.Library()
 
@@ -106,6 +108,17 @@ def dni(valor):
         return valor
     grupos = [texto[max(0, fin - 3) : fin] for fin in range(len(texto), 0, -3)]
     return ".".join(reversed(grupos))
+
+
+@register.filter
+def rotulo_documento(valor):
+    """«DNI 30.111.222», o «Sin documento · MF97BA-1» si es el código de quien no tiene.
+
+    Recibe lo que da ``Ciudadano.documento``. Vacío: «Sin documento».
+    """
+    if not valor or es_codigo_sin_documento(valor):
+        return rotulo(None, valor)
+    return rotulo(dni(valor))
 
 
 @register.filter

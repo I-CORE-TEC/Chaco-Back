@@ -8,7 +8,7 @@
   {% url 'legajos:ciudadano_detalle' ciudadano.pk as url_detalle %}
   {% with titulo_pagina=puede_inscripcion_directa|yesno:"Derivar o inscribir a un programa,Derivar a un programa" %}
   {% page_header titulo=titulo_pagina volver_url=url_detalle volver_label="el detalle del ciudadano" %}
-    {% bajada %}{{ ciudadano.nombre_completo }} · DNI {{ ciudadano.dni }}{% endbajada %}
+    {% bajada %}{{ ciudadano.nombre_completo }} · {{ ciudadano.documento_rotulado }}{% endbajada %}
   {% endpage_header %}
   {% endwith %}
 

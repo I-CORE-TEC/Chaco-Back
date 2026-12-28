@@ -112,7 +112,7 @@ def _es_el_mismo_alta(existente, relevamiento, dni):
         return False
     dni_existente = normalizar_dni(
         existente.dni_titular
-        or (existente.ciudadano.dni if existente.ciudadano_id else "")
+        or (existente.ciudadano.dni_o_vacio if existente.ciudadano_id else "")
         or (existente.datos_identificacion or {}).get("dni")
     )
     return not dni_existente or dni_existente == dni

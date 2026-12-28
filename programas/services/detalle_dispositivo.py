@@ -257,6 +257,7 @@ def estadias_del_dispositivo(
             "ciudadano__nombre",
             "ciudadano__apellido",
             "ciudadano__dni",
+            "ciudadano__codigo_sin_documento",
             "plaza__id",
             "plaza__codigo",
             "plaza__sector__id",

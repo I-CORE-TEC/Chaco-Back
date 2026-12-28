@@ -103,7 +103,7 @@ class Command(ComandoSiisBase):
             return
         if not aplicar:
             for caso in casos:
-                dni = caso.ciudadano.dni if caso.ciudadano_id else "-"
+                dni = caso.ciudadano.documento if caso.ciudadano_id else "-"
                 self._log(f"[ensayo] caso #{caso.pk} · DNI {dni}")
             self._log(f"{len(casos)} caso(s) a reintentar. Agregá --aplicar para mandarlos.", self.style.WARNING)
             return

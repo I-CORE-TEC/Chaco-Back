@@ -445,7 +445,7 @@ def datos_del_responsable(responsable, caso):
     """
 
     return {
-        "dni": responsable.dni,
+        "dni": responsable.dni_o_vacio,
         "nombre": responsable.nombre,
         "apellido": responsable.apellido,
         "sexo": responsable.genero,
@@ -501,6 +501,17 @@ def es_adulto_confirmado(fila, hoy=None):
     return edad is not None and edad >= MAYORIA_DE_EDAD
 
 
+def _persona_de_la_fila(ciudadano):
+    """``dni`` es lo que lee la app (texto, vacío si no tiene); ``documento``, lo que muestra la web."""
+
+    return {
+        "id": ciudadano.pk,
+        "nombre": ciudadano.apellido_nombre,
+        "dni": ciudadano.dni_o_vacio,
+        "documento": ciudadano.documento,
+    }
+
+
 def _fila_de_integrante(fila, ingreso_en_curso=False):
     """Una fila de la familia como la leen M2-3 y E6-integrantes. Sin consultas.
 
@@ -516,10 +527,10 @@ def _fila_de_integrante(fila, ingreso_en_curso=False):
         estado = INTEGRANTE_CONFIRMADA
     persona = plaza = responsable = None
     if fila.ciudadano_id:
-        persona = {"id": fila.ciudadano_id, "nombre": fila.ciudadano.apellido_nombre, "dni": fila.ciudadano.dni}
+        persona = _persona_de_la_fila(fila.ciudadano)
     if fila.orden == 1:
         quien = fila.grupo.responsable
-        responsable = {"id": quien.pk, "nombre": quien.apellido_nombre, "dni": quien.dni}
+        responsable = _persona_de_la_fila(quien)
     if fila.estadia_id and fila.estadia.plaza_id:
         cama = fila.estadia.plaza
         plaza = {

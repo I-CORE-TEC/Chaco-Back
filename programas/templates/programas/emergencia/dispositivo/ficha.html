@@ -21,8 +21,8 @@ secciones 4 a 8, que se pueden terminar después.{% endcomment %}
     <h2 class="text-heading font-bold">{{ persona }}</h2>
     <dl class="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <div>
-        <dt class="text-xs font-semibold uppercase text-body-subtle">DNI</dt>
-        <dd class="mt-1 text-sm text-heading">{{ dni|dni }}</dd>
+        <dt class="text-xs font-semibold uppercase text-body-subtle">{% if dni %}DNI{% else %}Sin documento{% endif %}</dt>
+        <dd class="mt-1 text-sm text-heading">{{ documento|dni }}</dd>
       </div>
       <div>
         <dt class="text-xs font-semibold uppercase text-body-subtle">Parentesco</dt>

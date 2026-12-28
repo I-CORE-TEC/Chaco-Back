@@ -213,7 +213,7 @@
           <tbody>
             {% for f in beneficiarios %}
             <tr class="hover:bg-secondary">
-              <td class="nodo-td text-body">{% if f.ciudadano %}{{ f.ciudadano.dni }}{% else %}{{ f.datos_identificacion.dni|default:"—" }}{% endif %}</td>
+              <td class="nodo-td text-body">{% if f.ciudadano %}{{ f.ciudadano.documento }}{% else %}{{ f.datos_identificacion.dni|default:"—" }}{% endif %}</td>
               <td class="nodo-td font-medium text-heading">
                 {% if f.ciudadano %}{{ f.ciudadano.nombre_completo }}{% else %}{{ f.datos_identificacion.nombre|default:"" }} {{ f.datos_identificacion.apellido|default:"" }}{% endif %}
               </td>
