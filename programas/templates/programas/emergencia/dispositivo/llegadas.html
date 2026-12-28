@@ -135,7 +135,7 @@ Avisar a la mesa) o «alojada». Nunca se nombra otro dispositivo: lo decide el 
     {% elif sin_derivacion %}
     <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="llegadas-sin-derivacion-titulo">
       <div class="px-5 py-4 border-b border-light">
-        <h2 id="llegadas-sin-derivacion-titulo" class="text-heading font-bold">Sin derivación para el DNI {{ resultado.dni|dni }}</h2>
+        <h2 id="llegadas-sin-derivacion-titulo" class="text-heading font-bold">Sin derivación para {{ resultado.dni|rotulo_documento }}</h2>
       </div>
       <div class="p-5 space-y-4">
         {% if caso_abierto %}
@@ -172,7 +172,7 @@ Avisar a la mesa) o «alojada». Nunca se nombra otro dispositivo: lo decide el 
     {% elif alojada %}
     <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="llegadas-alojada-titulo">
       <div class="px-5 py-4 border-b border-light">
-        <h2 id="llegadas-alojada-titulo" class="text-heading font-bold">La persona del DNI {{ resultado.dni|dni }} ya está alojada</h2>
+        <h2 id="llegadas-alojada-titulo" class="text-heading font-bold">La persona ({{ resultado.dni|rotulo_documento }}) ya está alojada</h2>
       </div>
       <div class="p-5">
         {% if resultado.alojada_aca %}

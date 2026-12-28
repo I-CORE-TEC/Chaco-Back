@@ -28,7 +28,7 @@ from django.utils import timezone
 
 from core.archivos import anotar_archivo_escrito, archivos_atomicos
 from core.db import q_uuid_en_texto
-from core.dni import MENSAJE_DNI_INVALIDO, dni_bien_escrito, dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, dni_bien_escrito, dni_valido, es_codigo_sin_documento, normalizar_dni
 from core.models import Localidad
 from core.selectors.geografia import localidades_operativas
 from core.validators import validar_foto
@@ -51,8 +51,13 @@ from programas.services.emergencia_familia import (
     ultimo_caso_de_la_familia,
 )
 from programas.services.emergencia_programa import CAP_EMERGENCIA_RELEVAR, puede_en_programa_emergencia
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO, alta_sin_documento
 from programas.services.identidad import texto_comparable
-from programas.services.ingreso import alta_minima_de_persona, buscar_ciudadano_por_dni
+from programas.services.ingreso import (
+    CODIGO_SIN_PERSONA,
+    alta_minima_de_persona,
+    buscar_ciudadano_por_documento,
+)
 from programas.validacion_contacto import normalizar_telefono
 
 logger = logging.getLogger(__name__)
@@ -422,11 +427,19 @@ def _validar_formulario1(datos):
 
     _limpiar_traslado(datos, limpio, errores)
 
-    limpio["dni"] = normalizar_dni(datos.get("dni"))
-    # Solo el formato: el largo lo decide `_responsable`. Se mira el valor crudo, porque en el
-    # normalizado la letra ya se borró (#1441).
-    if not limpio["dni"] or not dni_bien_escrito(datos.get("dni")):
-        errores["dni"] = MENSAJE_DNI_INVALIDO
+    codigo = str(datos.get("dni") or "").strip().upper()
+    if datos.get("sin_documento"):
+        limpio["dni"] = ""
+        if codigo:
+            errores["dni"] = DNI_Y_SIN_DOCUMENTO
+    elif es_codigo_sin_documento(codigo):
+        limpio["dni"] = codigo
+    else:
+        limpio["dni"] = normalizar_dni(codigo)
+        # Solo el formato: el largo lo decide `_responsable`. Se mira el valor crudo, porque en el
+        # normalizado la letra ya se borró (#1441).
+        if not limpio["dni"] or not dni_bien_escrito(datos.get("dni")):
+            errores["dni"] = MENSAJE_DNI_INVALIDO
 
     _limpiar_cantidades(datos, limpio, errores)
     limpio["necesidades"] = {clave: bool(datos.get(clave)) for clave in NECESIDADES}
@@ -441,13 +454,13 @@ def _validar_formulario1(datos):
     return limpio
 
 
-def _responsable(datos, limpio):
+def _responsable(datos, limpio, usuario):
     """El ``Ciudadano`` del responsable y, si quedó con identidad a revisar, lo declarado.
 
     Devuelve ``(ciudadano, declarado)``. ``declarado`` es ``{"nombre", "apellido"}`` tal como
     vino, o ``None``.
 
-    * La persona registrada con ese DNI es la de :func:`buscar_ciudadano_por_dni`, la misma
+    * La persona registrada con ese DNI o código es la de :func:`buscar_ciudadano_por_documento`, la misma
       regla que usa la consulta de identidad de la app (Cambio 486). Si no hay, se le da el alta
       mínima del asistente de ingreso de Dispositivos (RN-1.5).
     * Si el envío trae nombre o apellido que contradicen al legajo, sin
@@ -463,8 +476,12 @@ def _responsable(datos, limpio):
     """
 
     nombre, apellido = _texto(datos, "nombre"), _texto(datos, "apellido")
-    ciudadano = buscar_ciudadano_por_dni(limpio["dni"])
+    if datos.get("sin_documento"):
+        return alta_sin_documento({**datos, "nombre": nombre, "apellido": apellido}, usuario), None
+    ciudadano = buscar_ciudadano_por_documento(limpio["dni"])
     if ciudadano is None:
+        if es_codigo_sin_documento(limpio["dni"]):
+            raise ValidationError({"dni": CODIGO_SIN_PERSONA})
         if not dni_valido(limpio["dni"]):
             raise ValidationError({"dni": MENSAJE_DNI_INVALIDO})
         if not nombre or not apellido:
@@ -585,7 +602,9 @@ def crear_caso(
     ``datos_formulario1`` es un dict con:
 
     * ``traslado`` (código de ``GrupoFamiliar.Traslado``) y ``traslado_otro`` si es «Otra».
-    * ``dni`` del responsable; ``nombre`` y ``apellido`` si no está en el legajo;
+    * ``sin_documento`` para quien no tiene (``dni`` va vacío): con ``sexo``, ``fecha_nacimiento``,
+      ``provincia_nacimiento`` y ``localidad_nacimiento`` o ``pais_nacimiento``, y ``otra_persona``.
+    * ``dni`` (o código) del responsable; ``nombre`` y ``apellido`` si no está en el legajo;
       opcionales ``fecha_nacimiento``, ``telefono`` y ``documento_extraviado``. Si el DNI ya
       está registrado y el nombre o el apellido no coinciden, :class:`DniRegistrado`, salvo
       que venga ``identidad_en_conflicto``: entonces el caso nace marcado con identidad a
@@ -646,7 +665,7 @@ def crear_caso(
         if existente is not None:
             return existente
     try:
-        responsable, identidad_declarada = _responsable(datos_formulario1, limpio)
+        responsable, identidad_declarada = _responsable(datos_formulario1, limpio, usuario)
     except DniRegistrado:
         logger.info(
             "Emergencia: DNI registrado con otro nombre, envío rechazado (usuario=%s, origen=%s)", usuario.pk, origen

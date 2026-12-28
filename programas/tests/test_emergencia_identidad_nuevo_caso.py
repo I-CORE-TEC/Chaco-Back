@@ -85,7 +85,7 @@ class BuscarDniDeLaMesaTests(BaseIdentidad):
     def test_el_formulario_ofrece_el_buscador_solo_con_ciudadano_ver(self):
         self.client.force_login(self.con_padron)
         html = self.client.get(URL_NUEVO).content.decode()
-        self.assertIn(f'data-sugerencias-url="{URL_SUGERIR}"', html)
+        self.assertIn(f'data-sugerencias-url="{URL_SUGERIR}?codigo=1"', html)
         self.assertIn('data-sugerencias-completa="nombre:id_nombre,apellido:id_apellido"', html)
 
         self.client.force_login(self.operador)

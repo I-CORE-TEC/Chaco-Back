@@ -445,7 +445,7 @@ def datos_del_responsable(responsable, caso):
     """
 
     return {
-        "dni": responsable.dni_o_vacio,
+        "dni": responsable.documento,
         "nombre": responsable.nombre,
         "apellido": responsable.apellido,
         "sexo": responsable.genero,
