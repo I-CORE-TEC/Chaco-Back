@@ -177,7 +177,7 @@ def _detalle(movimiento, *, puede_ver_persona):
             # Ni el nombre ni la observación (texto libre sobre la persona) salen sin ``ciudadano.ver``.
             return "Entrega a una persona"
         persona = operacion.ciudadano
-        quien = f"A {persona.apellido}, {persona.nombre} · DNI {persona.dni}"
+        quien = f"A {persona.apellido}, {persona.nombre} · {persona.documento_rotulado}"
         return " · ".join(parte for parte in (quien, operacion.observacion) if parte)
     if tipo == MovimientoStock.Tipo.TRASPASO_SALIDA:
         misma = operacion.destino_dispositivo_id == movimiento.dispositivo_id

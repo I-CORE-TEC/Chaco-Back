@@ -75,7 +75,7 @@
                   <span class="font-medium text-heading">{{ formulario.ciudadano.apellido }}, {{ formulario.ciudadano.nombre }}</span>
                 </div>
               </td>
-              <td class="nodo-td">{{ formulario.ciudadano.dni }}</td>
+              <td class="nodo-td">{{ formulario.ciudadano.documento }}</td>
               <td class="nodo-td">
                 <a href="{% url 'becas:formulario_detalle' formulario.pk %}?next={{ request.get_full_path|urlencode }}" class="text-fg-brand font-semibold hover:underline">Formulario {{ formulario.numero }}</a>
                 <span class="text-xs text-body-subtle block mt-px">{{ formulario.relevamiento.convocatoria.nombre }}</span>
@@ -137,7 +137,7 @@
                   <span class="font-medium text-heading">{{ le.formulario.ciudadano.apellido }}, {{ le.formulario.ciudadano.nombre }}</span>
                 </div>
               </td>
-              <td class="nodo-td">{{ le.formulario.ciudadano.dni }}</td>
+              <td class="nodo-td">{{ le.formulario.ciudadano.documento }}</td>
               <td class="nodo-td">{{ le.fecha_ingreso|date:"d/m/Y" }}</td>
               <td class="nodo-td nodo-col-acciones text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
@@ -194,7 +194,7 @@
                   <span class="font-medium text-heading">{{ formulario.ciudadano.apellido }}, {{ formulario.ciudadano.nombre }}</span>
                 </div>
               </td>
-              <td class="nodo-td">{{ formulario.ciudadano.dni }}</td>
+              <td class="nodo-td">{{ formulario.ciudadano.documento }}</td>
               <td class="nodo-td">{{ formulario.relevamiento.convocatoria.nombre }}</td>
               <td class="nodo-td">{{ formulario.creado|date:"d/m/Y" }}</td>
               <td class="nodo-td nodo-col-acciones text-right whitespace-nowrap">

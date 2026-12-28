@@ -207,7 +207,7 @@ class InscripcionPrograma(TimeStamped):
         if not self.codigo:
             from datetime import datetime
 
-            self.codigo = f"{self.programa.codigo}-{datetime.now().strftime('%Y%m%d')}-{self.ciudadano.dni}"
+            self.codigo = f"{self.programa.codigo}-{datetime.now().strftime('%Y%m%d')}-{self.ciudadano.documento}"
         super().save(*args, **kwargs)
 
     @property

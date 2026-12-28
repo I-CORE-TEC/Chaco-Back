@@ -613,7 +613,7 @@ def datos_de_fila(fila):
 def identidad_del_caso(formulario):
     """``(dni, sexo)`` del legajo, o de lo que se declaró si el caso todavía no tiene legajo."""
     if formulario.ciudadano_id:
-        return formulario.ciudadano.dni, formulario.ciudadano.genero
+        return formulario.ciudadano.dni_o_vacio, formulario.ciudadano.genero
     datos = formulario.datos_identificacion if isinstance(formulario.datos_identificacion, dict) else {}
     return datos.get("dni", ""), datos.get("sexo") or datos.get("genero") or ""
 

@@ -11,6 +11,7 @@ fija el total de consultas de E3 con 50 dispositivos.
 """
 
 from core.coordenadas import url_domicilio_en_google_maps
+from core.dni import campo_documento
 from core.selectors.geografia import PROVINCIA_OPERATIVA
 from programas.models import AdjuntoCaso, CasoEmergencia, ContactoCaso, Derivacion, GrupoFamiliar, TrazaCaso
 from programas.selectors import emergencia as selectores
@@ -165,7 +166,7 @@ def _datos_del_relevamiento(caso):
     localidad = caso.localidad.nombre if caso.localidad_id else ""
     return [
         {"etiqueta": "Responsable", "valor": responsable.apellido_nombre},
-        {"etiqueta": "DNI", "valor": responsable.dni, "formato": "dni"},
+        campo_documento(responsable),
         {"etiqueta": "Edad", "valor": f"{edad} años" if edad is not None else ""},
         {"etiqueta": "Teléfono de contacto", "valor": caso.situacion.get("telefono", "")},
         {"etiqueta": "Fuerza que traslada", "valor": traslado},

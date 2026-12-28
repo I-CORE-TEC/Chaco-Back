@@ -156,7 +156,11 @@ class IngresoPersonaView(_VistaDeIngreso):
             PersonaDelIngresoRespuestaSerializer(
                 {
                     "encontrada": True,
-                    "persona": {"id": ciudadano.pk, "dni": ciudadano.dni, "nombre_completo": ciudadano.nombre_completo},
+                    "persona": {
+                        "id": ciudadano.pk,
+                        "dni": ciudadano.dni_o_vacio,
+                        "nombre_completo": ciudadano.nombre_completo,
+                    },
                     "alojada": verificacion.alojada,
                     "alojamiento": alojamiento,
                     "plaza_reservada_id": plaza_reservada_de(ciudadano.pk, dispositivo),

@@ -9,7 +9,7 @@ from django.db import models
 from django.utils import timezone
 
 from core.coordenadas import VALIDADORES_LATITUD, VALIDADORES_LONGITUD
-from core.dni import normalizar_dni
+from core.dni import documento_de, normalizar_dni, rotulo_documento
 from core.models import LegajoBase, TimeStamped
 from core.rutas_media import ruta_adjunto_legajo, ruta_foto_ciudadano
 
@@ -24,7 +24,13 @@ class Ciudadano(TimeStamped):
         FEMENINO = "F", "Femenino"
         NO_BINARIO = "X", "No binario"
 
-    dni = models.CharField(max_length=20, unique=True, db_index=True)
+    # Cambio 699: NULL es «no tiene documento», y entonces la identifica `codigo_sin_documento`.
+    # Sin `blank=True` a propósito: los formularios que hoy piden el DNI lo siguen exigiendo.
+    dni = models.CharField(max_length=20, unique=True, db_index=True, null=True)
+    # Lo asigna solo `legajos.services.sin_documento` (MF97BA-1). Si después aparece el DNI, queda.
+    codigo_sin_documento = models.CharField(
+        max_length=20, unique=True, null=True, blank=True, editable=False, verbose_name="Código sin documento"
+    )
     nombre = models.CharField(max_length=120, db_index=True)
     # RED-83: sin `db_index`. El índice de una sola columna era prefijo exacto de
     # `(apellido, nombre)`, que lo cubre entero: el motor usa el largo para las dos
@@ -54,6 +60,25 @@ class Ciudadano(TimeStamped):
     localidad = models.ForeignKey(
         "core.Localidad", on_delete=models.SET_NULL, null=True, blank=True, related_name="ciudadanos"
     )
+
+    # Lugar de nacimiento. Arriba está el domicilio: son datos distintos.
+    provincia_nacimiento = models.ForeignKey(
+        "core.Provincia",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="nacidos",
+        verbose_name="Provincia de nacimiento",
+    )
+    localidad_nacimiento = models.ForeignKey(
+        "core.Localidad",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="nacidos",
+        verbose_name="Localidad de nacimiento",
+    )
+    pais_nacimiento = models.CharField(max_length=80, null=True, blank=True, verbose_name="País de nacimiento")
 
     # RED-83: sin `db_index`. `legajos_ciu_listado_idx` arranca por `activo` y lo cubre.
     activo = models.BooleanField(default=True)
@@ -226,7 +251,22 @@ class Ciudadano(TimeStamped):
         ]
 
     def __str__(self):
-        return f"{self.apellido}, {self.nombre} ({self.dni})"
+        return f"{self.apellido}, {self.nombre} ({self.documento})"
+
+    @property
+    def documento(self):
+        """Con qué se identifica a la persona: su DNI o, si no tiene, su código."""
+        return documento_de(self.dni, self.codigo_sin_documento)
+
+    @property
+    def documento_rotulado(self):
+        """«DNI 30111222» o «Sin documento · MF97BA-1», para textos corridos."""
+        return rotulo_documento(self.dni, self.codigo_sin_documento)
+
+    @property
+    def dni_o_vacio(self):
+        """El DNI como texto. Es lo que lee la API: la app instalada no espera un ``null``."""
+        return self.dni or ""
 
     @classmethod
     def from_db(cls, db, field_names, values):
@@ -257,6 +297,9 @@ class Ciudadano(TimeStamped):
             super().save(*args, **kwargs)
             return
 
+        # Vacío es NULL: la columna es única y dos personas sin DNI chocarían en "".
+        if self.dni == "":
+            self.dni = None
         normalizado = normalizar_dni(self.dni)
         if normalizado and normalizado != self.dni:
             self.dni = normalizado

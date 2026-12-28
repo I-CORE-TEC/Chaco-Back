@@ -27,7 +27,7 @@
             <div class="min-w-0">
               <span class="font-medium text-heading">{{ estadia.persona_visible }}</span>
               {% if puede_ver_ciudadano %}
-              <span class="text-xs text-body-subtle block mt-px">DNI {{ estadia.ciudadano.dni|dni }}</span>
+              <span class="text-xs text-body-subtle block mt-px">{{ estadia.ciudadano.documento|rotulo_documento }}</span>
               {% endif %}
               {% include "programas/dispositivos/_marca_emergencia.html" with marca=estadia.marca_emergencia only %}
             </div>

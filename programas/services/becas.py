@@ -577,7 +577,7 @@ def resolver_ciudadano_offline(formulario):
     anonima = carga_anonima_sin_aprobar(formulario)
     campos = _vincular_titular(formulario, solo_existente=anonima and not formulario.validado_renaper)
     apoderado_desactualizado = bool(
-        formulario.apoderado_ciudadano_id and formulario.apoderado_ciudadano.dni != formulario.apoderado_dni
+        formulario.apoderado_ciudadano_id and formulario.apoderado_ciudadano.dni_o_vacio != formulario.apoderado_dni
     )
     if anonima:
         if apoderado_desactualizado:

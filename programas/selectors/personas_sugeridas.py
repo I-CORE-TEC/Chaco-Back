@@ -101,7 +101,8 @@ def sugerir_personas(texto):
     filas = {}
     for filtro in _filtros(texto):
         consulta = (
-            Ciudadano.objects.filter(filtro)
+            # Elegir una sugerencia completa el campo DNI: quien no tiene no sirve ahí.
+            Ciudadano.objects.filter(filtro, dni__isnull=False)
             .order_by("apellido", "nombre", "pk")
             .values("pk", "apellido", "nombre", "dni")[: MAXIMO_RESULTADOS + 1]
         )

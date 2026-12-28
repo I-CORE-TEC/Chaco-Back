@@ -252,7 +252,8 @@ class IngresoBaseView(LoginRequiredMixin, View):
                 return None
             return {
                 "nombre": ciudadano.nombre_completo,
-                "dni": ciudadano.dni,
+                "dni": ciudadano.dni_o_vacio,
+                "documento": ciudadano.documento,
                 "nacimiento": _nacimiento(ciudadano.fecha_nacimiento),
                 "genero": ciudadano.get_genero_display(),
                 "obra_social": ciudadano.obra_social,
@@ -268,6 +269,7 @@ class IngresoBaseView(LoginRequiredMixin, View):
             return {
                 "nombre": f"{datos.get('nombre') or ''} {datos.get('apellido') or ''}".strip(),
                 "dni": datos["dni"],
+                "documento": datos["dni"],
                 "nacimiento": _nacimiento(datos.get("fecha_nacimiento")),
                 "genero": dict(Ciudadano.Genero.choices).get(datos.get("genero") or "", ""),
                 "obra_social": "",
@@ -282,6 +284,7 @@ class IngresoBaseView(LoginRequiredMixin, View):
             return {
                 "nombre": f"{manual.get('nombre') or ''} {manual.get('apellido') or ''}".strip(),
                 "dni": manual["dni"],
+                "documento": manual["dni"],
                 "nacimiento": _nacimiento(manual.get("fecha_nacimiento")),
                 "genero": dict(Ciudadano.Genero.choices).get(manual.get("genero") or "", ""),
                 "obra_social": "",

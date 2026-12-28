@@ -1030,7 +1030,7 @@ def _base_envio(formulario, solicitado_por):
         "formulario": formulario,
         "id_programa": programa.siis_id_plan_soc_efectivo if programa else None,
         "id_funcion": programa.siis_funcion_id if programa else None,
-        "documento": str(formulario.ciudadano.dni if formulario.ciudadano_id else "")[:20],
+        "documento": str(formulario.ciudadano.dni_o_vacio if formulario.ciudadano_id else "")[:20],
         "solicitado_por": solicitado_por,
     }
 

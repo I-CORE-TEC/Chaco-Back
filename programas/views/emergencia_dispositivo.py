@@ -579,7 +579,8 @@ class FichaIntegranteView(_IntegranteView):
             cama_actual = integrante.estadia.plaza if integrante.estadia_id and integrante.estadia.plaza_id else None
             contexto.update(
                 persona=integrante.ciudadano.apellido_nombre,
-                dni=integrante.ciudadano.dni,
+                dni=integrante.ciudadano.dni_o_vacio,
+                documento=integrante.ciudadano.documento,
                 parentesco=integrante.parentesco_otro or integrante.get_parentesco_display(),
                 cama_actual=f"{cama_actual.codigo} ({cama_actual.sector.nombre})" if cama_actual else "",
                 egresada=integrante.egresado_en is not None,

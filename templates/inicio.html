@@ -302,7 +302,7 @@
                     <template x-for="r in resultadosBusqueda" :key="r.id">
                         <a :href="'/legajos/ciudadanos/' + r.id + '/'" class="search-result-item">
                             <div class="search-result-name" x-text="r.nombre"></div>
-                            <div class="search-result-dni" x-text="'DNI ' + r.dni"></div>
+                            <div class="search-result-dni" x-text="r.documento"></div>
                         </a>
                     </template>
                     <div class="search-more-results" x-show="busquedaTieneMasResultados">

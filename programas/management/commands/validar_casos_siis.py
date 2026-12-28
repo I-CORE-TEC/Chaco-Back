@@ -147,7 +147,9 @@ class Command(ComandoSiisBase):
         # último pk reproduce **exactamente** ese conjunto sin un ``IN`` de miles.
         acotada = consulta.filter(pk__lte=ids[-1]) if options["limite"] else consulta
         sin_programa = acotada.filter(relevamiento__convocatoria__segmento__programa__isnull=True).count()
-        sin_dni = acotada.filter(Q(ciudadano__isnull=True) | Q(ciudadano__dni="")).count()
+        sin_dni = acotada.filter(
+            Q(ciudadano__isnull=True) | Q(ciudadano__dni="") | Q(ciudadano__dni__isnull=True)
+        ).count()
         if sin_programa or sin_dni:
             self._log(
                 f"   se van a saltear: {sin_programa} sin programa SIIS en el segmento, {sin_dni} sin DNI",

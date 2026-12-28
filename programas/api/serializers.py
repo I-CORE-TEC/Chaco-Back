@@ -144,7 +144,7 @@ class RelevamientoDetailSerializer(RelevamientoListSerializer):
 
 
 class FormularioSerializer(serializers.ModelSerializer):
-    ciudadano_dni = serializers.CharField(source="ciudadano.dni", read_only=True)
+    ciudadano_dni = serializers.CharField(source="ciudadano.dni_o_vacio", read_only=True)
     ciudadano_nombre = serializers.CharField(source="ciudadano.nombre", read_only=True)
     ciudadano_apellido = serializers.CharField(source="ciudadano.apellido", read_only=True)
     client_uuid = serializers.UUIDField(required=False, allow_null=True)

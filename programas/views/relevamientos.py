@@ -23,6 +23,7 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from core.dni import documento_de
 from core.rbac import CapacidadRequeridaMixin, puede, requiere
 from programas.forms import (
     ConvocatoriaForm,
@@ -544,15 +545,18 @@ def convocatoria_export_beneficiarios(request, pk):
         .values_list(
             "ciudadano_id",
             "ciudadano__dni",
+            "ciudadano__codigo_sin_documento",
             "ciudadano__nombre",
             "ciudadano__apellido",
             "datos_identificacion",
             "modificado",
         )
     )
-    for ciudadano_id, dni_ciudadano, nombre, apellido, identificacion, modificado in filas.iterator(chunk_size=2000):
+    for ciudadano_id, dni_ciudadano, codigo, nombre, apellido, identificacion, modificado in filas.iterator(
+        chunk_size=2000
+    ):
         if ciudadano_id:
-            dni = dni_ciudadano
+            dni = documento_de(dni_ciudadano, codigo)
             nombre_completo = f"{nombre} {apellido}"
         else:
             ident = identificacion or {}
@@ -653,6 +657,7 @@ def convocatoria_export_lista_espera(request, pk):
             "formulario__ciudadano__nombre",
             "formulario__ciudadano__apellido",
             "formulario__ciudadano__dni",
+            "formulario__ciudadano__codigo_sin_documento",
         )
         .order_by("posicion")
     )
@@ -660,7 +665,7 @@ def convocatoria_export_lista_espera(request, pk):
         formulario = entrada.formulario
         if formulario.ciudadano_id:
             nombre = formulario.ciudadano.nombre_completo
-            dni = formulario.ciudadano.dni
+            dni = formulario.ciudadano.documento
         else:
             datos = formulario.datos_identificacion or {}
             nombre = f"{datos.get('nombre', '')} {datos.get('apellido', '')}".strip()
