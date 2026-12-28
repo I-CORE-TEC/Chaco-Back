@@ -70,5 +70,5 @@ capacidad y alcance que la acción que completa el campo.
 - Agentes (usuarios): `programas/selectors/agentes_sugeridos.py`, solo por nombre, con el DNI **enmascarado**; DNI y
   correo siguen siendo búsqueda exacta en el buscador completo. Su endpoint (`users:usuario_sugerir_agente`) tiene
   la misma guarda que ese buscador.
-- Campo que acepta el código de quien no tiene documento (Cambio 704): la URL lleva `?codigo=1` y `sugerir_personas(con_codigo=True)`
+- Campo que acepta el código de quien no tiene documento (Cambio 705): la URL lleva `?codigo=1` y `sugerir_personas(con_codigo=True)`
   devuelve el código en el lugar del DNI. Sin el parámetro no se ofrecen códigos.
