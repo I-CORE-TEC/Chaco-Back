@@ -32,6 +32,7 @@ from django.urls import reverse
 from django.views import View
 
 from core import rbac
+from core.paginacion import POR_PAGINA
 from core.utils_fechas import a_fecha
 from programas.forms_cantidades import ids_con_cantidad
 from programas.forms_stock import (
@@ -64,7 +65,7 @@ TEMPLATE_ENTREGAR = "programas/dispositivos/stock/entregar.html"
 TEMPLATE_INGRESAR = "programas/dispositivos/stock/ingresar.html"
 TEMPLATE_TRASPASAR = "programas/dispositivos/stock/traspasar.html"
 TEMPLATE_MOVIMIENTOS = "programas/dispositivos/stock/movimientos.html"
-MOVIMIENTOS_POR_PAGINA = 25
+MOVIMIENTOS_POR_PAGINA = POR_PAGINA
 AUTO_ID_ENTREGA = "entrega_%s"
 AUTO_ID_INGRESO = "ingreso_%s"
 AUTO_ID_TRASPASO = "traspaso_%s"

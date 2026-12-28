@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from programas.models import Formulario, ListaEspera, Segmento, ValidacionSIS
 from programas.services.becas import carga_anonima_sin_aprobar, registrar_traza, volcar_carga_aprobada
+from programas.services.integrantes import crear_integrantes
 from programas.services.marca_de_oficio import marcar as marcar_alta_de_oficio
 
 #: El mensaje de todas las carreras perdidas: alguien ya resolvió el caso.
@@ -52,7 +53,7 @@ def validar_no_informativo(formulario):
 # tres motores.
 
 
-def _escribir_estado(formulario, nuevo, desde):
+def _escribir_estado(formulario, nuevo, desde, usuario=None):
     """``UPDATE … WHERE estado = desde``. ``False`` si otro ya lo movió.
 
     Un ``save()`` a secas escribe lo que tenga el objeto en memoria sin mirar lo
@@ -72,6 +73,7 @@ def _escribir_estado(formulario, nuevo, desde):
         setattr(formulario, campo, valor)
     if volcar:
         volcar_carga_aprobada(formulario)
+        crear_integrantes(formulario, usuario, trazar_problemas=True)
     return True
 
 
@@ -349,7 +351,7 @@ def promover_lista_espera(lista_espera, user):
 
             validar_aprobacion(formulario)
             estado_anterior = estado_actual
-            if not _escribir_estado(formulario, Formulario.Estado.APROBADO, Formulario.Estado.ENVIADO):
+            if not _escribir_estado(formulario, Formulario.Estado.APROBADO, Formulario.Estado.ENVIADO, user):
                 raise ValidationError(CASO_YA_RESUELTO)
 
             lista_espera.promovido = True
@@ -416,7 +418,7 @@ def aprobar_o_poner_en_espera(formulario, user):
 
     if get_cupo_stats(segmento)["cupo_disponible"] > 0:
         estado_anterior = estado_actual
-        if not _escribir_estado(formulario, Formulario.Estado.APROBADO, Formulario.Estado.ENVIADO):
+        if not _escribir_estado(formulario, Formulario.Estado.APROBADO, Formulario.Estado.ENVIADO, user):
             raise ValidationError(CASO_YA_RESUELTO)
         registrar_traza(formulario, user, [("estado", estado_anterior, Formulario.Estado.APROBADO)])
         return "aprobado"
@@ -449,7 +451,7 @@ def aprobar_de_oficio(formulario, user):
     segmento, estado_actual = _tomar_caso_enviado(formulario)
     if get_cupo_stats(segmento)["cupo_disponible"] <= 0:
         raise ValidationError(f"No hay cupo disponible en el segmento '{segmento.nombre}'.")
-    if not _escribir_estado(formulario, Formulario.Estado.APROBADO, Formulario.Estado.ENVIADO):
+    if not _escribir_estado(formulario, Formulario.Estado.APROBADO, Formulario.Estado.ENVIADO, user):
         raise ValidationError(CASO_YA_RESUELTO)
     registrar_traza(formulario, user, [("estado", estado_actual, Formulario.Estado.APROBADO)])
     # La marca nace con el caso (alta_de_oficio.py); acá solo se asegura.

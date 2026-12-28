@@ -193,7 +193,7 @@ class ConvocatoriasPaginanTests(TestCase):
     def test_el_tamano_de_pagina_esta_declarado_en_la_vista(self):
         from programas.views.relevamientos import ConvocatoriaListView
 
-        self.assertEqual(ConvocatoriaListView.paginate_by, 25)
+        self.assertEqual(ConvocatoriaListView.paginate_by, 15)
 
     def test_el_re_render_del_modal_devuelve_la_misma_pagina_que_el_listado(self):
         """Sin esto, guardar una convocatoria reemplazaba la tabla por la lista entera."""

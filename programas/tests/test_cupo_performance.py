@@ -198,7 +198,7 @@ class MismosCasosEnElMismoOrdenTests(_BaseCupo):
         pks, total = self._pks_de_la_pagina("beneficiarios", 2)
 
         self.assertEqual(total, len(esperados))
-        self.assertEqual(pks, esperados[50:100])
+        self.assertEqual(pks, esperados[15:30])
 
     def test_pendientes_pagina_1_saltea_la_lista_de_espera_igual_que_antes(self):
         esperados = _pagina_a_la_vieja(self.segmento, Formulario.Estado.ENVIADO, "creado", en_espera_fuera=True)
@@ -207,7 +207,7 @@ class MismosCasosEnElMismoOrdenTests(_BaseCupo):
 
         self.assertEqual(total, 58, "los dos casos en lista de espera no son pendientes")
         self.assertEqual(total, len(esperados))
-        self.assertEqual(pks, esperados[:50])
+        self.assertEqual(pks, esperados[:15])
 
     def test_la_lista_de_espera_conserva_su_orden_por_posicion(self):
         respuesta = self.client.get(self.url, {"lista_espera_page": 1})

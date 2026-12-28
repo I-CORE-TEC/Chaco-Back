@@ -1387,14 +1387,14 @@ class BandejasPaginadasTests(_BaseRevisionTest):
 
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.context["is_paginated"])
-        self.assertEqual(len(resp.context["formularios"]), 50)
+        self.assertEqual(len(resp.context["formularios"]), 15)
         # 61 = los 60 de este test más el que crea la base.
         self.assertEqual(resp.context["page_obj"].paginator.count, 61)
 
     def test_la_segunda_pagina_trae_el_resto(self):
         resp = self.client.get(reverse("becas:revision_formularios", args=[self.rel_a.pk]), {"page": 2})
 
-        self.assertEqual(len(resp.context["formularios"]), 11)
+        self.assertEqual(len(resp.context["formularios"]), 15)
         self.assertEqual(resp.context["page_obj"].number, 2)
 
     def test_el_filtro_por_estado_pagina_sobre_lo_filtrado(self):
@@ -1443,7 +1443,7 @@ class BandejasPaginadasTests(_BaseRevisionTest):
         resp = self.client.get(reverse("becas:revision"))
 
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(len(resp.context["formularios"]), 25)
+        self.assertEqual(len(resp.context["formularios"]), 15)
         # El admin ve los dos segmentos: 61 de rel_a más 1 de rel_b.
         self.assertEqual(resp.context["page_obj"].paginator.count, 62)
 
@@ -2053,6 +2053,7 @@ class ContextoDetalleTests(_BaseRevisionTest):
             "volver_url",
             # Cambio 702: titular sin documento y todavía sin legajo; solo se valida a mano.
             "titular_sin_documento",
+            "puede_crear_integrantes",
             "legajos_parecidos_ocultos",
         }
     )

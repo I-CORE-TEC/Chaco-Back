@@ -24,6 +24,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from core.dni import documento_de
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin, puede, requiere
 from programas.forms import (
     ConvocatoriaForm,
@@ -107,9 +108,9 @@ def _convocatoria_para_export(request, pk, queryset=None):
     return get_object_or_404(base, pk=pk)
 
 
-DETALLE_PAGE_SIZE = 50
-#: FE-17: el listado de convocatorias no paginaba. 25 es el valor del resto del backoffice.
-CONVOCATORIAS_PAGE_SIZE = 25
+DETALLE_PAGE_SIZE = POR_PAGINA
+#: FE-17: el listado de convocatorias no paginaba.
+CONVOCATORIAS_PAGE_SIZE = POR_PAGINA
 
 
 def _paginate(request, queryset, page_param="page", per_page=DETALLE_PAGE_SIZE):
@@ -692,7 +693,7 @@ class RelevamientoListView(CapacidadRequeridaMixin, LoginRequiredMixin, ListView
     capacidades_requeridas = CAP_RELEVAMIENTO_VER
     template_name = "programas/becas/relevamientos/relevamiento_list.html"
     context_object_name = "relevamientos"
-    paginate_by = 25
+    paginate_by = POR_PAGINA
 
     def get_queryset(self):
         qs = (

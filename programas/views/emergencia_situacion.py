@@ -23,6 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from core.paginacion import POR_PAGINA
 from programas.forms_emergencia_situacion import SOLAPA_ABASTECIMIENTO, FiltrosSituacionForm
 from programas.mixins_emergencia import SituacionPermissionMixin
 from programas.selectors import emergencia_situacion as situacion
@@ -44,7 +45,7 @@ TEMPLATE = "programas/emergencia/situacion/situacion.html"
 
 #: Desde cuántas filas con demanda se pagina «Presión por localidad», y de a cuántas (§7).
 PAGINAR_DESDE = 60
-FILAS_POR_PAGINA = 25
+FILAS_POR_PAGINA = POR_PAGINA
 PARAMETRO_DE_PAGINA = "localidades_page"
 
 

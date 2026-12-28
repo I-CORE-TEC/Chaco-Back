@@ -60,6 +60,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from core.dni import campo_documento
+from core.paginacion import POR_PAGINA
 from programas.models import EntradaBitacora, Estadia, MovimientoEstadia
 from programas.services.bitacora import turno_vigente, turnos_activos
 from programas.services.estadias import estado_visible
@@ -417,7 +418,7 @@ def detalle_de_estadia(estadia, momento=None):
 
 #: Las novedades sí crecen todos los días: se paginan, y no entran en las tres consultas
 #: fijas de `detalle_de_estadia`.
-NOVEDADES_POR_PAGINA = 20
+NOVEDADES_POR_PAGINA = POR_PAGINA
 
 
 def novedades_de_estadia(estadia, pagina=None, q_entradas=None):

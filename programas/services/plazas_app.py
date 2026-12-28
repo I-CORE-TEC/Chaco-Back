@@ -23,7 +23,6 @@ from django.utils import timezone
 from core.rbac import puede
 from programas.models import Dispositivo, Edificio, Estadia, ReservaPlaza
 from programas.selectors.estadia_origen_emergencia import marcas_de_emergencia
-from programas.services.detalle_dispositivo import FILTRO_ALOJADAS, FILTRO_EGRESADAS
 from programas.services.dispositivos import (
     CAP_EDITAR,
     CAP_RECIBIR_KIT,
@@ -35,6 +34,10 @@ from programas.services.dispositivos import (
 )
 from programas.services.edificio_operativo import _domicilio, estadias_del_edificio
 from programas.services.estadias import CAP_ADMITIR, CAP_EGRESAR, CAP_VER_CIUDADANO
+from programas.services.estadias_listado import (
+    FILTRO_ALOJADAS,
+    FILTRO_EGRESADAS,
+)
 from programas.services.ingreso import maneja_plazas
 from programas.services.ocupacion import (
     ESTADO_DISPONIBLE,
@@ -352,6 +355,10 @@ def mapa_del_edificio(user, dispositivo, edificio):
 # ---------------------------------------------------------------------------------------
 
 
+#: La app móvil pide de a 25; el tope de 15 es de las tablas de la web.
+ESTADIAS_POR_PAGINA_APP = 25
+
+
 def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina, buscar=""):
     """La página de estadías del edificio (``?estado=activa|egresada&sector=<id>``) y sus filas para la app.
 
@@ -372,6 +379,7 @@ def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina, busc
         sector,
         pagina,
         buscar=buscar if puede(user, CAP_VER_CIUDADANO) else "",
+        por_pagina=ESTADIAS_POR_PAGINA_APP,
     )
     pagina_de_estadias = datos["estadias"]
     ver_personas = datos["puede_ver_ciudadano"]

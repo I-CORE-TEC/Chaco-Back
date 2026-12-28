@@ -778,7 +778,10 @@ def claves_servidas(items, canal=None):
 def repeticion_servida(repeticion):
     """Lo que viaja de un grupo repetible en la foto y en la definición (RF-3)."""
     repeticion = repeticion or {}
+    # Solo las tablas de personas llevan ``legajos`` (Cambio 703): la foto de las demás no cambia.
+    legajos = {"legajos": repeticion["legajos"]} if repeticion.get("legajos") else {}
     return {
+        **legajos,
         "etiqueta_fila": (repeticion.get("etiqueta_fila") or "").strip() or ETIQUETA_FILA_DEFECTO,
         "texto_boton": (repeticion.get("texto_boton") or "").strip() or TEXTO_BOTON_DEFECTO,
         "maximo": MAXIMO_FILAS,

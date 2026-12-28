@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
+from core.paginacion import POR_PAGINA
 from core.rbac import requiere
 from portal.services.vista_previa import PANTALLAS, html_de_vista_previa
 from programas.forms_apariencia import AparienciaForm, AparienciaRelevamientoForm
@@ -37,7 +38,6 @@ from programas.services.autorizacion import (
 
 CAP_RELEVAMIENTO_VER = "becas.relevamiento.ver"
 CAP_RELEVAMIENTO_EDITAR = "becas.relevamiento.editar"
-POR_PAGINA = 25
 #: Cuántos links se nombran en el aviso de impacto; el resto se cuenta.
 LINKS_NOMBRADOS = 5
 

@@ -2521,6 +2521,43 @@ class ItemGrupoForm(forms.Form):
         widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Agregar otro"}),
     )
 
+    # Cambio 703: cada fila es una persona; estos dicen qué pregunta del grupo es cada dato.
+    DATOS_DEL_LEGAJO = (
+        "nombre",
+        "apellido",
+        "genero",
+        "documento",
+        "fecha_nacimiento",
+        "provincia",
+        "localidad",
+        "parentesco",
+    )
+    DATOS_BASICOS = ("nombre", "apellido", "genero", "documento")
+
+    con_legajo = forms.BooleanField(label="Cada fila es una persona con legajo", required=False)
+    legajo_nombre = forms.CharField(required=False, max_length=40)
+    legajo_apellido = forms.CharField(required=False, max_length=40)
+    legajo_genero = forms.CharField(required=False, max_length=40)
+    legajo_documento = forms.CharField(required=False, max_length=40)
+    legajo_fecha_nacimiento = forms.CharField(required=False, max_length=40)
+    legajo_provincia = forms.CharField(required=False, max_length=40)
+    legajo_localidad = forms.CharField(required=False, max_length=40)
+    legajo_parentesco = forms.CharField(required=False, max_length=40)
+
+    def _mapa_de_legajo(self, cleaned):
+        mapa = {}
+        for dato in self.DATOS_DEL_LEGAJO:
+            clave = cleaned.get(f"legajo_{dato}")
+            if not clave:
+                if dato in self.DATOS_BASICOS:
+                    self.add_error(f"legajo_{dato}", "Elegí la pregunta del grupo que pide este dato.")
+                continue
+            if clave in mapa.values():
+                self.add_error(f"legajo_{dato}", "Esa pregunta ya está elegida para otro dato.")
+                continue
+            mapa[dato] = clave
+        return mapa
+
     def clean_etiqueta(self):
         return (self.cleaned_data.get("etiqueta") or "").strip()
 
@@ -2531,6 +2568,8 @@ class ItemGrupoForm(forms.Form):
                 "etiqueta_fila": (cleaned.get("etiqueta_fila") or "").strip(),
                 "texto_boton": (cleaned.get("texto_boton") or "").strip(),
             }
+            if cleaned.get("con_legajo"):
+                cleaned["repeticion"]["legajos"] = self._mapa_de_legajo(cleaned)
         else:
             cleaned["repeticion"] = None
         return cleaned
