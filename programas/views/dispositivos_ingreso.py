@@ -40,6 +40,7 @@ from django.utils import timezone
 from django.views import View
 
 from core.archivos import archivos_atomicos
+from core.dni import es_codigo_sin_documento
 from core.edad import edad_en_anios, fecha_o_none
 from core.rbac import puede
 from legajos.models import Ciudadano
@@ -58,7 +59,9 @@ from programas.services.estadias import (
 )
 from programas.services.formulario_app import FormularioDeLaApp
 from programas.services.ingreso import (
+    CODIGO_SIN_PERSONA,
     buscar_ciudadano_por_dni,
+    buscar_ciudadano_por_documento,
     buscar_en_registro_de_personas,
     ingresar_con_formulario,
     maneja_plazas,
@@ -72,7 +75,7 @@ from programas.services.ocupacion import (
     ocupacion_de_plazas,
     tension_de_ocupacion,
 )
-from programas.urls_seguras import con_parametro
+from programas.urls_seguras import con_parametro, url_alta_sin_documento
 
 #: Una sola clave de sesión con un estado por dispositivo: `{"<pk>": {...}}`.
 CLAVE_SESION = "ingreso_asistente"
@@ -326,7 +329,13 @@ class IngresoPersonaView(IngresoBaseView):
         `IngresoSexoForm` cuando pide el sexo para consultar el Registro de Personas."""
 
         contexto = self.contexto(1)
-        contexto.update({"form": form, "verificacion": verificacion})
+        contexto.update(
+            {
+                "form": form,
+                "verificacion": verificacion,
+                "url_sin_documento": url_alta_sin_documento(request, self.urls()["persona"]),
+            }
+        )
         if sexo is not None:
             contexto.update(
                 {
@@ -356,7 +365,7 @@ class IngresoPersonaView(IngresoBaseView):
         endpoint de sugerencias (`puede_ingresar_persona`): quien llega acá puede usarlas.
         """
 
-        url = reverse("dispositivos:personas_buscar", args=[self.dispositivo.pk])
+        url = reverse("dispositivos:personas_buscar", args=[self.dispositivo.pk]) + "?codigo=1"
         return IngresoPersonaForm(*args, url_sugerencias=url, **kwargs)
 
     def _alta_minima_form(self, sin_registro, data=None):
@@ -373,6 +382,10 @@ class IngresoPersonaView(IngresoBaseView):
             # sugerida. Solo la marca en el paso 2 si sigue siendo elegible; no la toma ni la valida acá.
             self.guardar({CLAVE_PLAZA_SUGERIDA: int(pedida)})
             return redirect(self.urls()["persona"])
+        # Vuelve del alta sin documento con el código: queda escrito, sin avanzar solo.
+        codigo = request.GET.get("dni", "")
+        if es_codigo_sin_documento(codigo):
+            return self.render_paso(request, self._form_buscar(initial={"dni": codigo}))
         estado = self.estado()
         sin_registro = estado.get("sin_registro")
         if sin_registro and puede(request.user, CAP_CREAR_CIUDADANO):
@@ -383,7 +396,7 @@ class IngresoPersonaView(IngresoBaseView):
             form = self._form_buscar(initial={"dni": pide_sexo["dni"]})
             return self.render_paso(request, form, sexo=self._sexo_form(pide_sexo))
         persona = self.resumen_persona(estado)
-        form = self._form_buscar(initial={"dni": persona["dni"]} if persona else None)
+        form = self._form_buscar(initial={"dni": persona["documento"]} if persona else None)
         return self.render_paso(request, form)
 
     def _seguir_con(self, request, ciudadano, form):
@@ -431,9 +444,12 @@ class IngresoPersonaView(IngresoBaseView):
             return self.render_paso(request, form)
         dni = form.cleaned_data["dni"]
 
-        ciudadano = buscar_ciudadano_por_dni(dni)
+        ciudadano = buscar_ciudadano_por_documento(dni)
         if ciudadano is not None:
             return self._seguir_con(request, ciudadano, form)
+        if es_codigo_sin_documento(dni):
+            form.add_error("dni", CODIGO_SIN_PERSONA)
+            return self.render_paso(request, form)
         if not puede(request.user, CAP_CREAR_CIUDADANO):
             form.add_error("dni", "La persona no está en el Legajo Ciudadano y no tenés permiso para darla de alta.")
             return self.render_paso(request, form)

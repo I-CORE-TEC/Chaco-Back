@@ -23,8 +23,9 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {% for field in form %}{% include "components/_field.html" %}{% endfor %}
     </div>
-    <div class="flex justify-between gap-3 mt-6 pt-4 border-t border-light">
+    <div class="flex flex-wrap justify-between gap-3 mt-6 pt-4 border-t border-light">
       <a href="{{ urls.origen }}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
+      {% if url_sin_documento %}<a href="{{ url_sin_documento }}" class="btn-nodo btn-tertiary btn-base">No tiene documento</a>{% endif %}
       <button type="submit" class="btn-nodo {% if sexo_form %}btn-secondary{% else %}btn-brand{% endif %} btn-base">Continuar <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
     </div>
   </form>

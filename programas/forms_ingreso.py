@@ -7,7 +7,7 @@ evidencia de la pieza canónica de campos (`INPUT_CLASS`), y estos forms solo la
 from django import forms
 from django.utils import timezone
 
-from core.dni import validar_dni_ingresado
+from core.dni import validar_documento_buscado
 from core.forms_sugerencias import MENSAJE_SUGERENCIA_SIN_PERSONA_EN_INGRESO, attrs_sugerencias
 from legajos.models import Ciudadano
 from programas.forms import INPUT_CLASS
@@ -20,8 +20,9 @@ class IngresoPersonaForm(forms.Form):
     """Paso 1 del asistente de ingreso: a quién se aloja. Busca solo por DNI, sin sexo."""
 
     dni = forms.CharField(
-        label="DNI",
-        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Ej.: 30123456", "inputmode": "numeric"}),
+        label="DNI o código",
+        help_text="El código es el de quien no tiene documento, como MF97BA-1.",
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Ej.: 30123456"}),
     )
 
     def __init__(self, *args, url_sugerencias=None, **kwargs):
@@ -37,7 +38,7 @@ class IngresoPersonaForm(forms.Form):
         )
 
     def clean_dni(self):
-        dni = validar_dni_ingresado(self.cleaned_data.get("dni"))
+        dni = validar_documento_buscado(self.cleaned_data.get("dni"))
         return dni
 
 

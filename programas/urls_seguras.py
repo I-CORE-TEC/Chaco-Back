@@ -9,6 +9,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from core.rbac import puede
+
 
 def destino_seguro(request, defecto, *, desde=("POST",), prefijo=""):
     """El ``next`` de la request, solo si vuelve a este sitio; si no, ``defecto``.
@@ -42,6 +44,13 @@ def con_parametro(url, nombre, valor):
     consulta = [(k, v) for k, v in parse_qsl(partes.query, keep_blank_values=True) if k != nombre]
     consulta.append((nombre, str(valor)))
     return urlunsplit(partes._replace(query=urlencode(consulta)))
+
+
+def url_alta_sin_documento(request, volver):
+    """El alta de quien no tiene documento, que vuelve a ``volver`` con el código; ``""`` sin ``ciudadano.crear``."""
+    if not puede(request.user, "ciudadano.crear"):
+        return ""
+    return con_parametro(reverse("legajos:ciudadano_sin_documento"), "next", volver)
 
 
 def entero_de_parametro(valor, max_digitos=None):
