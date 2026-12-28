@@ -10,9 +10,6 @@ decidía por `request.user.is_staff`, que no es una capacidad del RBAC.
 DECISIÓN CLIENTE D-12 = reusar `ciudadano.editar`, sin capacidad nueva.
 """
 
-from pathlib import Path
-
-from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
 from django.test import Client, TestCase
@@ -199,37 +196,3 @@ class DerivarProgramaViewRbacTests(TestCase):
 
         self.assertEqual(respuesta.status_code, 302)
         self.assertIn(reverse("users:login"), respuesta["Location"])
-
-
-class BandejaDeDerivacionesUiTests(TestCase):
-    """SEC-12 del lado del template: las dos acciones son POST con CSRF.
-
-    Se afirma sobre la **fuente** del template y no sobre el HTML renderizado
-    porque hoy `ProgramaDetailView` deja `derivaciones_ciudadanos` en `[]`: la
-    operativa institucional se retiró con `models_institucional` y la bandeja
-    está vacía (LEG-06, Ola 7). Las URLs, en cambio, siguen publicadas y
-    ejecutables —por eso el arreglo de las vistas no es latente—.
-    """
-
-    TEMPLATE = Path(settings.BASE_DIR) / "legajos" / "templates" / "legajos" / "programas" / "programa_detail.html"
-
-    def setUp(self):
-        self.fuente = self.TEMPLATE.read_text(encoding="utf-8")
-
-    def test_rechazar_ya_no_es_un_enlace_get(self):
-        self.assertNotIn("<a href=\"{% url 'legajos:derivacion_ciudadano_rechazar'", self.fuente)
-        self.assertIn(
-            '<form method="post" action="{% url \'legajos:derivacion_ciudadano_rechazar\' derivacion.pk %}"',
-            self.fuente,
-        )
-
-    def test_las_dos_acciones_llevan_csrf(self):
-        for nombre in ("derivacion_ciudadano_aceptar", "derivacion_ciudadano_rechazar"):
-            with self.subTest(nombre=nombre):
-                bloque = self.fuente.split(f"'legajos:{nombre}'", 1)[1][:200]
-                self.assertIn("{% csrf_token %}", bloque)
-
-    def test_el_rechazo_confirma_con_sweetalert_y_no_con_confirm_nativo(self):
-        self.assertIn("¿Rechazar la derivación?", self.fuente)
-        self.assertIn("js-rechazar-derivacion", self.fuente)
-        self.assertNotIn("window.confirm(", self.fuente)

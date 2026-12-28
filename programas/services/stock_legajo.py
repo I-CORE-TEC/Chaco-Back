@@ -56,7 +56,7 @@ def entregas_del_legajo(user, ciudadano, numero_de_pagina=None):
     """Una página de las entregas de insumos de ``ciudadano``, de la más nueva a la más vieja.
 
     Devuelve un ``Page`` de Django (para el pie de paginación) cuyos elementos son
-    ``{"fecha", "lugar", "observacion", "lineas": ["Frazada: 2 · unidad"]}``. ``lugar`` ya viene resuelto: la
+    ``{"creado_en", "fecha", "lugar", "observacion", "lineas": ["Frazada: 2 · unidad"]}``. ``lugar`` ya viene resuelto: la
     institución y el edificio, «Otra institución» o «Ubicación reservada» (reservada es la del tipo **o** la del
     edificio, Cambio 526). Cantidad de consultas fija:
     el conteo, la página, los insumos de las operaciones de la página y los pares en alcance (estas dos últimas solo si
@@ -92,6 +92,7 @@ def entregas_del_legajo(user, ciudadano, numero_de_pagina=None):
             observacion = operacion["observacion"]
         filas.append(
             {
+                "creado_en": operacion["creado_en"],
                 "fecha": fecha_hora(operacion["creado_en"]),
                 "lugar": lugar,
                 "observacion": observacion,

@@ -173,6 +173,11 @@ solapa, las capacidades resueltas con `puede()` y las relaciones con `select_rel
   lee `static/custom/js/nodo-tabs.js` (`componentes/tabs.md`). Molde: la solapa «Sectores y plazas» de la
   página del edificio (`dispositivos/edificios/operativo.html`), cuyo cuerpo es `dispositivos/sectores/_cuerpo.html`, el
   mismo que dibuja la pantalla suelta de siempre, con el edificio fijo y sin el filtro «Edificio» (Cambio 565).
+- **Todas las solapas navegan** (legajo del ciudadano, `legajos/templates/legajos/ciudadano_detail.html`): la barra sale de
+  una lista que arma el servidor (`solapas`, con `id`, `nombre` y `cantidad`) según los registros de la persona y el permiso
+  de quien mira; el servidor dibuja solo el panel abierto, debajo de la surface de la barra, y cada otra solapa lleva
+  `data-solapa-navega`. Una solapa sin registros no se dibuja, en lugar de abrir vacía. Una `?tab=` que la persona no tiene
+  cae en la primera. Cada programa aporta la suya con su clase en `programas/services/legajo/`.
 - **Solapa Stock de la página del edificio** (clon de Kits, Cambio 603): el botón y el panel van bajo el mismo
   `{% if puede_stock %}`; el panel es `p-5` y se arma solo con `?tab=stock` (variante «solapa que navega»). El botón lleva
   el badge «N insumos» (`badge-info` activa, `badge-gray` si no). Dentro, `_stock.html`: surface «Saldo de insumos» con tabla
@@ -302,7 +307,7 @@ El enlace «Ver informe» lleva el origen para volver: `?dispositivo=<pk>` desde
 `templates/components/_paginacion.html` acepta `param` (nombre del parámetro de página) y `extra_qs`
 (el `tab` al que vuelve el enlace), así que **cada solapa pagina con su propio parámetro** sin mover
 a las otras. La golden lo hace en sus tres solapas; la vista prepara el `Page` y el querystring sin
-ese parámetro ni `tab`. Fuera de la golden lo usa también la solapa «Entregas de insumos» del legajo
+ese parámetro ni `tab`. Fuera de la golden lo usa también la solapa «Insumos» del legajo
 (`legajos/templates/legajos/solapas/_entregas_insumos.html`, Cambio 629, con `entregas_page`):
 
 ```django

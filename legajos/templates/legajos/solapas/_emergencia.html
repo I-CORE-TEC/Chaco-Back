@@ -1,0 +1,36 @@
+{# Solapa «Emergencia» del legajo. Contexto: `casos_emergencia` (`programas.services.legajo.emergencia`). #}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="emergencia-titulo">
+    <div class="px-5 py-4 border-b border-light">
+        <h2 id="emergencia-titulo" class="text-heading font-bold">Casos de emergencia</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="nodo-thead-row">
+                    <th class="nodo-th">Caso</th>
+                    <th class="nodo-th">Participa como</th>
+                    <th class="nodo-th">Personas</th>
+                    <th class="nodo-th">Estado</th>
+                    <th class="nodo-th">Abierto</th>
+                    <th class="nodo-th">Cerrado</th>
+                    <th class="nodo-th nodo-col-acciones text-right"><span class="sr-only">Acciones</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for caso in casos_emergencia %}
+                <tr class="hover:bg-secondary transition">
+                    <td class="nodo-td whitespace-nowrap"><span class="font-medium text-heading">N.º {{ caso.numero }}</span></td>
+                    <td class="nodo-td">{{ caso.rol }}</td>
+                    <td class="nodo-td">{{ caso.personas|default:"—" }}</td>
+                    <td class="nodo-td"><span class="badge badge-dot badge-{{ caso.tono }}">{{ caso.situacion }}</span></td>
+                    <td class="nodo-td whitespace-nowrap">{{ caso.creado|date:"d/m/Y" }}</td>
+                    <td class="nodo-td whitespace-nowrap">{{ caso.cerrado_en|date:"d/m/Y"|default:"—" }}</td>
+                    <td class="nodo-td nodo-col-acciones text-right">
+                        <a href="{% url 'emergencia:caso_detalle' caso.pk %}" class="nodo-icon-btn" aria-label="Ver caso {{ caso.numero }}"><i class="fas fa-eye" aria-hidden="true"></i></a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -9,8 +9,8 @@ from django.urls import reverse
 
 from core import rbac
 from legajos.models import Ciudadano
-from programas.models import Convocatoria, Formulario, ListaEspera, ProgramaSiis, Relevamiento, Segmento
-from programas.services.solapas import SolapasService
+from programas.models import Convocatoria, Formulario, ProgramaSiis, Relevamiento, Segmento
+from programas.services.legajo.becas import AporteBecas
 from users.models import Capacidad, RolMeta
 
 
@@ -22,54 +22,13 @@ def _permiso(codigo):
 
 
 class SolapaBecasTests(TestCase):
-    def test_resumen_sin_formularios_ejecuta_una_sola_query(self):
+    def test_sin_casos_cuesta_dos_consultas(self):
+        """Los propios y los de apoderado, una lectura cada uno; sin casos no hay solapa."""
         ciudadano = Ciudadano.objects.create(dni="39000202", nombre="Cora", apellido="Sin becas")
+        aporte = AporteBecas(ciudadano, None, {})
 
-        with self.assertNumQueries(1):
-            resumen = SolapasService.obtener_resumen_becas_ciudadano(ciudadano)
-
-        self.assertEqual(resumen["formularios"], [])
-
-    def test_resumen_opcional_conserva_solapa_y_badge(self):
-        territorial = User.objects.create_user(username="territorial-solapa-becas")
-        ciudadano = Ciudadano.objects.create(dni="39000201", nombre="Beto", apellido="Becas")
-        programa = ProgramaSiis.objects.create(nombre="Programa becas", siis_programa_id=902)
-        segmento = Segmento.objects.create(programa=programa, nombre="Segmento becas", cupo_maximo=10)
-        convocatoria = Convocatoria.objects.create(
-            nombre="Convocatoria becas",
-            segmento=segmento,
-            fecha_inicio=date(2026, 1, 1),
-            fecha_fin=date(2026, 12, 31),
-        )
-        relevamiento = Relevamiento.objects.create(
-            convocatoria=convocatoria,
-            territorial=territorial,
-            fecha_asignada=date(2026, 6, 1),
-            fecha_hasta=date(2026, 6, 30),
-            zona="Zona becas",
-        )
-        formulario = Formulario.objects.create(
-            relevamiento=relevamiento,
-            ciudadano=ciudadano,
-            celular="3624000000",
-            email_contacto="solapa@example.com",
-        )
-        ListaEspera.objects.create(formulario=formulario, segmento=segmento, posicion=1)
-
-        solapas_sin_resumen = SolapasService.obtener_solapas_ciudadano(ciudadano)
-        resumen = SolapasService.obtener_resumen_becas_ciudadano(ciudadano)
-        solapas_con_resumen = SolapasService.obtener_solapas_ciudadano(ciudadano, resumen_becas=resumen)
-
-        self.assertEqual(solapas_sin_resumen, solapas_con_resumen)
-        solapa_becas = next(solapa for solapa in solapas_con_resumen if solapa["id"] == "becas")
-        self.assertEqual(
-            solapa_becas["badge"],
-            {
-                "tipo": "punto",
-                "color_hex": "var(--text-fg-warning)",
-                "title": "Lista de espera",
-            },
-        )
+        with self.assertNumQueries(2):
+            self.assertFalse(aporte.hay_registros())
 
 
 class AlcanceTests(TestCase):
@@ -125,8 +84,7 @@ class AlcanceTests(TestCase):
         )
 
     def _casos_visibles(self, user):
-        resumen = SolapasService.obtener_resumen_becas_ciudadano(self.ciudadano, user=user)
-        return [formulario.pk for formulario in resumen["formularios"]]
+        return [formulario.pk for formulario in AporteBecas(self.ciudadano, user, {}).formularios]
 
     def test_no_muestra_casos_publicos_sin_capacidad(self):
         """El rol sembrado no trae `becas.relevamiento.publico`: es opt-in."""
@@ -148,7 +106,7 @@ class AlcanceTests(TestCase):
     def test_la_vista_de_la_solapa_tampoco_los_lista(self):
         self.client.force_login(self.usuario)
 
-        respuesta = self.client.get(reverse("becas:becas_ciudadano_detalle", args=[self.ciudadano.pk]))
+        respuesta = self.client.get(reverse("becas:becas_ciudadano_detalle", args=[self.ciudadano.pk]), follow=True)
 
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, reverse("becas:formulario_detalle", args=[self.caso_territorial.pk]))

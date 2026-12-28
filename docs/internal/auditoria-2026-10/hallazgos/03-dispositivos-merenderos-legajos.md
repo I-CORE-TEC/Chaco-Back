@@ -405,7 +405,7 @@ aplica:** `legajos:programa_detalle` es el destino de `redirect` de `aceptar_der
 muerto: es una pantalla pobre, y borrarla rompe un flujo que opera. **`BajaProgramaService` se conserva** aunque su
 único invocador se haya ido: lo cubre un test permanente de BEC-18, y rutear una baja destructiva que nunca corrió es
 decisión del PM, no limpieza de deuda.
-**Test permanente:** `legajos.tests.test_programa_detail_baja_nombre.BajaRetiradaDelDetalleTests.test_la_pantalla_ya_no_postea_a_la_ruta_que_no_existe`
+**Test permanente:** `legajos.tests.test_pantallas_retiradas.PantallasRetiradasTests.test_la_baja_de_programa_sigue_sin_ruta`
 (y `.test_la_pantalla_ya_no_trae_el_boton_ni_su_handler`, `.test_la_vista_sin_ruta_ya_no_esta_en_el_modulo`,
 `.test_la_confirmacion_que_si_vive_sigue_escapando_el_nombre`, más
 `core.tests.test_urls_del_front.UrlsDelFrontTests.test_la_allowlist_no_tiene_entradas_de_mas`, que ahora

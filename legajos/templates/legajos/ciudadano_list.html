@@ -25,15 +25,6 @@ acción del estado vacío (que es el mismo destino) se dibujan.{% endcomment %}
     {% endif %}
   {% endpage_header %}
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-    {% include "components/_stat_card.html" with etiqueta="Total ciudadanos" valor=metricas.total_ciudadanos icono="fa-users" tono="brand" %}
-    {% include "components/_stat_card.html" with etiqueta="Programas activos" valor=metricas.legajos_activos icono="fa-folder-open" tono="brand" %}
-    {% include "components/_stat_card.html" with etiqueta="Alertas activas" valor=metricas.alertas_criticas icono="fa-triangle-exclamation" tono="danger" %}
-    {% include "components/_stat_card.html" with etiqueta="Altas hoy" valor=metricas.seguimientos_hoy icono="fa-calendar-day" tono="success" %}
-    {% include "components/_stat_card.html" with etiqueta="Participación activa" valor=tasa_adherencia_texto icono="fa-chart-simple" tono="brand" %}
-    {% include "components/_stat_card.html" with etiqueta="Derivaciones altas" valor=metricas.casos_alto_riesgo icono="fa-right-left" tono="warning" %}
-  </div>
-
   {% comment %}Filtros: el <form> va sin class y el control con aria-label. Al montar,
   dynamic_list_filters.js vacía el form y le pisa la clase, así que el ícono de lupa y el
   wrapper que había acá desaparecían igual.{% endcomment %}
@@ -45,12 +36,13 @@ acción del estado vacío (que es el mismo destino) se dibujan.{% endcomment %}
 
   <div class="bg-white rounded-xl border border-base shadow-sm overflow-hidden">
     {% if ciudadanos %}
-    <div class="overflow-x-auto">
+    <div class="hidden md:block overflow-x-auto">
       <table class="w-full border-collapse">
         <thead>
           <tr class="nodo-thead-row">
             <th class="nodo-th">Ciudadano</th>
             <th class="nodo-th">DNI</th>
+            <th class="nodo-th">Programas</th>
             <th class="nodo-th nodo-col-acciones text-right"><span class="sr-only">Acciones</span></th>
           </tr>
         </thead>
@@ -60,13 +52,13 @@ acción del estado vacío (que es el mismo destino) se dibujan.{% endcomment %}
             <td class="nodo-td">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-full bg-brand-soft text-fg-brand flex items-center justify-center text-xs font-bold flex-shrink-0" aria-hidden="true">{{ ciudadano.nombre|slice:":1"|upper }}{{ ciudadano.apellido|slice:":1"|upper }}</div>
-                <div>
-                  <span class="block font-medium text-heading">{{ ciudadano.nombre }} {{ ciudadano.apellido }}</span>
-                  <span class="block text-xs text-body-subtle">Ingreso: {{ ciudadano.creado|date:"d/m/Y"|default:"—" }}</span>
-                </div>
+                <span class="font-medium text-heading">{{ ciudadano.apellido_nombre }}</span>
               </div>
             </td>
-            <td class="nodo-td text-body">{{ ciudadano.dni }}</td>
+            <td class="nodo-td whitespace-nowrap">{{ ciudadano.dni|dni }}</td>
+            <td class="nodo-td">
+              <div class="flex flex-wrap gap-1">{% for programa in ciudadano.programas %}<span class="badge badge-info">{{ programa }}</span>{% empty %}<span class="text-body-subtle" aria-hidden="true">—</span><span class="sr-only">Ninguno visible para tu rol</span>{% endfor %}</div>
+            </td>
             <td class="nodo-td nodo-col-acciones text-right">
               <a href="{% url 'legajos:ciudadano_detalle' ciudadano.pk %}" class="nodo-icon-btn"
                  aria-label="Ver legajo de {{ ciudadano.nombre }} {{ ciudadano.apellido }}">
@@ -78,6 +70,7 @@ acción del estado vacío (que es el mismo destino) se dibujan.{% endcomment %}
         </tbody>
       </table>
     </div>
+    {% include "components/_lista_tarjetas.html" with tarjetas=tarjetas nombre="Ciudadanos" %}
     {% include "components/_paginacion.html" with page_obj=page_obj entidad="ciudadano" %}
     {% elif request.GET|hay_filtros %}
       {% url 'legajos:ciudadanos' as url_sin_filtros %}

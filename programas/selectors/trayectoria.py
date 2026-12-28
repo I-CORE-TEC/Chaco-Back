@@ -9,7 +9,8 @@ Sensibilidad en el MVP
 ----------------------
 
 Esta lectura solo trae datos de la estadía misma: institución, tipo, fechas, estado y
-motivo de egreso **del catálogo** (`Estadia.motivo`). Las observaciones del egreso
+motivo de egreso **del catálogo** (`Estadia.motivo`). Una institución de ubicación reservada no se nombra a quien no la
+tiene en su alcance (`nombre_publicable`). Las observaciones del egreso
 (`Estadia.motivo_egreso`) son texto libre, pueden traer datos sensibles y **no** van acá.
 
 Ninguno de esos datos es una sección sensible, porque las secciones sensibles son las
@@ -24,7 +25,7 @@ de `dispositivo.ver` que P7; se resuelve para toda la página, nunca por fila.
 """
 
 from django.core.paginator import Paginator
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef
 from django.urls import reverse
 from django.utils import timezone
 
@@ -37,27 +38,46 @@ from programas.services.estadias import estado_visible
 POR_PAGINA = 10
 
 
-def _ubicacion(estadia):
-    """«Pabellón A · A-02», o vacío si el tipo de dispositivo no maneja plaza identificable."""
-    if estadia.plaza_id is None:
+#: Lo que se lee en lugar del nombre de una institución de protección.
+UBICACION_RESERVADA = "Ubicación reservada"
+
+
+def ubicacion_de(registro):
+    """«Pabellón A · A-02» de una estadía o una reserva, o vacío si no tiene plaza identificable."""
+    if registro.plaza_id is None:
         return ""
-    return f"{estadia.plaza.sector.nombre} · {estadia.plaza.codigo}"
+    return f"{registro.plaza.sector.nombre} · {registro.plaza.codigo}"
+
+
+def nombre_publicable(dispositivo):
+    """``(nombre, tipo, publicable)``: una institución de ubicación reservada no se nombra, ni ella ni su tipo.
+
+    La solapa se ve sin filtro por alcance: sin esto, cualquiera del programa leía en qué refugio de protección
+    está una persona. Quien la tiene en su alcance la abre desde la fila de su estadía.
+    """
+    if dispositivo.tipo.ubicacion_reservada:
+        return UBICACION_RESERVADA, "", False
+    return dispositivo.nombre, dispositivo.tipo.nombre, True
 
 
 def _fila(estadia):
     # Texto y tono salen de la tabla única de `programas.services.estadias`, la misma del detalle del dispositivo.
     estado, tono = estado_visible(estadia)
+    en_alcance = getattr(estadia, "puede_ver_detalle", False)
+    nombre, tipo, publicable = nombre_publicable(estadia.dispositivo)
+    if en_alcance:
+        nombre, tipo, publicable = estadia.dispositivo.nombre, estadia.dispositivo.tipo.nombre, True
     fila = {
-        "dispositivo": estadia.dispositivo.nombre,
-        "tipo": estadia.dispositivo.tipo.nombre,
-        "ubicacion": _ubicacion(estadia),
+        "dispositivo": nombre,
+        "tipo": tipo,
+        "ubicacion": ubicacion_de(estadia) if publicable else "",
         "ingreso": estadia.fecha_ingreso,
         "egreso": estadia.fecha_egreso,
         "estado": estado,
         "tono": tono,
         "motivo": estadia.motivo.nombre if estadia.motivo_id else "",
     }
-    if getattr(estadia, "puede_ver_detalle", False):
+    if en_alcance:
         fila["url_estadia"] = reverse("dispositivos:estadia_detalle", args=[estadia.dispositivo_id, estadia.pk])
     return fila
 
@@ -66,9 +86,12 @@ def _texto_hoy(estadia):
     """La frase de la alerta «Hoy»: dónde está alojada la persona y desde cuándo."""
     if estadia is None:
         return "sin estadía activa en la red."
-    ubicacion = _ubicacion(estadia)
-    donde = f"{estadia.dispositivo.nombre} ({ubicacion})" if ubicacion else estadia.dispositivo.nombre
     desde = timezone.localtime(estadia.fecha_ingreso).strftime("%d/%m/%Y")
+    nombre, _tipo, publicable = nombre_publicable(estadia.dispositivo)
+    if not publicable:
+        return f"alojada en una institución de ubicación reservada desde el {desde}."
+    ubicacion = ubicacion_de(estadia)
+    donde = f"{nombre} ({ubicacion})" if ubicacion else nombre
     return f"alojada en {donde} desde el {desde}."
 
 
@@ -101,11 +124,3 @@ def trayectoria_de(ciudadano, pagina=None, *, usuario=None):
         "hay_activa": activa is not None,
         "hoy": _texto_hoy(activa),
     }
-
-
-def resumen_de_estadias(ciudadano):
-    """`(total, abiertas)` de la persona en **una** consulta: el contador y el subtítulo de la solapa."""
-    datos = Estadia.objects.filter(ciudadano=ciudadano).aggregate(
-        total=Count("pk"), abiertas=Count("pk", filter=Q(estado=Estadia.Estado.ACTIVA))
-    )
-    return datos["total"], datos["abiertas"]

@@ -3,7 +3,7 @@ decide quien llama (``services.stock.puede_ver_stock``). Cada función es una co
 
 from collections import defaultdict
 
-from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Sum
+from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 
 from core.utils_fechas import q_rango_local
@@ -160,6 +160,12 @@ def entregas_de_persona(ciudadano):
             "edificio_reservado",
         )
     )
+
+
+def resumen_de_entregas(ciudadano):
+    """``{"cantidad", "ultima"}`` de las entregas a ``ciudadano`` en toda la red, en **una** consulta."""
+
+    return _entregas_a(ciudadano).order_by().aggregate(cantidad=Count("id"), ultima=Max("creado_en"))
 
 
 #: Cuántas entregas muestra el historial de una persona (RN-010-10).

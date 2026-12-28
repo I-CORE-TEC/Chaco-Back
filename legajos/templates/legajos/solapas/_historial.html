@@ -1,0 +1,10 @@
+{# Solapa «Historial» del legajo. Contexto: `eventos`, en el contrato de components/_linea_tiempo.html. #}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="historial-titulo">
+    <div class="px-5 py-4 border-b border-light">
+        <h2 id="historial-titulo" class="text-heading font-bold">Historial</h2>
+    </div>
+    <div class="p-5">
+        {% include "components/_linea_tiempo.html" with eventos=eventos only %}
+    </div>
+    {% if hay_mas %}<p class="px-5 py-3 text-xs text-body-subtle border-t border-light">Se muestran los últimos {{ eventos|length }} hechos.</p>{% endif %}
+</section>

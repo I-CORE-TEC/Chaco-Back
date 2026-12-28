@@ -21,7 +21,6 @@ ignore = ["E501"]
 "config/settings_production.py" = ["F403", "F405"]
 "core/performance/*.py" = ["E722", "W291", "W293", "F841"]
 "core/views/performance.py" = ["E402", "E722"]
-"legajos/services/ml_predictor.py" = ["E722", "F841"]
 "scripts/compile_templates.py" = ["E402"]
 
 [tool.bandit]

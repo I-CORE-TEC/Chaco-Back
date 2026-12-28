@@ -1,4 +1,4 @@
-"""Solapa «Entregas de insumos» del legajo (Cambio 629, issue #1440): lo que la persona recibió del stock.
+"""Solapa «Insumos» del legajo (Cambio 629, issue #1440): lo que la persona recibió del stock.
 
 Decisiones del PM (07/12/2026), que fijan estos tests:
 
@@ -45,7 +45,7 @@ class BaseLegajoEntregas(BaseEntrega):
 
     def _html(self, usuario, pagina=None):
         self.client.force_login(usuario)
-        parametros = {"entregas_page": pagina} if pagina else {}
+        parametros = {"tab": "entregas_insumos"} | ({"entregas_page": pagina} if pagina else {})
         respuesta = self.client.get(self.url, parametros)
         self.assertEqual(respuesta.status_code, 200)
         return respuesta
@@ -85,7 +85,7 @@ class AlcanceDeLasEntregasTests(BaseLegajoEntregas):
 
         respuesta = self._html(self.lector)
 
-        self.assertContains(respuesta, 'id="tab-btn-entregas_insumos"')
+        self.assertContains(respuesta, 'id="tab-entregas_insumos"')
         self.assertContains(respuesta, f"{self.disp.nombre} · {self.edificio.nombre}")
         self.assertContains(respuesta, "Frazada stock: 2 · unidad")
         self.assertContains(respuesta, "Entrega en mano")
@@ -202,8 +202,8 @@ class QuienVeLaSolapaTests(BaseLegajoEntregas):
 
         respuesta = self._html(sin_stock)
 
-        self.assertNotContains(respuesta, 'id="tab-btn-entregas_insumos"')
         self.assertNotContains(respuesta, 'id="tab-entregas_insumos"')
+        self.assertNotContains(respuesta, 'id="panel-entregas_insumos"')
         self.assertNotIn("entregas_insumos", respuesta.context)
         self.assertNotIn("entregas_insumos", [solapa["id"] for solapa in respuesta.context["solapas"]])
 
@@ -216,10 +216,11 @@ class QuienVeLaSolapaTests(BaseLegajoEntregas):
         self.assertNotEqual(respuesta.status_code, 200)
 
     def test_cualquier_capacidad_de_stock_abre_la_solapa(self):
+        self._entregar()
         for capacidad in ("stock.entregar", "stock.ingresar", "stock.ajustar"):
             with self.subTest(capacidad):
                 usuario = self._usuario_con(f"solo_{capacidad}", (capacidad, "ciudadano.ver"))
-                self.assertContains(self._html(usuario), 'id="tab-btn-entregas_insumos"')
+                self.assertContains(self._html(usuario), 'id="tab-entregas_insumos"')
 
     def test_con_capacidad_de_stock_pero_sin_stock_ver_nada_se_nombra(self):
         self._entregar(observacion="Reservado a stock.ver")
@@ -240,11 +241,11 @@ class QuienVeLaSolapaTests(BaseLegajoEntregas):
 
 
 class ContenidoDeLaSolapaTests(BaseLegajoEntregas):
-    def test_sin_entregas_dice_no_recibio_insumos(self):
+    def test_sin_entregas_no_hay_solapa(self):
         respuesta = self._html(self.lector)
 
-        self.assertContains(respuesta, 'id="tab-btn-entregas_insumos"')
-        self.assertContains(respuesta, "No recibió insumos.")
+        self.assertNotContains(respuesta, 'id="tab-entregas_insumos"')
+        self.assertEqual(respuesta.context["tab"], "resumen")
 
     def test_de_la_mas_nueva_a_la_mas_vieja_con_varios_insumos(self):
         self._entregar(lineas={self.colchon.pk: 1}, observacion="primera")

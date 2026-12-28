@@ -43,7 +43,6 @@ class MenuRestringidoTests(TestCase):
         # sub-ítem gateado. Se fue con el apagado de la app (G1-01 fase 2): que el
         # sidebar no lo nombre lo mide `conversaciones/tests/test_apagado.py`.
         self.assertNotIn("/conversaciones/", html)  # TC-59-04
-        self.assertNotIn(reverse("legajos:dashboard_contactos"), html)  # TC-59-02
         self.assertNotIn(reverse("core:relevamientos"), html)  # TC-59-02
 
     def test_admin_ve_menu_completo(self):  # TC-59-07
@@ -53,7 +52,6 @@ class MenuRestringidoTests(TestCase):
         # Ni al superusuario, que tiene `conversacion.configurar` por bypass: el ítem
         # no existe más (G1-01 fase 2).
         self.assertNotIn("/conversaciones/", html)
-        self.assertIn(reverse("legajos:dashboard_contactos"), html)
         # Usamos href= para evitar falso positivo por substring de /becas/relevamientos/
         self.assertNotIn(f'href="{reverse("core:relevamientos")}"', html)
 
@@ -110,20 +108,16 @@ class MenuRestringidoTests(TestCase):
                 self.assertIn("background: var(--bg-brand)", ancla)
                 self.assertIn('aria-current="page"', ancla)
 
-    def test_reportes_de_nivel_superior_no_se_marca_en_becas(self):
-        su = User.objects.create_superuser("root-doble", "root-doble@example.com", "x")
-        html = self._sidebar_en("becas:reportes", su)
-        ancla = self._ancla(html, reverse("legajos:reportes"))
-        self.assertNotIn("background: var(--bg-brand)", ancla)
+    def test_ciudadanos_no_se_marca_en_reportes_de_legajos(self):
+        su = User.objects.create_superuser("root-ciud", "root-ciud@example.com", "x")
+        ancla = self._ancla(self._sidebar_en("legajos:reportes", su), reverse("legajos:ciudadanos"))
         self.assertNotIn("aria-current", ancla)
 
-    def test_ciudadanos_no_se_marca_en_reportes_ni_dashboard_de_legajos(self):
-        su = User.objects.create_superuser("root-ciud", "root-ciud@example.com", "x")
-        for nombre in ("legajos:reportes", "legajos:dashboard_contactos"):
-            with self.subTest(nombre):
-                html = self._sidebar_en(nombre, su)
-                ancla = self._ancla(html, reverse("legajos:ciudadanos"))
-                self.assertNotIn("aria-current", ancla)
+    def test_no_ofrece_las_pantallas_que_salian_en_cero(self):
+        su = User.objects.create_superuser("root-doble", "root-doble@example.com", "x")
+        html = render_sidebar(su)
+        self.assertNotIn(f'href="{reverse("legajos:reportes")}"', html)
+        self.assertNotIn("Dashboard", html)
 
     def test_rol_inactivo_solo_inicio(self):  # TC-59-08
         self.rol.meta.activo = False
@@ -157,11 +151,6 @@ class MenuNotificacionesTests(TestCase):
         self.assertIn('title="Notificaciones"', html)
         self.assertEqual(html.count(f'href="{reverse("notificaciones:campanas")}"'), 2)
         self.assertIn("Campañas", html)
-
-    def test_va_despues_de_reportes(self):
-        su = User.objects.create_superuser("root-notif", "root-notif@example.com", "x")
-        html = render_sidebar(su)
-        self.assertLess(html.index(reverse("legajos:reportes")), html.index(reverse("notificaciones:campanas")))
 
     def test_marca_la_pantalla_activa(self):
         su = User.objects.create_superuser("root-notif-act", "root-notif-act@example.com", "x")

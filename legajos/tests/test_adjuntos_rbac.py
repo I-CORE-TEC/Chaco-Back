@@ -305,7 +305,9 @@ class AdjuntosUiTests(TestCase):
     def _html(self, usuario):
         cliente = Client()
         cliente.force_login(usuario)
-        return cliente.get(reverse("legajos:ciudadano_detalle", args=[self.mirta.id])).content.decode()
+        return cliente.get(
+            reverse("legajos:ciudadano_detalle", args=[self.mirta.id]), {"tab": "archivos"}
+        ).content.decode()
 
     def test_con_solo_ver_no_se_ofrece_subir_ni_borrar(self):
         html = self._html(usuario_con("ciudadano.ver", username="ui-solo-ve"))
@@ -349,7 +351,9 @@ class UrlDeBorradoDelDetalleTests(TestCase):
     def _urls(self, archivo):
         cliente = Client()
         cliente.force_login(usuario_con("ciudadano.ver", "ciudadano.editar", username="borra-archivos"))
-        html = cliente.get(reverse("legajos:ciudadano_detalle", args=[self.ciudadano.id])).content.decode()
+        html = cliente.get(
+            reverse("legajos:ciudadano_detalle", args=[self.ciudadano.id]), {"tab": "archivos"}
+        ).content.decode()
         script = script_con(html, "function urlEliminarArchivo(")
 
         log = correr_script_pagina(
