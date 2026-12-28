@@ -59,6 +59,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from core.dni import campo_documento
 from programas.models import EntradaBitacora, Estadia, MovimientoEstadia
 from programas.services.bitacora import turno_vigente, turnos_activos
 from programas.services.estadias import estado_visible
@@ -232,7 +233,7 @@ def _seccion_persona(ciudadano):
         "codigo": "persona",
         "titulo": "Datos personales",
         "campos": [
-            {"etiqueta": "DNI", "valor": ciudadano.dni, "formato": "dni"},
+            campo_documento(ciudadano),
             {"etiqueta": "Fecha de nacimiento", "valor": nacimiento},
             {
                 "etiqueta": "Edad",
@@ -378,7 +379,11 @@ def detalle_de_estadia(estadia, momento=None):
         # y el modal de cambio de plaza, que se abre desde las dos pantallas. La clave sigue
         # siendo `nombre_completo` porque es la que pide el arquetipo Revisión (la golden
         # `revision_referencia.html` y su ficha), y ahí ya se ejemplifica con ese orden.
-        "persona": {"nombre_completo": ciudadano.apellido_nombre, "dni": ciudadano.dni, "edad": ciudadano.edad},
+        "persona": {
+            "nombre_completo": ciudadano.apellido_nombre,
+            "documento": ciudadano.documento,
+            "edad": ciudadano.edad,
+        },
         "ubicacion": ubicacion,
         "estadia": {
             "estado": estado,

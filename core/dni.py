@@ -19,6 +19,7 @@ aparece una novena regla escrita a mano.
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -108,3 +109,31 @@ def validar_dni_ingresado(valor, *, anterior=None, mensaje=MENSAJE_DNI_INVALIDO)
     if not dni_ingresado_valido(valor):
         raise ValidationError(mensaje)
     return normalizar_dni(valor)
+
+
+#: `legajos.services.sin_documento` arma el código así: iniciales, año, provincia y un número.
+_CODIGO_SIN_DOCUMENTO = re.compile(r"[A-Z]{2}[0-9]{2}[A-Z]{2}-[0-9]+")
+
+
+def es_codigo_sin_documento(valor):
+    """¿``valor`` es el código de quien no tiene documento (``MF97BA-1``) y no un DNI?"""
+    return bool(_CODIGO_SIN_DOCUMENTO.fullmatch(str(valor or "")))
+
+
+def documento_de(dni, codigo):
+    """Con qué se identifica a la persona: su DNI o, si no tiene, su código."""
+    return dni or codigo or ""
+
+
+def campo_documento(persona):
+    """El dato para ``components/_ficha_seccion.html``: el DNI o, si no tiene, su código."""
+    if persona.dni or not persona.codigo_sin_documento:
+        return {"etiqueta": "DNI", "valor": persona.dni_o_vacio, "formato": "dni"}
+    return {"etiqueta": "Sin documento", "valor": persona.codigo_sin_documento}
+
+
+def rotulo_documento(dni, codigo=""):
+    """«DNI 30111222», o «Sin documento · MF97BA-1» para quien no tiene (Cambio 699)."""
+    if dni:
+        return f"DNI {dni}"
+    return f"Sin documento · {codigo}" if codigo else "Sin documento"

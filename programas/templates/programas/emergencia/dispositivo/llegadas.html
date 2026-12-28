@@ -54,8 +54,8 @@ Avisar a la mesa) o «alojada». Nunca se nombra otro dispositivo: lo decide el 
             <dd class="mt-1 text-sm text-heading">{{ tarjeta.responsable }}</dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold uppercase text-body-subtle">DNI</dt>
-            <dd class="mt-1 text-sm text-heading">{{ tarjeta.dni|dni }}</dd>
+            <dt class="text-xs font-semibold uppercase text-body-subtle">{% if tarjeta.dni %}DNI{% else %}Sin documento{% endif %}</dt>
+            <dd class="mt-1 text-sm text-heading">{{ tarjeta.documento|dni }}</dd>
           </div>
           <div>
             <dt class="text-xs font-semibold uppercase text-body-subtle">Caso</dt>

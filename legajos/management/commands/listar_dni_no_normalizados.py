@@ -125,7 +125,7 @@ class Command(BaseCommand):
         campos = ("id", "dni", "apellido", "nombre")
         return [
             self._fila(ORIGEN_CIUDADANO, fila["id"], fila["dni"], fila["apellido"], fila["nombre"])
-            for fila in _candidatos(Ciudadano.objects.all(), campos)
+            for fila in _candidatos(Ciudadano.objects.exclude(dni=None), campos)
         ]
 
     def _usuarios(self):

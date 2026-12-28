@@ -239,7 +239,7 @@ def _reservas_abiertas(plaza_ids, momento):
     for plaza_id, pk, desde, hasta, apellido, nombre, dni in filas:
         _viejo, vigente = abiertas.get(plaza_id, (None, None))
         if vigente is None and desde <= momento and (hasta is None or hasta >= momento):
-            vigente = (desde, hasta, nombre_completo_en_plaza(apellido, nombre), dni)
+            vigente = (desde, hasta, nombre_completo_en_plaza(apellido, nombre), dni or "")
         abiertas[plaza_id] = (pk, vigente)
     return abiertas
 
@@ -250,7 +250,7 @@ def _estadias_de_las_camas(estadia_ids):
     if not estadia_ids:
         return {}
     filas = Estadia.objects.filter(pk__in=estadia_ids).values_list("pk", "fecha_ingreso", "ciudadano__dni")
-    return {pk: (ingreso, dni) for pk, ingreso, dni in filas}
+    return {pk: (ingreso, dni or "") for pk, ingreso, dni in filas}
 
 
 def mapa_del_edificio(user, dispositivo, edificio):
@@ -391,7 +391,7 @@ def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina, busc
             {
                 "id": estadia.pk,
                 "persona": (
-                    {"nombre": estadia.ciudadano.apellido_nombre, "dni": estadia.ciudadano.dni}
+                    {"nombre": estadia.ciudadano.apellido_nombre, "dni": estadia.ciudadano.dni_o_vacio}
                     if ver_personas
                     else None
                 ),

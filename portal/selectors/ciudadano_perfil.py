@@ -1,10 +1,11 @@
 import datetime
 
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
 from conversaciones.models import Conversacion
 from programas.models import DerivacionPrograma, InscripcionPrograma
+
+from .ciudadano import q_conversaciones_de
 
 
 def get_ciudadano_perfil_context(*, user, ciudadano):
@@ -16,9 +17,9 @@ def get_ciudadano_perfil_context(*, user, ciudadano):
             )[:5]
         )
 
-    conversaciones_recientes = Conversacion.objects.filter(
-        Q(dni_ciudadano=ciudadano.dni) | Q(ciudadano_usuario=user)
-    ).order_by("-fecha_inicio")[:3]
+    conversaciones_recientes = Conversacion.objects.filter(q_conversaciones_de(user, ciudadano)).order_by(
+        "-fecha_inicio"
+    )[:3]
 
     eventos = []
     inscripciones_timeline = []

@@ -20,7 +20,7 @@
           <dt class="text-body-subtle text-xs uppercase tracking-wide font-semibold mb-1">DNI</dt>
           <dd class="text-heading text-sm">
             {% if formulario.ciudadano %}
-              {{ formulario.ciudadano.dni }}
+              {{ formulario.ciudadano.documento }}
             {% elif formulario.datos_identificacion %}
               {{ formulario.datos_identificacion.dni }} {% if not formulario.validado_renaper %}<span class="text-body-subtle">· sin legajo hasta validar la identidad</span>{% endif %}
             {% else %}

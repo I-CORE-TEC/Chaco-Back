@@ -55,7 +55,7 @@ acción del estado vacío (que es el mismo destino) se dibujan.{% endcomment %}
                 <span class="font-medium text-heading">{{ ciudadano.apellido_nombre }}</span>
               </div>
             </td>
-            <td class="nodo-td whitespace-nowrap">{{ ciudadano.dni|dni }}</td>
+            <td class="nodo-td whitespace-nowrap">{{ ciudadano.documento|dni }}</td>
             <td class="nodo-td">
               <div class="flex flex-wrap gap-1">{% for programa in ciudadano.programas %}<span class="badge badge-info">{{ programa }}</span>{% empty %}<span class="text-body-subtle" aria-hidden="true">—</span><span class="sr-only">Ninguno visible para tu rol</span>{% endfor %}</div>
             </td>

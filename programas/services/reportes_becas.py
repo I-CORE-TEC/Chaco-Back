@@ -450,6 +450,7 @@ def _hidratar_beneficiarios(angostos):
             "ciudadano__nombre",
             "ciudadano__apellido",
             "ciudadano__dni",
+            "ciudadano__codigo_sin_documento",
             "relevamiento__zona",
             "relevamiento__convocatoria__nombre",
             "relevamiento__convocatoria__segmento__nombre",
@@ -491,7 +492,7 @@ def _fila_beneficiario(form):
         if form.ciudadano_id
         else f"{datos.get('nombre', '')} {datos.get('apellido', '')}".strip()
     )
-    dni = form.ciudadano.dni if form.ciudadano_id else datos.get("dni", "")
+    dni = form.ciudadano.documento if form.ciudadano_id else datos.get("dni", "")
     conv = form.relevamiento.convocatoria
     return (
         nombre or "Sin identificar",

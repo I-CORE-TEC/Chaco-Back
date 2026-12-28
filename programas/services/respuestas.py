@@ -234,7 +234,7 @@ def _identidad_de(formulario):
     if ciudadano is not None:
         identidad.update(
             {
-                "dni": ciudadano.dni,
+                "dni": ciudadano.dni_o_vacio,
                 "nombre": ciudadano.nombre,
                 "apellido": ciudadano.apellido,
                 "fecha_nacimiento": ciudadano.fecha_nacimiento.isoformat() if ciudadano.fecha_nacimiento else "",

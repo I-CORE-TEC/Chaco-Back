@@ -50,8 +50,8 @@ def sincronizar_dni_titular(sender, instance, created, **kwargs):
         return
     if "dni" in instance.get_deferred_fields():
         return
-    anterior = getattr(instance, "_dni_original", None)
-    if anterior is not None and anterior == instance.dni:
+    # NULL es un valor leído («no tiene documento»), no «no se leyó de la base».
+    if "_dni_original" in vars(instance) and instance._dni_original == instance.dni:
         return
     nuevo = (instance.dni or "")[:20]
     Formulario.objects.filter(ciudadano_id=instance.pk).exclude(dni_titular=nuevo).update(dni_titular=nuevo)

@@ -452,7 +452,12 @@ def _solo_los_aprobables(casos):
     """
     return casos.exclude(
         Q(estado=Formulario.Estado.ENVIADO)
-        & (Q(validado_renaper=False) | Q(ciudadano__isnull=True) | Q(ciudadano__dni=""))
+        & (
+            Q(validado_renaper=False)
+            | Q(ciudadano__isnull=True)
+            | Q(ciudadano__dni="")
+            | Q(ciudadano__dni__isnull=True)
+        )
     )
 
 

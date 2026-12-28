@@ -12,7 +12,7 @@ from django.views.generic import CreateView, DetailView, FormView, ListView, Upd
 from core.dni import dni_valido
 from core.exportacion import celda_segura
 from core.rbac import CapacidadRequeridaMixin, puede, requiere
-from core.templatetags.nodo_ui import dni
+from core.templatetags.nodo_ui import rotulo_documento
 from programas.services.legajo import programas_por_ciudadano
 
 from ..forms import (
@@ -62,7 +62,7 @@ class CiudadanoListView(CapacidadRequeridaMixin, LoginRequiredMixin, ListView):
         context["tarjetas"] = [
             {
                 "titulo": ciudadano.apellido_nombre,
-                "subtitulo": f"DNI {dni(ciudadano.dni)}",
+                "subtitulo": rotulo_documento(ciudadano.documento),
                 "badges": [{"texto": programa, "tono": "info"} for programa in ciudadano.programas],
                 "accion": {
                     "texto": "Ver legajo",
@@ -105,7 +105,7 @@ def ciudadanos_exportar_csv(request):
             [
                 celda_segura(valor)
                 for valor in (
-                    ciudadano.dni,
+                    ciudadano.documento,
                     ciudadano.apellido,
                     ciudadano.nombre,
                     ciudadano.get_genero_display(),
@@ -335,7 +335,7 @@ class CiudadanoUpdateView(CapacidadRequeridaMixin, LoginRequiredMixin, UpdateVie
         para P-17.
         """
         respuesta = super().get(request, *args, **kwargs)
-        if not dni_valido(self.object.dni):
+        if self.object.dni and not dni_valido(self.object.dni):
             if self._puede_editar_dni():
                 messages.warning(
                     request,

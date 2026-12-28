@@ -8,9 +8,9 @@
 <div class="space-y-5">
   {% comment %}V5A-NEW-04: los datos de cabecera salen del ciudadano, no de un literal.{% endcomment %}
   {% url 'legajos:ciudadano_detalle' object.pk as url_detalle %}
-  {% with titulo_pagina=object.nombre_completo|default:object.dni %}
+  {% with titulo_pagina=object.nombre_completo|default:object.documento %}
   {% page_header titulo=titulo_pagina eyebrow="Editar ciudadano" bajada="Datos personales, ubicación y perfil social." volver_url=url_detalle volver_label="el detalle del ciudadano" %}
-    <span class="badge badge-gray">DNI {{ object.dni }}</span>
+    <span class="badge badge-gray">{{ object.documento_rotulado }}</span>
     {% if object.activo %}<span class="badge badge-dot badge-success">Activo</span>{% else %}<span class="badge badge-dot badge-gray">Inactivo</span>{% endif %}
     {% if object.usuario %}<span class="badge badge-info">Con usuario del portal</span>{% endif %}
   {% endpage_header %}
