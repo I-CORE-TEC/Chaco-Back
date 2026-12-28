@@ -16,6 +16,7 @@ from core.dni import dni_valido, es_codigo_sin_documento, normalizar_dni
 from core.edad import edad_en_anios, fecha_o_none
 from legajos.models import Ciudadano
 from programas.models import IntegranteGrupo
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 
 Parentesco = IntegranteGrupo.Parentesco
 
@@ -309,7 +310,9 @@ def ficha_minima_valida(ficha, *, hoy=None):
     elif parentesco["parentesco"] == Parentesco.OTRO and not parentesco.get("parentesco_otro"):
         errores["parentesco_otro"] = "Con el parentesco «Otro», indicá cuál."
 
-    if datos.get("sin_documento") and not datos.get("dni"):
+    if datos.get("sin_documento") and datos.get("dni") and not es_codigo_sin_documento(datos["dni"]):
+        errores["dni"] = DNI_Y_SIN_DOCUMENTO
+    elif datos.get("sin_documento") and not datos.get("dni"):
         if not datos.get("provincia_nacimiento") and not datos.get("pais_nacimiento"):
             errores["provincia_nacimiento"] = "Falta: la provincia de nacimiento, o el país si nació afuera."
     elif not documento_valido(datos.get("dni")):

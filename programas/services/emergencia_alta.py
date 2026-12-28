@@ -51,7 +51,7 @@ from programas.services.emergencia_familia import (
     ultimo_caso_de_la_familia,
 )
 from programas.services.emergencia_programa import CAP_EMERGENCIA_RELEVAR, puede_en_programa_emergencia
-from programas.services.emergencia_sin_documento import alta_sin_documento
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO, alta_sin_documento
 from programas.services.identidad import texto_comparable
 from programas.services.ingreso import (
     CODIGO_SIN_PERSONA,
@@ -430,6 +430,8 @@ def _validar_formulario1(datos):
     codigo = str(datos.get("dni") or "").strip().upper()
     if datos.get("sin_documento"):
         limpio["dni"] = ""
+        if codigo:
+            errores["dni"] = DNI_Y_SIN_DOCUMENTO
     elif es_codigo_sin_documento(codigo):
         limpio["dni"] = codigo
     else:
@@ -458,7 +460,7 @@ def _responsable(datos, limpio, usuario):
     Devuelve ``(ciudadano, declarado)``. ``declarado`` es ``{"nombre", "apellido"}`` tal como
     vino, o ``None``.
 
-    * La persona registrada con ese DNI es la de :func:`buscar_ciudadano_por_dni`, la misma
+    * La persona registrada con ese DNI o código es la de :func:`buscar_ciudadano_por_documento`, la misma
       regla que usa la consulta de identidad de la app (Cambio 486). Si no hay, se le da el alta
       mínima del asistente de ingreso de Dispositivos (RN-1.5).
     * Si el envío trae nombre o apellido que contradicen al legajo, sin
@@ -600,7 +602,9 @@ def crear_caso(
     ``datos_formulario1`` es un dict con:
 
     * ``traslado`` (código de ``GrupoFamiliar.Traslado``) y ``traslado_otro`` si es «Otra».
-    * ``dni`` del responsable; ``nombre`` y ``apellido`` si no está en el legajo;
+    * ``sin_documento`` para quien no tiene (``dni`` va vacío): con ``sexo``, ``fecha_nacimiento``,
+      ``provincia_nacimiento`` y ``localidad_nacimiento`` o ``pais_nacimiento``, y ``otra_persona``.
+    * ``dni`` (o código) del responsable; ``nombre`` y ``apellido`` si no está en el legajo;
       opcionales ``fecha_nacimiento``, ``telefono`` y ``documento_extraviado``. Si el DNI ya
       está registrado y el nombre o el apellido no coinciden, :class:`DniRegistrado`, salvo
       que venga ``identidad_en_conflicto``: entonces el caso nace marcado con identidad a

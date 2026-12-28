@@ -7,6 +7,7 @@ pide un helper a otra vista es lo que mide el ratchet de `programas/tests/test_a
 
 from django.http import JsonResponse
 
+from core.dni import es_codigo_sin_documento
 from core.http_cache import sin_cache
 from core.rbac import puede
 from programas.api.serializers import ConsultaPersonaEmergenciaSerializer
@@ -14,6 +15,7 @@ from programas.api.throttles import descontar_consulta_de_identidad
 from programas.selectors.personas_sugeridas import sugerir_personas
 from programas.services.estadias import CAP_VER_CIUDADANO
 from programas.services.identidad import responder_consulta_de_persona
+from programas.services.ingreso import CODIGO_SIN_PERSONA, buscar_ciudadano_por_documento
 
 
 def responder_personas_sugeridas(request):
@@ -47,6 +49,16 @@ def _solo_lo_que_completa_el_formulario(cuerpo):
     return reducido
 
 
+def _persona_del_codigo(codigo):
+    """La consulta por el código de quien no tiene documento: solo su legajo, con la misma forma de respuesta."""
+
+    ciudadano = buscar_ciudadano_por_documento(codigo)
+    if ciudadano is None:
+        return JsonResponse({"success": False, "error": CODIGO_SIN_PERSONA}, status=404)
+    datos = {"nombre": ciudadano.nombre, "apellido": ciudadano.apellido, "sexo": ciudadano.genero}
+    return JsonResponse({"success": True, "origen": "legajo", "data": datos})
+
+
 def responder_consulta_de_identidad(request):
     """La consulta de identidad de la app, para una pantalla del backoffice (issue 1386): JSON, sin caché.
 
@@ -64,6 +76,8 @@ def responder_consulta_de_identidad(request):
             status=429,
         )
         respuesta["Retry-After"] = str(int(espera))
+    elif es_codigo_sin_documento(codigo := request.POST.get("dni", "").strip().upper()):
+        respuesta = _persona_del_codigo(codigo)
     else:
         cuerpo, estado = responder_consulta_de_persona(
             ConsultaPersonaEmergenciaSerializer(data=request.POST), buscar_en_legajos=True

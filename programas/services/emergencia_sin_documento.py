@@ -8,7 +8,13 @@ del Cambio 469: sin DNI también se asigna cama. Acá solo se traduce lo que man
 from django.core.exceptions import ValidationError
 
 from core.rbac import puede
-from legajos.services.sin_documento import crear_sin_documento, legajos_parecidos, lugar_por_nombre, validar_datos
+from legajos.services.sin_documento import (
+    LOCALIDAD_DE_OTRA_PROVINCIA,
+    crear_sin_documento,
+    legajos_parecidos,
+    lugar_por_nombre,
+    validar_datos,
+)
 
 #: El nombre del dato en los formularios de Emergencia, por cada campo del servicio de legajos.
 CAMPOS = {
@@ -17,7 +23,7 @@ CAMPOS = {
     "localidad": "localidad_nacimiento",
     "pais": "pais_nacimiento",
 }
-LOCALIDAD_DESCONOCIDA = "La localidad no es de esa provincia."
+DNI_Y_SIN_DOCUMENTO = "Borrá el DNI o desmarcá «No tiene documento»."
 YA_PUEDE_TENER_LEGAJO = "Puede que ya tenga legajo (mismo apellido y fecha de nacimiento){detalle}. "
 QUE_HACER = "Si es esa persona, cargá su código o su DNI; si es otra, marcá «Es otra persona»."
 MAXIMO_PARECIDOS = 3
@@ -28,9 +34,7 @@ def _datos_de_alta(datos):
 
     nombre_localidad = datos.get("localidad_nacimiento") or ""
     pais = (datos.get("pais_nacimiento") or "").strip()
-    provincia, localidad = (
-        (None, None) if pais else lugar_por_nombre(datos.get("provincia_nacimiento"), nombre_localidad)
-    )
+    provincia, localidad = lugar_por_nombre(datos.get("provincia_nacimiento"), nombre_localidad)
     alta = {
         "nombre": datos.get("nombre"),
         "apellido": datos.get("apellido"),
@@ -42,7 +46,7 @@ def _datos_de_alta(datos):
     }
     errores = {CAMPOS.get(campo, campo): mensaje for campo, mensaje in validar_datos(alta).items()}
     if nombre_localidad and provincia and localidad is None:
-        errores["localidad_nacimiento"] = LOCALIDAD_DESCONOCIDA
+        errores["localidad_nacimiento"] = LOCALIDAD_DE_OTRA_PROVINCIA
     return alta, errores
 
 

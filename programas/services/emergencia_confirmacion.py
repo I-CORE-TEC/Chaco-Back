@@ -14,9 +14,7 @@ from django.utils import timezone
 from core.dni import (
     MENSAJE_DNI_INVALIDO,
     dni_bien_escrito,
-    documento_de,
     es_codigo_sin_documento,
-    normalizar_dni,
 )
 from core.edad import fecha_o_none
 from legajos.models import Ciudadano
@@ -371,14 +369,11 @@ def _vincular_con_el_responsable(grupo, ciudadano, parentesco, caso):
     )
 
 
-def _ya_confirmada_en(filas, integrante, dni):
+def _ya_confirmada_en(filas, integrante, ciudadano):
     """Si otra fila de la familia ya tiene a esa persona, el error que lo dice (03 §10)."""
 
     for otra in filas:
-        if otra.pk == integrante.pk or not otra.ciudadano_id:
-            continue
-        suyo = documento_de(normalizar_dni(otra.ciudadano.dni), otra.ciudadano.codigo_sin_documento)
-        if suyo != dni:
+        if otra.pk == integrante.pk or otra.ciudadano_id != ciudadano.pk:
             continue
         nombre = otra.ciudadano.nombre_completo
         if otra.estadia_id and otra.estadia.plaza_id and otra.egresado_en is None:
@@ -503,9 +498,9 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
     2. Valida el **mínimo** (:func:`ficha_minima_valida`), completando antes con lo que el
        legajo sabe si la persona ya existe. Quien no tiene documento entra con su código. Sin DNI ni código
        no se confirma: se
-       cierra con diferencia.
+       cierra con diferencia (quien no tiene documento se marca como tal).
     3. La misma persona dos veces en la familia es un error que dice dónde está.
-    4. Resuelve el ``Ciudadano`` por DNI, o le da el alta mínima.
+    4. Resuelve el ``Ciudadano`` por DNI o código, o le da el alta (mínima, o sin documento).
     5. La cama (``plaza``: instancia o id, del dispositivo de la derivación):
 
        * **reservada para esta familia** → ``reservas_derivacion.consumir_reserva_de_derivacion``: la
@@ -575,12 +570,12 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
     if not sin_documento:
         if not documento_valido(dni):
             raise ValidationError({"dni": SIN_NUMERO_DE_DOCUMENTO})
-        repetida = _ya_confirmada_en(filas, integrante, dni)
-        if repetida is not None:
-            raise repetida
         existente = buscar_ciudadano_por_documento(dni)
         if existente is None and es_codigo_sin_documento(dni):
             raise ValidationError({"dni": CODIGO_SIN_PERSONA})
+        repetida = _ya_confirmada_en(filas, integrante, existente) if existente is not None else None
+        if repetida is not None:
+            raise repetida
     # El DNI identifica, no autoriza a escribir: si la guardia declaró otro nombre, el legajo es de
     # otra persona (E-ERR-01). Mismo criterio que `crear_caso` para `DniRegistrado` (Cambio 486).
     datos = ficha[SECCION_DATOS]

@@ -51,6 +51,7 @@ from programas.services.configuracion_emergencia import (
 from programas.services.emergencia import MOTIVOS_DE_CIERRE_MANUAL, NECESIDADES
 from programas.services.emergencia_alta import CasoAbiertoDeLaFamilia, DniRegistrado
 from programas.services.emergencia_cierre_mesa import MOTIVO_LARGO, MOTIVO_OBLIGATORIO
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 
 #: Tope de plazas que acepta el panel «Derivar»: el del campo `plazas_pedidas` (smallint).
 PLAZAS_MAXIMAS = 32767
@@ -575,7 +576,8 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
         """Sin marcar «No tiene documento», el DNI o el código es obligatorio."""
 
         if datos.get("sin_documento"):
-            datos["dni"] = ""
+            if datos.get("dni"):
+                self.add_error("dni", DNI_Y_SIN_DOCUMENTO)
             return
         if "dni" in self.errors:
             return

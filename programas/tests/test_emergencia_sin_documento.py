@@ -116,3 +116,37 @@ class FormularioSinDocumentoTests(BaseSinDocumento):
 
     def test_acepta_el_codigo(self):
         self.assertNotIn("dni", NuevoCasoMesaForm(data={"dni": "mf97ch-1"}).errors)
+
+
+class CorreccionesDeLaRevisionTests(BaseSinDocumento):
+    def test_provincia_y_pais_a_la_vez_no_crean_nada(self):
+        with self.assertRaises(ValidationError) as contexto:
+            self._crear(pais_nacimiento="Paraguay")
+        self.assertIn("pais_nacimiento", contexto.exception.message_dict)
+
+    def test_dni_y_la_marca_a_la_vez_no_crean_un_segundo_legajo(self):
+        self.assertIn("dni", NuevoCasoMesaForm(data={"dni": "30111999", "sin_documento": "on"}).errors)
+        with self.assertRaises(ValidationError) as contexto:
+            self._crear(dni="30111999")
+        self.assertIn("dni", contexto.exception.message_dict)
+
+    def test_en_la_ficha_tambien(self):
+        with self.assertRaises(ValidationError) as contexto:
+            ficha_minima_valida(ficha_minima("30111999", datos_personales=SIN_DOC))
+        self.assertIn("dni", contexto.exception.message_dict)
+
+    def test_quien_tiene_dni_y_codigo_no_se_repite_en_la_familia(self):
+        Ciudadano.objects.create(
+            nombre="Juan", apellido="Pérez", dni="30999888", codigo_sin_documento="JP06CH-1", genero="M"
+        )
+        caso, _derivacion = self._aceptado()
+        self._confirmar(caso, 2, "30999888")
+        with self.assertRaisesMessage(ValidationError, "Ya confirmaste"):
+            self._confirmar(caso, 3, "JP06CH-1")
+
+    def test_buscar_persona_acepta_el_codigo(self):
+        Ciudadano.objects.create(nombre="Ana", apellido="Gómez", codigo_sin_documento="AG06CH-1", dni=None, genero="F")
+        self.client.force_login(self.operador)
+        respuesta = self.client.post("/emergencia/casos/consultar-persona/", {"dni": "ag06ch-1"})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json()["data"], {"nombre": "Ana", "apellido": "Gómez", "sexo": "F"})
