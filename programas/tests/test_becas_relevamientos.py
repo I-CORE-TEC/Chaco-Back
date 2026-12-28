@@ -128,8 +128,8 @@ class ScopingTests(_BaseRelevTest):
         self.assertContains(resp, self.rel_a.zona)
         self.assertNotContains(resp, self.rel_b.zona)
 
-    def test_paginacion_muestra_25_y_permite_segunda_pagina(self):
-        for numero in range(24):
+    def test_paginacion_muestra_15_y_permite_segunda_pagina(self):
+        for numero in range(14):
             Relevamiento.objects.create(
                 convocatoria=self.conv_a,
                 territorial=self.territorial,
@@ -141,7 +141,7 @@ class ScopingTests(_BaseRelevTest):
         primera = self.client.get(reverse("becas:relevamientos"))
         segunda = self.client.get(reverse("becas:relevamientos"), {"page": 2})
 
-        self.assertEqual(len(primera.context["relevamientos"]), 25)
+        self.assertEqual(len(primera.context["relevamientos"]), 15)
         self.assertEqual(len(segunda.context["relevamientos"]), 1)
         self.assertContains(primera, "Siguiente")
 
@@ -1011,10 +1011,10 @@ class ConvocatoriaDetalleBeneficiariosPorPkTests(_BaseRelevTest):
         resp = self._detalle()
 
         pagina = resp.context["beneficiarios"]
-        self.assertEqual(len(pagina), 50)
+        self.assertEqual(len(pagina), 15)
         # El total lo trae el mismo aggregate que cuenta los aprobados: no se cuenta dos veces.
         self.assertEqual(pagina.paginator.count, 60)
-        self.assertEqual(pagina.paginator.num_pages, 2)
+        self.assertEqual(pagina.paginator.num_pages, 4)
         self.assertEqual(resp.context["n_beneficiarios"], 60)
         pks = [f.pk for f in pagina]
         esperado = sorted(pks, key=lambda pk: (-Formulario.objects.get(pk=pk).creado.timestamp(), -pk))
@@ -1024,7 +1024,7 @@ class ConvocatoriaDetalleBeneficiariosPorPkTests(_BaseRelevTest):
         resp = self._detalle(beneficiarios_page=2)
 
         pagina = resp.context["beneficiarios"]
-        self.assertEqual(len(pagina), 10)
+        self.assertEqual(len(pagina), 15)
         self.assertEqual(pagina.number, 2)
 
     def test_las_filas_llegan_hidratadas_sin_consultas_extra(self):
@@ -1033,6 +1033,6 @@ class ConvocatoriaDetalleBeneficiariosPorPkTests(_BaseRelevTest):
         filas = list(resp.context["beneficiarios"])
         with self.assertNumQueries(0):
             leidas = [(f.relevamiento.nombre, f.ciudadano, f.estado, f.datos_identificacion) for f in filas]
-        self.assertEqual(len(leidas), 50)
+        self.assertEqual(len(leidas), 15)
         # Lo que la tabla no muestra no viaja: la foto del formulario son ~7 KB por caso.
         self.assertTrue({"data", "respuestas", "definicion", "datos_siis"} <= filas[0].get_deferred_fields())

@@ -28,10 +28,13 @@
 - Va **dentro de la card de la tabla**, después del wrapper `overflow-x-auto`.
 - Pie `flex items-center justify-between gap-3 flex-wrap px-4 py-3 border-t border-light bg-secondary`.
 - Contador «Página X de Y · N entidad» en `text-xs text-body-subtle`.
+- **15 registros por página** en todo el sistema: la vista usa `core.paginacion.POR_PAGINA`.
+- Entre Anterior y Siguiente van los **números de página** (actual, vecinas y extremos, con «…»):
+  la actual es `btn-brand` con `aria-current="page"`, el resto `btn-tertiary`.
 - Anterior/Siguiente `btn-nodo btn-tertiary btn-sm` con `fa-chevron-left` / `fa-chevron-right`
   (`aria-hidden`) y `aria-label` «Página anterior» / «Página siguiente», solo cuando existen.
 - Los enlaces son `?page=N` seguidos de los demás parámetros, codificados y con `&amp;`.
-- La vista pagina con `paginate_by` (25 en Becas) o con un `Paginator` explícito; el template
+- La vista pagina con `paginate_by` (`POR_PAGINA`) o con un `Paginator` explícito; el template
   nunca recorta la lista.
 
 ## Más de una lista paginada por pantalla
@@ -48,6 +51,14 @@ y el pie no movía de página.
 
 El `filtros_qs` lo arma la vista (`_querystring_without(request, "beneficiarios_page", "tab")`).
 Evidencia: las tres solapas de `programas/templates/programas/becas/cupo/segmento_detail.html`.
+
+## Tablas que la vista entrega completas (`static/custom/js/nodo-paginador.js`)
+
+Lo carga `templates/includes/base.html`: a cualquier `table` de `main` con más de 15 filas le
+arma el mismo pie en el navegador, también si llega por AJAX. No toca tablas con campos de
+carga, las que se reordenan arrastrando (`tbody[data-sortable-*]`) ni las marcadas con
+`data-sin-paginar`. Una fila de totales lleva `data-paginador-fijo`. Al imprimir salen todas.
+Una lista que crece sin tope pagina en el servidor, no con esto.
 
 ## Prohibido
 

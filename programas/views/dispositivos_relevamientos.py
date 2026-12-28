@@ -37,6 +37,7 @@ from django.utils.http import urlencode
 from django.views import View
 from django.views.generic import TemplateView
 
+from core.paginacion import POR_PAGINA
 from programas.forms_dispositivos import (
     AsignarRelevamientoDispositivoForm,
     AsignarRelevamientoForm,
@@ -255,7 +256,7 @@ class RelevamientoListView(DispositivoProgramaPermissionMixin, TemplateView):
 
     capacidad_requerida = CAP_ASIGNAR
     template_name = "programas/dispositivos/relevamientos/list.html"
-    paginate_by = 25
+    paginate_by = POR_PAGINA
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

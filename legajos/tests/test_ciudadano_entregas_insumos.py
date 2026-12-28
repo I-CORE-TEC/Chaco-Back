@@ -342,7 +342,7 @@ class PresupuestoDeLaSolapaTests(BaseLegajoEntregas):
         self._entregas(9)  # 20 entregas: una página llena, de dos instituciones y dos insumos cada una
         con_muchas, respuesta = self._consultas(self.lector)
 
-        self.assertEqual(len(respuesta.context["entregas_insumos"].object_list), 20)
+        self.assertEqual(len(respuesta.context["entregas_insumos"].object_list), 15)
         self.assertEqual(con_muchas, con_pocas)
 
     def test_cuesta_lo_mismo_con_mas_de_una_pagina(self):

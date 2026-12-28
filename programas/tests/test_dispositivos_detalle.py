@@ -752,8 +752,8 @@ class HistorialTests(BaseDetalle):
         pagina_2 = self.client.get(self.url, {"historial_page": 2, "tab": "historial"})
 
         self.assertEqual(pagina_1.context["historial"].paginator.count, 25)
-        self.assertEqual(len(pagina_1.context["eventos"]), 20)
-        self.assertEqual(len(pagina_2.context["eventos"]), 5)
+        self.assertEqual(len(pagina_1.context["eventos"]), 15)
+        self.assertEqual(len(pagina_2.context["eventos"]), 10)
         self.assertContains(pagina_1, "?historial_page=2&amp;tab=historial")
 
 

@@ -7,6 +7,7 @@ from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from core.models import Secretaria, Subsecretaria
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin
 
 from ..forms.secretaria import SecretariaForm, SubsecretariaForm
@@ -14,7 +15,6 @@ from ..forms.secretaria import SecretariaForm, SubsecretariaForm
 _CAPS = ["config.administrar"]
 _REDIRECT = "/"
 #: Mismo tamaño que las tres listas de Geografía (FE-04).
-POR_PAGINA = 20
 
 
 def _secretarias_qs():

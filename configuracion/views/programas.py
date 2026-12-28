@@ -29,6 +29,7 @@ from django.urls import reverse
 
 from core import rbac
 from core.models import Subsecretaria
+from core.paginacion import POR_PAGINA
 from core.rbac import requiere, requiere_sin_programa
 from programas.models import Programa
 
@@ -41,7 +42,6 @@ from ..forms.programas import (
 
 _REDIRECT = "configuracion:programas"
 #: Mismo tamaño que las otras listas de Configuración (FE-04/FE-17).
-POR_PAGINA = 20
 CAP_CONFIGURAR = "programa.configurar"
 
 

@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import RedirectView
 
+from core.paginacion import POR_PAGINA
 from programas.forms_emergencia import InsumoForm, SLAEmergenciaForm
 from programas.mixins_emergencia import EmergenciaPermissionMixin
 from programas.models import TipoKit
@@ -39,7 +40,7 @@ from programas.services.pantalla_abastecimiento_emergencia import texto_de_consu
 
 TEMPLATE_INSUMOS = "programas/emergencia/insumos.html"
 TEMPLATE_PLAZOS = "programas/emergencia/plazos.html"
-INSUMOS_POR_PAGINA = 25
+INSUMOS_POR_PAGINA = POR_PAGINA
 
 
 class PlazosEmergenciaView(EmergenciaPermissionMixin, View):

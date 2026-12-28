@@ -1,7 +1,7 @@
 """Bandeja «Pendientes de validación» (RENAPER): paginación y textos.
 
-La vista pagina de a 50 (``RenaperPendientesListView.paginate_by``) pero la plantilla
-no tenía pie: desde el caso 51 los pendientes no se podían abrir. Además el rótulo de
+La vista pagina de a 15 (``RenaperPendientesListView.paginate_by``) pero la plantilla
+no tenía pie: desde el primer caso de la página 2 los pendientes no se podían abrir. Además el rótulo de
 los casos del link público llegaba doble-codificado («Formulario pÃºblico»).
 """
 
@@ -48,7 +48,7 @@ class _BaseRenaperPendientes(TestCase):
 class PaginacionRenaperPendientesTests(_BaseRenaperPendientes):
     def setUp(self):
         super().setUp()
-        for i in range(51):
+        for i in range(16):
             Formulario.objects.create(
                 relevamiento=self.relevamiento,
                 celular=f"36240{i:05d}",
@@ -61,7 +61,7 @@ class PaginacionRenaperPendientesTests(_BaseRenaperPendientes):
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.context["is_paginated"])
         self.assertContains(resp, 'href="?page=2"')
-        self.assertContains(resp, "Página 1 de 2 · 51 casos")
+        self.assertContains(resp, "Página 1 de 2 · 16 casos")
         self.assertContains(resp, 'aria-label="Página siguiente"')
         self.assertNotContains(resp, 'aria-label="Página anterior"')
 
@@ -72,19 +72,19 @@ class PaginacionRenaperPendientesTests(_BaseRenaperPendientes):
             {"fecha": hoy, "territorial": self.territorial.pk, "segmento": self.segmento.pk},
         )
 
-        self.assertEqual(resp.context["page_obj"].paginator.count, 51)
+        self.assertEqual(resp.context["page_obj"].paginator.count, 16)
         self.assertContains(
             resp,
             f'href="?page=2&amp;fecha={hoy}&amp;territorial={self.territorial.pk}&amp;segmento={self.segmento.pk}"',
         )
 
-    def test_la_pagina_2_muestra_la_fila_51(self):
+    def test_la_pagina_2_muestra_la_fila_16(self):
         resp = self.client.get(URL, {"page": 2})
 
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.context["formularios"]), 1)
         self.assertContains(resp, FILA, count=1)
-        self.assertContains(resp, "Página 2 de 2 · 51 casos")
+        self.assertContains(resp, "Página 2 de 2 · 16 casos")
         self.assertContains(resp, 'href="?page=1"')
         self.assertNotContains(resp, 'aria-label="Página siguiente"')
 
@@ -95,7 +95,7 @@ class PaginacionRenaperPendientesTests(_BaseRenaperPendientes):
 
         self.assertFalse(resp.context["is_paginated"])
         self.assertNotContains(resp, "?page=")
-        self.assertContains(resp, FILA, count=50)
+        self.assertContains(resp, FILA, count=15)
 
 
 class TextosRenaperPendientesTests(_BaseRenaperPendientes):

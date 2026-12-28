@@ -30,6 +30,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from core.paginacion import POR_PAGINA
 from core.rbac import puede
 from programas.api.throttles import rechazo_para_mostrar
 from programas.forms_emergencia import (
@@ -66,7 +67,7 @@ TEMPLATE_BANDEJA = "programas/emergencia/casos/list.html"
 TEMPLATE_FICHA = "programas/emergencia/casos/detail.html"
 TEMPLATE_NUEVO = "programas/emergencia/casos/form.html"
 
-CASOS_POR_PAGINA = 50
+CASOS_POR_PAGINA = POR_PAGINA
 
 #: Parámetros de la bandeja que no son un filtro que el usuario eligió.
 NO_SON_FILTRO = ("page", "solapa")

@@ -369,6 +369,15 @@ class PaginacionPorSolapaTest(SimpleTestCase):
         self.assertIn('href="?beneficiarios_page=1&amp;tab=beneficiarios"', html)
         self.assertIn('href="?beneficiarios_page=3&amp;tab=beneficiarios"', html)
 
+    def test_ofrece_saltar_a_cualquier_pagina_por_su_numero(self):
+        html = self._render("dni=30", page_obj=_pagina(200, 10), entidad="caso")
+
+        for numero in (1, 9, 11, 20):
+            self.assertIn(f'href="?page={numero}&amp;dni=30"', html)
+        self.assertNotIn('href="?page=5&amp;', html, "las intermedias se resumen con «…»")
+        self.assertIn('aria-current="page"><span class="sr-only">Página </span>10</span>', html)
+        self.assertIn("…", html)
+
     def test_el_parametro_propio_no_se_duplica_al_conservar_los_filtros(self):
         """Sin esto el enlace salía con el parámetro dos veces y la página no cambiaba."""
         html = self._render(
@@ -380,8 +389,8 @@ class PaginacionPorSolapaTest(SimpleTestCase):
         )
 
         self.assertIn('href="?beneficiarios_page=1&amp;tab=beneficiarios&amp;dni=30"', html)
-        self.assertEqual(html.count("beneficiarios_page="), 2)
-        self.assertEqual(html.count("tab=beneficiarios"), 2)
+        self.assertEqual(html.count("beneficiarios_page="), html.count("href="), "una vez por enlace, no dos")
+        self.assertEqual(html.count("tab=beneficiarios"), html.count("href="))
 
     def test_un_extra_qs_escapado_tampoco_duplica_sus_claves(self):
         """Con dos claves en `extra_qs`, lo natural es escribirlas con `&amp;`."""
@@ -394,7 +403,7 @@ class PaginacionPorSolapaTest(SimpleTestCase):
         )
 
         self.assertIn('href="?casos_page=1&amp;tab=ben&amp;modo=lista&amp;dni=30"', html)
-        self.assertEqual(html.count("modo=lista"), 2, "una vez por enlace, no dos")
+        self.assertEqual(html.count("modo=lista"), html.count("href="), "una vez por enlace, no dos")
 
     def test_dos_listas_en_la_misma_pantalla_no_se_pisan(self):
         contexto = {"page_obj": _pagina(40, 1)}
@@ -405,7 +414,7 @@ class PaginacionPorSolapaTest(SimpleTestCase):
 
         self.assertIn('href="?beneficiarios_page=2&amp;lista_espera_page=3"', beneficiarios)
         self.assertIn('href="?lista_espera_page=2"', espera)
-        self.assertNotIn("lista_espera_page=3", espera)
+        self.assertNotIn("lista_espera_page=3&amp;", espera)
 
     def test_filtros_qs_explicito_tambien_manda_con_param(self):
         html = self._render(

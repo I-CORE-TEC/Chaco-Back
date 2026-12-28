@@ -39,6 +39,7 @@ from programas.selectors.kits import entregas_por_recibir_de
 from programas.services.bitacora import turno_vigente
 from programas.services.detalle_dispositivo import (
     FILTRO_ORIGEN_EMERGENCIA,
+    POR_PAGINA_ESTADIAS,
     contar_alojadas,
     estadias_del_dispositivo,
     estado_edilicio,
@@ -469,7 +470,9 @@ def q_estadias_del_edificio(edificio):
     return Q(plaza__sector__edificio_id=edificio.pk)
 
 
-def estadias_del_edificio(user, dispositivo, edificio, estado, sector, pagina, origen="", buscar=""):
+def estadias_del_edificio(
+    user, dispositivo, edificio, estado, sector, pagina, origen="", buscar="", por_pagina=POR_PAGINA_ESTADIAS
+):
     """La solapa Estadías (Cambio 566): las personas alojadas **de esta institución en este edificio**.
 
     La estadía no guarda el edificio: se deriva de su plaza (``q_estadias_del_edificio``), el mismo criterio del
@@ -501,6 +504,7 @@ def estadias_del_edificio(user, dispositivo, edificio, estado, sector, pagina, o
             sector=sector,
             pagina=pagina,
             q_alcance=q_estadias_del_edificio(edificio),
+            por_pagina=por_pagina,
             origen=origen,
             buscar=buscar,
         ),

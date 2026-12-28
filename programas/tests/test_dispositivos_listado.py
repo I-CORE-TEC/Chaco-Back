@@ -113,14 +113,14 @@ class PaginacionTests(BaseListado):
             self._dispositivo(codigo, f"Institución {codigo}", localidad="Resistencia")
         self.admin = self._admin("admin-paginacion")
 
-    def test_la_primera_pagina_trae_veinticinco_y_la_segunda_el_resto(self):
+    def test_la_primera_pagina_trae_quince_y_la_segunda_el_resto(self):
         cliente = self._cliente(self.admin)
 
         primera = cliente.get(URL_LISTA)
         segunda = cliente.get(URL_LISTA, {"page": 2})
 
-        self.assertEqual(len(self._filas(primera)), 25)
-        self.assertEqual(self._filas(segunda), [self.codigos[-1]])
+        self.assertEqual(len(self._filas(primera)), 15)
+        self.assertEqual(self._filas(segunda), self.codigos[15:])
         self.assertEqual(primera.context["page_obj"].paginator.count, 26)
         self.assertContains(primera, "Página 1 de 2 · 26 instituciones")
 
@@ -149,7 +149,7 @@ class PaginacionTests(BaseListado):
         # El pie de la página 1 lleva el filtro al enlace de «Siguiente»…
         self.assertContains(respuesta, f"page=2&amp;tipo={self.tipo_parador.pk}")
         # …y la página 2 sigue mostrando solo paradores, no las 26 del otro tipo.
-        self.assertEqual(len(self._filas(segunda)), 8)
+        self.assertEqual(len(self._filas(segunda)), 15)
         self.assertTrue(all(codigo.startswith("PAR-") for codigo in self._filas(segunda)))
 
     def test_el_pie_no_aparece_cuando_entra_todo_en_una_pagina(self):
@@ -262,7 +262,7 @@ class BusquedaPorTextoTests(BaseListado):
         self.assertEqual(self._filas(respuesta), ["HOG-2"])
 
     def test_la_paginacion_y_la_exportacion_conservan_q(self):
-        for n in range(30):
+        for n in range(20):
             self._dispositivo(f"CAS-{n:03d}", f"Casa {n}", localidad="Fontana")
 
         pagina_1 = self.cliente.get(URL_LISTA, {"q": "Casa"})
@@ -314,8 +314,9 @@ class AlcanceTests(BaseListado):
         primera = self._filas(cliente.get(URL_LISTA))
         segunda = self._filas(cliente.get(URL_LISTA, {"page": 2}))
 
-        self.assertEqual(len(primera) + len(segunda), 31)
-        self.assertFalse([codigo for codigo in primera + segunda if codigo.startswith("AJE-")])
+        tercera = self._filas(cliente.get(URL_LISTA, {"page": 3}))
+        self.assertEqual(len(primera) + len(segunda) + len(tercera), 31)
+        self.assertFalse([codigo for codigo in primera + segunda + tercera if codigo.startswith("AJE-")])
 
     def test_el_filtro_no_abre_una_puerta_al_alcance_ajeno(self):
         respuesta = self._cliente(self.consultor).get(URL_LISTA, {"localidad": "Resistencia"})
@@ -542,7 +543,7 @@ class PresupuestoTests(BaseListado):
         self._sembrar(2, 20)
         muchas, filas_muchas = self._medir(cliente)
 
-        self.assertEqual((filas_pocas, filas_muchas), (2, 20))
+        self.assertEqual((filas_pocas, filas_muchas), (2, 15))
         self.assertEqual(pocas, muchas, "El listado hace consultas por fila.")
         self.assertLessEqual(
             muchas,
@@ -562,5 +563,5 @@ class PresupuestoTests(BaseListado):
         self._sembrar(20, 60)
         sesenta, filas = self._medir(cliente)
 
-        self.assertEqual(filas, 25, "la página tiene que seguir siendo de 25")
+        self.assertEqual(filas, 15, "la página tiene que seguir siendo de 15")
         self.assertEqual(veinte, sesenta)

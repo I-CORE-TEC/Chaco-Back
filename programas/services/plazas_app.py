@@ -352,6 +352,10 @@ def mapa_del_edificio(user, dispositivo, edificio):
 # ---------------------------------------------------------------------------------------
 
 
+#: La app móvil pide de a 25; el tope de 15 es de las tablas de la web.
+ESTADIAS_POR_PAGINA_APP = 25
+
+
 def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina, buscar=""):
     """La página de estadías del edificio (``?estado=activa|egresada&sector=<id>``) y sus filas para la app.
 
@@ -372,6 +376,7 @@ def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina, busc
         sector,
         pagina,
         buscar=buscar if puede(user, CAP_VER_CIUDADANO) else "",
+        por_pagina=ESTADIAS_POR_PAGINA_APP,
     )
     pagina_de_estadias = datos["estadias"]
     ver_personas = datos["puede_ver_ciudadano"]

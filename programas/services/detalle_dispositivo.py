@@ -32,6 +32,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.text import Truncator
 
+from core.paginacion import POR_PAGINA
 from core.rbac import puede
 from core.services.vencimientos import avisos
 from programas.models import Dispositivo, Edificio, Estadia, FotoInspeccion, InspeccionEdificio, Sector
@@ -68,8 +69,8 @@ from programas.services.inspecciones import (
 from programas.services.ocupacion import tension_de_ocupacion
 from programas.services.sectores_plazas import url_solapa_sectores
 
-POR_PAGINA_ESTADIAS = 25
-POR_PAGINA_HISTORIAL = 20
+POR_PAGINA_ESTADIAS = POR_PAGINA
+POR_PAGINA_HISTORIAL = POR_PAGINA
 POR_PAGINA_RELEVAMIENTOS = 10
 
 #: Las solapas de la ficha de la institución, en el orden en que se dibujan. «Sectores y plazas», «Kits» y el estado
@@ -235,7 +236,15 @@ def pildoras_de_estadias(estado, sector, sectores, origen=None):
 
 
 def estadias_del_dispositivo(
-    dispositivo, *, estado=FILTRO_ALOJADAS, sector=None, pagina=1, q_alcance=None, origen="", buscar=""
+    dispositivo,
+    *,
+    estado=FILTRO_ALOJADAS,
+    sector=None,
+    pagina=1,
+    q_alcance=None,
+    origen="",
+    buscar="",
+    por_pagina=POR_PAGINA_ESTADIAS,
 ):
     """La página de estadías del dispositivo, lista para dibujar.
 
@@ -276,7 +285,7 @@ def estadias_del_dispositivo(
     busqueda = q_buscar_estadias(buscar)
     if busqueda is not None:
         consulta = consulta.filter(busqueda)
-    pagina_de_estadias = Paginator(consulta, POR_PAGINA_ESTADIAS).get_page(pagina)
+    pagina_de_estadias = Paginator(consulta, por_pagina).get_page(pagina)
     # Recorrer el `Page` lo materializa en una lista, así que los atributos llegan al template.
     for estadia in pagina_de_estadias:
         estadia.estado_texto, estadia.tono = estado_visible(estadia)

@@ -15,6 +15,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from core.archivos import archivos_atomicos
+from core.paginacion import POR_PAGINA
 from core.rbac import puede
 from programas.forms import DispositivoForm, formulario_tipo_para, tipos_para_dispositivo
 from programas.forms_dinamicos import formulario_del_tipo_cambio
@@ -176,7 +177,7 @@ class DispositivoListView(DispositivoProgramaPermissionMixin, ListView):
     model = Dispositivo
     template_name = "programas/dispositivos/legajo/list.html"
     context_object_name = "dispositivos"
-    paginate_by = 25
+    paginate_by = POR_PAGINA
 
     def _filtros(self):
         return {
@@ -1213,7 +1214,7 @@ class EstadiaEgresarView(DispositivoProgramaPermissionMixin, View):
 # Detalle de la estadía (MVP v2, etapa 3 · #698 · P7). La persona alojada con su plaza, su
 # línea de tiempo y las dos acciones que la mueven: cambiar de plaza y egresar.
 #: Movimientos por página en la solapa Movimientos.
-MOVIMIENTOS_POR_PAGINA = 25
+MOVIMIENTOS_POR_PAGINA = POR_PAGINA
 
 
 class EstadiaDetalleView(DispositivoObjectPermissionMixin, DetailView):

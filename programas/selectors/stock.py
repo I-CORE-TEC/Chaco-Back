@@ -6,6 +6,7 @@ from collections import defaultdict
 from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 
+from core.paginacion import POR_PAGINA
 from core.utils_fechas import q_rango_local
 from programas.models import MovimientoStock, OperacionStock, SaldoStock, TipoKit
 from programas.services.ubicacion_reservada import exists_edificio_reservado
@@ -99,7 +100,7 @@ def resumen_de_insumos_por_edificio(dispositivo, edificio_ids):
 
 
 #: Cuántas entregas trae cada página de la solapa «Entregas de insumos» del legajo (Cambio 629).
-ENTREGAS_DEL_LEGAJO_POR_PAGINA = 20
+ENTREGAS_DEL_LEGAJO_POR_PAGINA = POR_PAGINA
 
 
 def _entregas_a(ciudadano):

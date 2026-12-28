@@ -211,7 +211,7 @@ class EstadoVacioYPaginacionListTests(_Base):
         self.assertContains(resp, "Ningún relevamiento coincide con los filtros")
         self.assertContains(resp, "Limpiar filtros")
 
-    def test_paginacion_canonica_aparece_con_mas_de_25(self):
+    def test_paginacion_canonica_aparece_con_mas_de_15(self):
         for i in range(30):
             Relevamiento.objects.create(
                 convocatoria=self.convocatoria,
@@ -222,5 +222,5 @@ class EstadoVacioYPaginacionListTests(_Base):
             )
         self.client.force_login(self.admin)
         resp = self.client.get(reverse("becas:relevamientos"))
-        self.assertContains(resp, "Página 1 de 2 · 31 relevamientos")
+        self.assertContains(resp, "Página 1 de 3 · 31 relevamientos")
         self.assertContains(resp, 'aria-label="Página siguiente"')
