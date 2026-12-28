@@ -226,7 +226,7 @@ def identidad_desde_respuestas(respuestas, definicion):
     identidad = {}
     for vinculo, clave_identidad in IDENTIDAD.items():
         clave = vinculos.get((OrigenRequisito.LEGAJO, vinculo))
-        if clave is not None and (respuestas or {}).get(clave) not in (None, ""):
+        if clave is not None and (respuestas or {}).get(clave) not in (None, "", SIN_DOCUMENTO):
             identidad[clave_identidad] = respuestas[clave]
     return identidad
 

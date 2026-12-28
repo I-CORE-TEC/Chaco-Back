@@ -489,7 +489,12 @@ class IngresoPersonaTests(BaseIngresoApi):
             respuesta.json(),
             {
                 "encontrada": True,
-                "persona": {"id": self.persona.pk, "dni": "30111222", "nombre_completo": "Rosa Benítez"},
+                "persona": {
+                    "id": self.persona.pk,
+                    "dni": "30111222",
+                    "codigo_sin_documento": "",
+                    "nombre_completo": "Rosa Benítez",
+                },
                 "alojada": False,
                 "alojamiento": None,
                 "plaza_reservada_id": None,

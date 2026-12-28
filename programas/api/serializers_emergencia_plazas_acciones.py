@@ -6,7 +6,7 @@ Solo la forma del envío: las reglas de fondo (plaza libre, alcance, vigencia) s
 
 from rest_framework import serializers
 
-from core.dni import validar_dni_ingresado
+from core.dni import validar_documento_buscado
 
 
 class ReservarPlazaEnvioSerializer(serializers.Serializer):
@@ -29,7 +29,7 @@ class ReservarPlazaEnvioSerializer(serializers.Serializer):
         return valor
 
     def validate_dni(self, valor):
-        return validar_dni_ingresado(valor)
+        return validar_documento_buscado(valor)
 
 
 class PrestarPlazaEnvioSerializer(ReservarPlazaEnvioSerializer):

@@ -60,7 +60,8 @@ CLAVES_PERFIL = ["dispositivo", "kits", "llegadas", "plazas", "relevar", "stock"
 CLAVES_LOCALIDAD = ["id", "nombre"]
 CLAVES_SUGERENCIAS = ["hay_mas", "resultados"]
 CLAVES_SUGERENCIA = ["apellido", "dni", "nombre"]
-CLAVES_CASO_CREADO = ["id", "numero", "prioridad", "total_declarado", "ya_tenia_caso"]  # Cambio 579, aditiva
+# `ya_tenia_caso` (Cambio 579) y `codigo_sin_documento` (Cambio 707), aditivas.
+CLAVES_CASO_CREADO = ["codigo_sin_documento", "id", "numero", "prioridad", "total_declarado", "ya_tenia_caso"]
 CLAVES_MI_CASO = ["creado_en", "estado", "numero", "total_declarado"]
 CLAVES_CONSULTA = ["data", "datos_api", "origen", "success"]
 CLAVES_SIN_MODULO = ["code", "detail"]
@@ -111,7 +112,7 @@ CLAVES_INTEGRANTE = [
     "puede_quitarse",  # Cambio 537, aditiva
     "responsable",
 ]
-CLAVES_PERSONA_DEL_INTEGRANTE = ["dni", "id", "nombre"]
+CLAVES_PERSONA_DEL_INTEGRANTE = ["codigo_sin_documento", "dni", "id", "nombre"]
 CLAVES_PLAZA_DEL_INTEGRANTE = ["codigo", "id", "nombre"]
 CLAVES_INTEGRANTE_DETALLE = sorted([*CLAVES_INTEGRANTE, "ficha", "identidad_a_revisar", "secciones_incompletas"])
 CLAVES_INTEGRANTES = [
@@ -167,7 +168,7 @@ CLAVES_DERIVACION_LLEGADA = [
     "vence_en",
     "vencida",
 ]
-CLAVES_RESPONSABLE = ["apellido", "dni", "identidad_a_revisar", "nombre"]
+CLAVES_RESPONSABLE = ["apellido", "codigo_sin_documento", "dni", "identidad_a_revisar", "nombre"]
 CLAVES_IDENTIDAD_DECLARADA = ["apellido", "nombre"]
 CLAVES_GRUPO_DE_LA_DERIVACION = [
     "adultos_f",

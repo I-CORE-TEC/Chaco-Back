@@ -224,7 +224,12 @@ class IntegrantesApiTests(BaseApiLlegadas):
         self.assertEqual((cuerpo["estado"], cuerpo["persona"]), ("SIN_CONFIRMAR", None))
         self.assertEqual(
             cuerpo["responsable"],
-            {"id": responsable.pk, "nombre": responsable.apellido_nombre, "dni": responsable.dni},
+            {
+                "id": responsable.pk,
+                "nombre": responsable.apellido_nombre,
+                "dni": responsable.dni,
+                "codigo_sin_documento": "",
+            },
         )
         self.assertEqual(cuerpo["ficha"]["parentesco"], {"parentesco": "JEFE"})
         datos = cuerpo["ficha"]["datos_personales"]

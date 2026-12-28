@@ -110,6 +110,8 @@ capacidad `becas.campo`. El territorial solo ve/gestiona SUS relevamientos.
 apellido, ...) y sin ciudadano, se resuelve por DNI con `get_or_create`
 (`programas/services/becas.resolver_ciudadano_offline`): linkea el ciudadano
 existente o lo crea, y limpia `datos_identificacion`.
+Sin documento (`sin_documento: true`, Cambio 707): nace el legajo con código, salvo que haya uno parecido;
+ahí el caso espera a «Validar manualmente».
 
 ## Cierre por vencimiento
 

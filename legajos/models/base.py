@@ -276,6 +276,11 @@ class Ciudadano(TimeStamped):
         """El DNI como texto. Es lo que lee la API: la app instalada no espera un ``null``."""
         return self.dni or ""
 
+    @property
+    def codigo_si_no_tiene_dni(self):
+        """El código de quien no tiene documento; vacío para quien tiene DNI. Es lo que suma la API."""
+        return "" if self.dni else self.codigo_sin_documento or ""
+
     @classmethod
     def from_db(cls, db, field_names, values):
         """Recuerda el DNI con el que la fila salió de la base.

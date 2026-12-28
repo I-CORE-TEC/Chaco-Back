@@ -24,7 +24,7 @@ from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_sche
 from rest_framework import status
 from rest_framework.response import Response
 
-from core.dni import validar_dni_ingresado
+from core.dni import es_codigo_sin_documento, validar_documento_buscado
 from core.rbac import puede
 from legajos.models import Ciudadano
 from programas.api.serializers_emergencia_ingreso import (
@@ -50,7 +50,8 @@ from programas.services.dispositivos import (
 from programas.services.estadias import CAP_ADMITIR, CAP_VER_CIUDADANO, verificar_alojamiento_en_red
 from programas.services.formulario_app import formulario_de_ingreso_de_la_app
 from programas.services.ingreso import (
-    buscar_ciudadano_por_dni,
+    CODIGO_SIN_PERSONA,
+    buscar_ciudadano_por_documento,
     errores_del_alta_manual,
     ingresar_con_formulario,
     plaza_reservada_de,
@@ -134,11 +135,11 @@ class IngresoPersonaView(_VistaDeIngreso):
             return rechazo
         crudo = request.query_params.get("dni", "")
         try:
-            dni = validar_dni_ingresado(crudo)
+            dni = validar_documento_buscado(crudo)
         except ValidationError as error:
             return _respuesta_de_validacion({"dni": error.messages})
         super().check_throttles(request)
-        ciudadano = buscar_ciudadano_por_dni(dni)
+        ciudadano = buscar_ciudadano_por_documento(dni)
         if ciudadano is None:
             # Mismo chequeo que el POST para la persona nueva: la app frena en el DNI, como la web.
             return Response({"encontrada": False, "puede_dar_de_alta": puede(request.user, CAP_CREAR_CIUDADANO)})
@@ -159,6 +160,7 @@ class IngresoPersonaView(_VistaDeIngreso):
                     "persona": {
                         "id": ciudadano.pk,
                         "dni": ciudadano.dni_o_vacio,
+                        "codigo_sin_documento": ciudadano.codigo_si_no_tiene_dni,
                         "nombre_completo": ciudadano.nombre_completo,
                     },
                     "alojada": verificacion.alojada,
@@ -259,11 +261,15 @@ class IngresarView(_VistaDeIngreso):
                 return None, _respuesta_de_validacion({"ciudadano_id": ["No encontramos a esa persona en el padrón."]})
             return {"ciudadano": ciudadano}, None
         nueva = datos["persona_nueva"]
-        existente = buscar_ciudadano_por_dni(nueva["dni"])
+        existente = None if nueva["sin_documento"] else buscar_ciudadano_por_documento(nueva["dni"])
         if existente is not None:
             return {"ciudadano": existente}, None
+        if es_codigo_sin_documento(nueva["dni"]):
+            return None, _respuesta_de_validacion({"dni": [CODIGO_SIN_PERSONA]})
         if not puede(request.user, CAP_CREAR_CIUDADANO):
             return None, _sin_capacidad(MENSAJE_SIN_ALTA)
+        if nueva["sin_documento"]:
+            return {"manual": nueva}, None
         manual = {
             "dni": nueva["dni"],
             "nombre": nueva["nombre"].strip(),
