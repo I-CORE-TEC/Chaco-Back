@@ -259,6 +259,14 @@ class Ciudadano(TimeStamped):
         return documento_de(self.dni, self.codigo_sin_documento)
 
     @property
+    def lugar_nacimiento(self):
+        """«Resistencia, Chaco», «Chaco» o el país. Vacío si no se cargó."""
+        if self.pais_nacimiento:
+            return self.pais_nacimiento
+        partes = (self.localidad_nacimiento, self.provincia_nacimiento)
+        return ", ".join(parte.nombre for parte in partes if parte)
+
+    @property
     def documento_rotulado(self):
         """«DNI 30111222» o «Sin documento · MF97BA-1», para textos corridos."""
         return rotulo_documento(self.dni, self.codigo_sin_documento)

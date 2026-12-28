@@ -4,6 +4,9 @@ from core.coordenadas import exigir_par
 from core.dni import validar_dni_ingresado
 
 from ..models import Ciudadano
+from ..services.ciudadanos import CiudadanosService
+
+DNI_DE_OTRO_LEGAJO = "Ya hay otro legajo con ese DNI. Buscalo antes de seguir: los legajos no se unen solos."
 
 #: El control canónico del backoffice (`nodo-forms.css`); un campo `disabled` ya se ve bloqueado.
 INPUT_CLASS = "nodo-field"
@@ -88,10 +91,13 @@ class CiudadanoForm(forms.ModelForm):
                 }
             ),
             "fecha_nacimiento": forms.DateInput(
+                # Un `type="date"` solo lee este formato: con el del idioma se veía vacío y guardar
+                # borraba la fecha.
+                format="%Y-%m-%d",
                 attrs={
                     "class": INPUT_CLASS,
                     "type": "date",
-                }
+                },
             ),
             "genero": forms.Select(
                 attrs={
@@ -253,12 +259,21 @@ class CiudadanoUpdateForm(CiudadanoForm):
         #
         # Van `disabled` y no fuera de `fields`: el template los renderiza por
         # nombre, y Django ignora lo que llegue en el POST para un campo disabled.
-        if puede_editar_dni:
+        #
+        # Cambio 701: en un legajo **sin** documento el DNI no se corrige, se carga por primera
+        # vez, y lo hace cualquiera que pueda editar. Una vez guardado vale la regla de siempre.
+        campo_dni = self.fields["dni"]
+        self.sin_documento = bool(self.instance.codigo_sin_documento) and not self.instance.dni
+        if self.sin_documento:
+            campo_dni.required = False
+            campo_dni.widget.attrs.pop("readonly", None)
+            campo_dni.help_text = f"No tiene documento. Si ya lo consiguió, cargalo: el código {self.instance.codigo_sin_documento} no cambia."
+        elif puede_editar_dni:
             # El widget base lo manda `readonly`: sin esto, el aviso «podés corregirlo acá» no se cumplía.
-            self.fields["dni"].widget.attrs.pop("readonly", None)
+            campo_dni.widget.attrs.pop("readonly", None)
         else:
-            self.fields["dni"].disabled = True
-            self.fields["dni"].help_text = "Lo corrige quien administra la configuración."
+            campo_dni.disabled = True
+            campo_dni.help_text = "Lo corrige quien administra la configuración."
         self.fields["estado_renaper"].disabled = True
         self.fields["foto"].help_text = "JPG, PNG o GIF, de hasta 5 MB."
         if puede_ver_sensible:
@@ -285,6 +300,14 @@ class CiudadanoUpdateForm(CiudadanoForm):
                 self.fields["cobertura_medica"].initial = self.instance.cobertura_medica
                 self.fields["medicacion_habitual"].initial = self.instance.medicacion_habitual
                 self.fields["estado_migratorio"].initial = self.instance.estado_migratorio
+
+    def clean_dni(self):
+        if self.sin_documento and not self.cleaned_data.get("dni"):
+            return None
+        dni = super().clean_dni()
+        if self.sin_documento and CiudadanosService.existe_con_dni(dni):
+            raise forms.ValidationError(DNI_DE_OTRO_LEGAJO)
+        return dni
 
     def clean_foto(self):
         foto = self.cleaned_data.get("foto")

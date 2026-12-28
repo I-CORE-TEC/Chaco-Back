@@ -80,6 +80,7 @@ class PantallasDeLegajosAbrenTests(TestCase):
             "ciudadano_nuevo": (),
             "ciudadano_confirmar": (),
             "ciudadano_manual": (),
+            "ciudadano_sin_documento": (),
             "ciudadano_detalle": (self.ciudadano.id,),
             "ciudadano_editar": (self.ciudadano.id,),
             "dispositivos_ciudadano": (self.ciudadano.id,),

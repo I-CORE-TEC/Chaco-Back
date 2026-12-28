@@ -30,6 +30,7 @@ class PantallasConEncabezadoTests(TestCase):
         pantallas = [
             ("legajos:ciudadano_nuevo",),
             ("legajos:ciudadano_manual",),
+            ("legajos:ciudadano_sin_documento",),
             ("legajos:ciudadano_detalle", self.ciudadano.pk),
             ("legajos:ciudadano_editar", self.ciudadano.pk),
             ("legajos:alertas_dashboard",),
