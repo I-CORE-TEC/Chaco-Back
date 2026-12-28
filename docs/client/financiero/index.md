@@ -7,7 +7,7 @@
 
 ## :material-progress-clock: Mes en curso
 
-**Diciembre 2026** — presupuesto **850 horas**, consumido al 28/12 **856 h 00 min** (101%). El excedente, hoy de **6 h 00 min**, pasa a enero al cierre.
+**Diciembre 2026** — presupuesto **850 horas**, consumido al 28/12 **872 h 00 min** (103%). El excedente, hoy de **22 h 00 min**, pasa a enero al cierre.
 
 [:octicons-arrow-right-16: Ver resumen del mes](mes-2026-12.md)
 

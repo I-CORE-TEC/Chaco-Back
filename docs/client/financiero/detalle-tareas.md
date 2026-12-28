@@ -2083,6 +2083,8 @@
 | 20-24/12 | Juani Portilla | Transversal | Roles ordenados por programa | Roles y permisos acotados a cada programa. | 16 h | 32 h |
 | 20-24/12 | Nahuel De Francesco | Dispositivos | Emergencia: ingreso desde la app | Aviso cuando la familia ya tiene un caso y configuración. | 18 h | 36 h |
 | 20-24/12 | Nahuel De Francesco | Transversal | Diseño unificado y botón «Volver» | Pantallas de ciudadanos, usuarios, roles y edificios. | 14 h | 28 h |
+| 20/12 | Pablo Cao | Becas | Desarrollo de la convocatoria informativa | Relevamiento de datos sin ocupar cupo. | 8 h | 16 h |
+| 20/12 | Nahuel De Francesco | Becas | Desarrollo de la convocatoria informativa | Relevamiento de datos sin ocupar cupo. | 8 h | 16 h |
 | 20-24/12 | Matías Abate | Becas | Pruebas de Becas | Grupo repetible, importación y convocatoria informativa. | 16 h | — |
 | 20-24/12 | Matías Abate | Dispositivos | Pruebas generales de la app de campo | Plazas, stock, Emergencia y uso en teléfonos. | 16 h | — |
 | 21/12 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
@@ -2105,7 +2107,7 @@
 | 24/12 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 24/12 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 24/12 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| | | | **Total 20-24/12** | | **195 h** | **208 h** |
+| | | | **Total 20-24/12** | | **211 h** | **240 h** |
 
 ### :material-package-variant-closed: Consumo del 27 al 28 de diciembre — por entregable
 
@@ -2133,8 +2135,8 @@
 |---|---:|
 | Transversal | 383 h 00 min |
 | Dispositivos | 344 h 00 min |
-| Becas | 129 h 00 min |
-| **Consumo de diciembre 2026** | **856 h 00 min** |
+| Becas | 145 h 00 min |
+| **Consumo de diciembre 2026** | **872 h 00 min** |
 
 !!! note "Qué incluye"
     Trabajo del 1 al 28 de diciembre, con el mes todavía en curso. Desde diciembre, el trabajo del módulo de
@@ -2148,12 +2150,12 @@
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Juani Portilla | Desarrollo, automatización de pruebas y rendimiento | 113,4 | 263,75 | 197,0 | 196,5 | 153,5 | 134,0 | 172,0 | **1.230 h 10 min** |
 | Matías Fariña | Análisis funcional, gestión y publicaciones | 112,5 | 146,0 | 230,0 | 229,5 | 255,0 | 222,5 | 184,0 | **1.379 h 31 min** |
-| Pablo Cao | Desarrollo del backoffice, del portal y de la app de campo | 96,0 | 40,25 | 219,0 | 197,5 | 153,0 | 165,0 | 172,0 | **1.042 h 44 min** |
+| Pablo Cao | Desarrollo del backoffice, del portal y de la app de campo | 96,0 | 40,25 | 219,0 | 197,5 | 153,0 | 165,0 | 180,0 | **1.050 h 44 min** |
 | Matías Abate | Pruebas funcionales, casos de prueba y documentación | — | 50,0 | 157,5 | 177,0 | 143,0 | 154,0 | 162,0 | **843 h 30 min** |
-| Nahuel De Francesco | Desarrollo, documentación y pruebas *(desde el 09/09)* | — | — | — | 38,5 | 95,0 | 132,5 | 166,0 | **432 h 00 min** |
+| Nahuel De Francesco | Desarrollo, documentación y pruebas *(desde el 09/09)* | — | — | — | 38,5 | 95,0 | 132,5 | 174,0 | **440 h 00 min** |
 | Agostina Coppola | Análisis funcional y testing *(hasta agosto)* | 112,3 | — | — | — | — | — | — | **112 h 17 min** |
 | Equipo UX | Mockups del programa *(junio)* | 65,0 | — | — | — | — | — | — | **65 h 00 min** |
-| **Total del mes** | | **499 h 12 min** | **500 h 00 min** | **803 h 30 min** | **839 h 00 min** | **799 h 30 min** | **808 h 00 min** | **856 h 00 min** | **5.105 h 12 min** |
+| **Total del mes** | | **499 h 12 min** | **500 h 00 min** | **803 h 30 min** | **839 h 00 min** | **799 h 30 min** | **808 h 00 min** | **872 h 00 min** | **5.121 h 12 min** |
 
 !!! note "Cómo leer esta tabla"
     Las columnas mensuales van en horas decimales, tal como las publica la página de cada mes; los totales
@@ -2203,9 +2205,9 @@
 
 !!! success "Contador total"
 
-    **306.312 minutos** (5.105 h 12 min)
+    **307.272 minutos** (5.121 h 12 min)
 
-    Junio 499 h 12 min + julio 500 h 00 min + agosto 803 h 30 min + septiembre 839 h 00 min + octubre 799 h 30 min + noviembre 808 h 00 min + diciembre 856 h 00 min.
+    Junio 499 h 12 min + julio 500 h 00 min + agosto 803 h 30 min + septiembre 839 h 00 min + octubre 799 h 30 min + noviembre 808 h 00 min + diciembre 872 h 00 min.
 
     Es el **esfuerzo real ejecutado**, no la imputación. A efectos de imputación, agosto cerró por 700 h con
     103 h 30 min trasladadas a septiembre, septiembre cerró por 850 h con 92 h 30 min trasladadas a octubre,
