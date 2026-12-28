@@ -11,14 +11,14 @@ from django.utils import timezone
 from django.utils.html import format_html
 
 from core.coordenadas import VALIDADORES_LATITUD, VALIDADORES_LONGITUD, exigir_par
-from core.dni import validar_dni_ingresado
+from core.dni import es_codigo_sin_documento, validar_documento_buscado
 from core.forms_sugerencias import attrs_sugerencias
 from core.widgets import SwitchInput
 from programas.forms import INPUT_CLASS, _opciones_de_localidad
 from programas.models import Edificio, MomentoFormulario, MotivoEgreso, Plaza, Sector
 from programas.services.edificios import CAMPOS as CAMPOS_EDIFICIO
 from programas.services.edificios import COORDENADAS as COORDENADAS_EDIFICIO
-from programas.services.ingreso import buscar_ciudadano_por_dni
+from programas.services.ingreso import CODIGO_SIN_PERSONA, buscar_ciudadano_por_documento
 from programas.services.movimientos import ultimo_momento
 from programas.services.plazas import CAPACIDAD_DECLARADA_MAXIMA, TOPE_POR_LOTE
 
@@ -236,8 +236,8 @@ class ReservarPlazaForm(forms.Form):
     """
 
     dni = forms.CharField(
-        label="DNI de la persona",
-        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Ej.: 30123456", "inputmode": "numeric"}),
+        label="DNI o código de la persona",
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Ej.: 30123456 o MF97BA-1"}),
         error_messages={"required": "Indicá el DNI de la persona para quien se guarda la plaza."},
     )
     motivo = forms.CharField(
@@ -258,10 +258,10 @@ class ReservarPlazaForm(forms.Form):
         self.fields["dni"].widget.attrs.update(attrs_sugerencias(url_sugerencias))
 
     def clean_dni(self):
-        dni = validar_dni_ingresado(self.cleaned_data.get("dni"))
-        self.ciudadano = buscar_ciudadano_por_dni(dni)
+        dni = validar_documento_buscado(self.cleaned_data.get("dni"))
+        self.ciudadano = buscar_ciudadano_por_documento(dni)
         if self.ciudadano is None:
-            raise forms.ValidationError(MENSAJE_DNI_SIN_PERSONA)
+            raise forms.ValidationError(CODIGO_SIN_PERSONA if es_codigo_sin_documento(dni) else MENSAJE_DNI_SIN_PERSONA)
         return dni
 
     def clean(self):

@@ -395,7 +395,7 @@ class SectoresPlazasMixin:
         # Las sugerencias de personas piden lo mismo que reservar y prestar (admitir + ver personas):
         # a quien no las puede usar no se le ofrecen, y el campo queda como siempre.
         url_sugerencias = (
-            reverse("dispositivos:personas_buscar", args=[dispositivo.pk])
+            reverse("dispositivos:personas_buscar", args=[dispositivo.pk]) + "?codigo=1"
             if puede_ingresar_persona(
                 self.request.user, dispositivo, puede_admitir=self._puede_operar(dispositivo, CAP_ADMITIR)
             )

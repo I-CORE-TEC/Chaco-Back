@@ -44,7 +44,7 @@ class IngresoPersonaTests(BaseEstadias):
 
         respuesta = self.client.get(self.url_ingreso)
 
-        self.assertContains(respuesta, f'data-sugerencias-url="{self.url_sugerencias}"')
+        self.assertContains(respuesta, f'data-sugerencias-url="{self.url_sugerencias}?codigo=1"')
         self.assertContains(respuesta, "custom/js/nodo-sugerencias.js")
         self.assertContains(respuesta, "custom/css/nodo-sugerencias.css")
 
@@ -53,7 +53,7 @@ class IngresoPersonaTests(BaseEstadias):
 
         respuesta = self.client.post(self.url_ingreso, {"dni": "abc"})
 
-        self.assertContains(respuesta, f'data-sugerencias-url="{self.url_sugerencias}"')
+        self.assertContains(respuesta, f'data-sugerencias-url="{self.url_sugerencias}?codigo=1"')
 
     def test_el_aviso_de_vacio_del_paso_no_manda_a_la_pantalla_en_la_que_ya_esta(self):
         self.client.force_login(self.con_alcance)

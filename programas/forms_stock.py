@@ -132,9 +132,10 @@ class PersonaForm(ErroresDelServicioMixin, forms.Form):
     """
 
     dni = forms.CharField(
-        label="DNI",
+        label="DNI o código",
         max_length=15,
-        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "inputmode": "numeric", "autocomplete": "off"}),
+        help_text="El código es el de quien no tiene documento, como MF97BA-1.",
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "autocomplete": "off"}),
     )
     sexo = forms.ChoiceField(
         label="Sexo",
