@@ -23,7 +23,6 @@ from django.utils import timezone
 from core.rbac import puede
 from programas.models import Dispositivo, Edificio, Estadia, ReservaPlaza
 from programas.selectors.estadia_origen_emergencia import marcas_de_emergencia
-from programas.services.detalle_dispositivo import FILTRO_ALOJADAS, FILTRO_EGRESADAS
 from programas.services.dispositivos import (
     CAP_EDITAR,
     CAP_RECIBIR_KIT,
@@ -35,6 +34,10 @@ from programas.services.dispositivos import (
 )
 from programas.services.edificio_operativo import _domicilio, estadias_del_edificio
 from programas.services.estadias import CAP_ADMITIR, CAP_EGRESAR, CAP_VER_CIUDADANO
+from programas.services.estadias_listado import (
+    FILTRO_ALOJADAS,
+    FILTRO_EGRESADAS,
+)
 from programas.services.ingreso import maneja_plazas
 from programas.services.ocupacion import (
     ESTADO_DISPONIBLE,

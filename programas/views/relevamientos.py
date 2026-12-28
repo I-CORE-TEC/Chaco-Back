@@ -109,7 +109,7 @@ def _convocatoria_para_export(request, pk, queryset=None):
 
 
 DETALLE_PAGE_SIZE = POR_PAGINA
-#: FE-17: el listado de convocatorias no paginaba. 25 es el valor del resto del backoffice.
+#: FE-17: el listado de convocatorias no paginaba.
 CONVOCATORIAS_PAGE_SIZE = POR_PAGINA
 
 

@@ -41,7 +41,6 @@ from ..forms.programas import (
 )
 
 _REDIRECT = "configuracion:programas"
-#: Mismo tamaño que las otras listas de Configuración (FE-04/FE-17).
 CAP_CONFIGURAR = "programa.configurar"
 
 

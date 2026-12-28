@@ -14,7 +14,6 @@ from ..forms.secretaria import SecretariaForm, SubsecretariaForm
 
 _CAPS = ["config.administrar"]
 _REDIRECT = "/"
-#: Mismo tamaño que las tres listas de Geografía (FE-04).
 
 
 def _secretarias_qs():

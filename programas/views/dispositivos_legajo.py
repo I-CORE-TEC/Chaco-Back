@@ -75,14 +75,10 @@ from programas.services.bitacora_detalle import plural as _plural
 from programas.services.detalle_dispositivo import (
     alertas_del_dispositivo,
     aviso_sin_ingresos,
-    contar_alojadas,
-    estadias_del_dispositivo,
     eventos_de_historial,
     indicadores_de_plazas,
     infraestructura_del_dispositivo,
-    normalizar_filtros,
     normalizar_solapa,
-    pildoras_de_estadias,
     sectores_del_censo,
 )
 from programas.services.dispositivos import (
@@ -128,6 +124,12 @@ from programas.services.estadias import (
     reservar_plaza,
     sacar_plaza_de_servicio,
     volver_plaza_a_servicio,
+)
+from programas.services.estadias_listado import (
+    contar_alojadas,
+    estadias_del_dispositivo,
+    normalizar_filtros,
+    pildoras_de_estadias,
 )
 from programas.services.estado_institucion import cerrar_dispositivo, inactivar_dispositivo
 from programas.services.ficha_edificios import (

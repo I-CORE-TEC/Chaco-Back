@@ -57,7 +57,9 @@ Evidencia: las tres solapas de `programas/templates/programas/becas/cupo/segment
 Lo carga `templates/includes/base.html`: a cualquier `table` de `main` con más de 15 filas le
 arma el mismo pie en el navegador, también si llega por AJAX. No toca tablas con campos de
 carga, las que se reordenan arrastrando (`tbody[data-sortable-*]`) ni las marcadas con
-`data-sin-paginar`. Una fila de totales lleva `data-paginador-fijo`. Al imprimir salen todas.
+`data-sin-paginar`. Una fila de totales dentro del `tbody` lleva `data-paginador-fijo` (el `tfoot` no se pagina).
+Una fila que la pantalla ya resaltó (`data-paginador-inicial`) define la página en la que abre. El pie
+se oculta si su tabla está oculta y se va con ella. Al imprimir salen todas.
 Una lista que crece sin tope pagina en el servidor, no con esto.
 
 ## Prohibido

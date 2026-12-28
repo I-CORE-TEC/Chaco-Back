@@ -25,7 +25,7 @@
         var filas = [];
         Array.prototype.forEach.call(tabla.tBodies, function (cuerpo) {
             Array.prototype.forEach.call(cuerpo.rows, function (fila) {
-                if (!fila.hidden && !fila.hasAttribute('data-paginador-fijo')) filas.push(fila);
+                if (!fila.hidden && !fila.classList.contains('hidden') && !fila.hasAttribute('data-paginador-fijo')) filas.push(fila);
             });
         });
         return filas;
@@ -56,11 +56,19 @@
         return '<span class="sr-only">Página </span>' + n;
     }
 
+    function cajaDe(tabla) {
+        return tabla.closest('.overflow-x-auto') || tabla;
+    }
+
+    function quitarPie(estado) {
+        if (estado.pie) { estado.pie.remove(); estado.pie = null; }
+    }
+
     function crearPie(tabla) {
         var pie = document.createElement('nav');
         pie.className = 'nodo-paginador flex items-center justify-between gap-3 flex-wrap px-4 py-3 border-t border-light bg-secondary';
         pie.setAttribute('aria-label', 'Páginas de la tabla');
-        var caja = tabla.closest('.overflow-x-auto') || tabla;
+        var caja = cajaDe(tabla);
         caja.parentNode.insertBefore(pie, caja.nextSibling);
         return pie;
     }
@@ -72,11 +80,12 @@
         estado.pagina = Math.min(estado.pagina, total);
         var desde = (estado.pagina - 1) * POR_PAGINA;
         filas.forEach(function (fila, i) {
-            fila.classList.toggle('nodo-fila-fuera', i < desde || i >= desde + POR_PAGINA);
+            var fuera = i < desde || i >= desde + POR_PAGINA;
+            if (fila.classList.contains('nodo-fila-fuera') !== fuera) fila.classList.toggle('nodo-fila-fuera', fuera);
         });
 
         if (total === 1) {
-            if (estado.pie) { estado.pie.remove(); estado.pie = null; }
+            quitarPie(estado);
             return;
         }
         if (!estado.pie || !estado.pie.isConnected) estado.pie = crearPie(tabla);
@@ -119,15 +128,31 @@
                 'Página siguiente', 'btn-tertiary', ir(estado.pagina + 1)));
         }
         estado.pie.replaceChildren(cuenta, botones);
+        /* La caja puede estar oculta por sí sola (gráfico/tabla, tarjetas en el celular). */
+        estado.pie.hidden = window.getComputedStyle(cajaDe(tabla)).display === 'none';
     }
+
+    function paginaInicial(tabla) {
+        var i = filasDe(tabla).findIndex(function (fila) { return fila.hasAttribute('data-paginador-inicial'); });
+        return i < 0 ? 1 : Math.floor(i / POR_PAGINA) + 1;
+    }
+
+    var seguidas = new Set();
 
     function barrer() {
         var raiz = document.querySelector('main') || document.body;
+        /* Una tabla reemplazada (AJAX) se lleva su pie. */
+        seguidas.forEach(function (tabla) {
+            if (tabla.isConnected) return;
+            quitarPie(estados.get(tabla));
+            seguidas.delete(tabla);
+        });
         raiz.querySelectorAll('table').forEach(function (tabla) {
             if (!estados.has(tabla)) {
                 if (excluida(tabla) || filasDe(tabla).length <= POR_PAGINA) return;
-                estados.set(tabla, { pagina: 1, pie: null });
+                estados.set(tabla, { pagina: paginaInicial(tabla), pie: null });
             }
+            seguidas.add(tabla);
             dibujar(tabla);
         });
     }
@@ -142,16 +167,27 @@
         });
     }
 
-    /* Filas que llegan o se ocultan después (AJAX, filtros en el cliente, Alpine). Los
-       cambios del propio pie no cuentan: sin esto el observador se llamaría a sí mismo. */
+    function tieneTabla(nodo) {
+        return nodo.nodeType === 1 && (nodo.nodeName === 'TABLE' || nodo.querySelector('table') !== null);
+    }
+
+    /* Solo lo que toca una tabla. Cualquier otro cambio (globos de ayuda, avisos, el propio
+       pie) no redibuja: rehacer los botones bajo el puntero se comía el clic. */
+    function tocaUnaTabla(cambio) {
+        var nodo = cambio.target.nodeType === 1 ? cambio.target : cambio.target.parentElement;
+        if (!nodo || nodo.closest('.nodo-paginador')) return false;
+        if (nodo.closest('table')) return true;
+        if (cambio.type === 'attributes') return tieneTabla(nodo);
+        return Array.prototype.some.call(cambio.addedNodes, tieneTabla) ||
+            Array.prototype.some.call(cambio.removedNodes, tieneTabla);
+    }
+
+    /* Filas que llegan o se ocultan después (AJAX, filtros en el cliente, Alpine). */
     function observar() {
         new MutationObserver(function (cambios) {
-            var relevante = cambios.some(function (c) {
-                var nodo = c.target.nodeType === 1 ? c.target : c.target.parentElement;
-                return !(nodo && nodo.closest('.nodo-paginador'));
-            });
-            if (relevante) agendar();
-        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+            if (cambios.some(tocaUnaTabla)) agendar();
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+        window.addEventListener('resize', agendar);
         barrer();
     }
 

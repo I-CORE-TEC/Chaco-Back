@@ -38,14 +38,8 @@ from programas.selectors.emergencia_llegadas import aviso_de_pendientes
 from programas.selectors.kits import entregas_por_recibir_de
 from programas.services.bitacora import turno_vigente
 from programas.services.detalle_dispositivo import (
-    FILTRO_ORIGEN_EMERGENCIA,
-    POR_PAGINA_ESTADIAS,
-    contar_alojadas,
-    estadias_del_dispositivo,
     estado_edilicio,
     indicadores_de_plazas,
-    normalizar_filtros,
-    pildoras_de_estadias,
 )
 from programas.services.dispositivos import (
     CAP_EDITAR,
@@ -69,6 +63,14 @@ from programas.services.equipo_dispositivo import (
     permisos_del_equipo,
 )
 from programas.services.estadias import CAP_ADMITIR, CAP_EGRESAR, CAP_VER_CIUDADANO, puede_ingresar_persona
+from programas.services.estadias_listado import (
+    FILTRO_ORIGEN_EMERGENCIA,
+    POR_PAGINA_ESTADIAS,
+    contar_alojadas,
+    estadias_del_dispositivo,
+    normalizar_filtros,
+    pildoras_de_estadias,
+)
 from programas.services.ingreso import maneja_plazas, plazas_para_ingresar
 from programas.services.inspecciones import edificios_para_asignar, inspecciones_visibles
 from programas.services.kits import aviso_de_kits_por_recibir, url_de_kits_del_edificio
