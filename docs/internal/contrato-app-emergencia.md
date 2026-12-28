@@ -1557,3 +1557,28 @@ Los errores del alta salen **por campo** (`dni`, `nombre`, `apellido`, `sexo`, `
 **409 `INGRESO_CON_ARCHIVO`** `{"detail": "Este ingreso se hace desde el backoffice.", "code": "INGRESO_CON_ARCHIVO"}`: el formulario tiene un campo de archivo o firma **obligatorio** visible. La app no sube archivos en este paso (no hay estadía a la que adjuntarlos antes de confirmar), así que ese ingreso se hace en el backoffice; no se escribió nada. Los archivos opcionales se omiten y, aunque `respuestas` traiga una marca de «adjunto» para ellos, no se guarda (no hay archivo). Igual que `EGRESO_CON_FORMULARIO` (§15).
 
 **Atomicidad.** El alta de la persona, la estadía y las respuestas del formulario entran juntas o no entran: si algo falla (cama tomada, persona alojada, respuestas) no queda legajo huérfano ni estadía a medias.
+
+## 19. Personas sin documento (Cambio 707)
+
+Todo es aditivo: una app anterior sigue igual. El **código** (`MF97BA-1`) se acepta en cualquier campo `dni` de
+búsqueda o de reserva. Lo genera el servidor: sin señal, la app muestra «código pendiente».
+
+Dar de alta sin documento: `sin_documento: true`, `dni` vacío, `nombre`, `apellido`, `sexo`, `fecha_nacimiento` y
+`provincia_nacimiento` (nombre; `localidad_nacimiento` opcional) o `pais_nacimiento`. Si hay un legajo con el
+mismo apellido y fecha, 400 en `otra_persona`: se reenvía con `otra_persona: true`.
+
+| Dónde | Envío | Respuesta |
+|---|---|---|
+| `POST casos/` y la puerta (§13.10) | los campos de arriba | `codigo_sin_documento` |
+| `POST dispositivos/{d}/ingresar/` (§18.3) | los mismos, dentro de `persona_nueva` | — |
+| `GET …/ingreso/persona/?dni=` (§18.1) | DNI o código | `persona.codigo_sin_documento` |
+| Integrantes y tarjeta de la familia (§13.5, §13.2) | — | `persona`/`responsable` suman `codigo_sin_documento` |
+| Confirmar a una persona (§13.8) | en `ficha.datos_personales`, los mismos | ídem |
+| Reservar y prestar (§16) | DNI o código en `dni` | — |
+
+### Becas (`POST /api/becas/relevamientos/{id}/formularios/`)
+
+`datos_identificacion`: `{"sin_documento": true, "nombre", "apellido", "sexo", "fecha_nacimiento",
+"nacimiento": {"provincia", "localidad"?, "pais"?}}`, sin `dni`. El caso responde `ciudadano_codigo`: vacío
+mientras no tenga legajo. Si hay un legajo parecido, el caso queda sin legajo y lo resuelve «Validar manualmente».
+

@@ -24,7 +24,7 @@ from programas.models import (
     TipoCampo,
 )
 from programas.services.foto_campos import repetibles_de, todos_los_campos
-from programas.services.titular_sin_documento import crear_legajo_declarado, datos_sin_documento
+from programas.services.titular_sin_documento import crear_legajo_declarado, datos_sin_documento, legajos_candidatos
 
 
 def _filtro_canal(canal):
@@ -525,7 +525,9 @@ def _vincular_titular(formulario, *, solo_existente):
     """
     datos = formulario.datos_identificacion
     if datos_sin_documento(formulario):
-        return [] if solo_existente else _crear_titular_sin_documento(formulario)
+        # Con un legajo parecido elige quien revisa: recién su validación a mano crea otro.
+        espera = solo_existente or (not formulario.identidad_forzada and bool(legajos_candidatos(formulario)))
+        return [] if espera else _crear_titular_sin_documento(formulario)
     dni = datos.get("dni") if datos else None
     if formulario.ciudadano_id or not dni:
         return []

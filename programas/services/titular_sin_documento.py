@@ -11,7 +11,13 @@ from django.db.models import Q
 from django.utils.dateparse import parse_date
 
 from core.provincias import sin_tildes
-from legajos.services.sin_documento import crear_sin_documento, legajos_parecidos, lugar_por_nombre
+from legajos.services.sin_documento import (
+    LOCALIDAD_DE_OTRA_PROVINCIA,
+    crear_sin_documento,
+    legajos_parecidos,
+    lugar_por_nombre,
+    validar_datos,
+)
 from programas.models import Formulario
 from programas.services.personas import fecha_iso
 
@@ -46,6 +52,29 @@ def crear_legajo_declarado(datos):
             "pais": lugar.get("pais"),
         }
     )
+
+
+def errores_declarados(datos):
+    """``{campo: mensaje}`` de lo que impediría crear el legajo con lo declarado (la app de campo)."""
+    lugar = datos.get("nacimiento")
+    lugar = lugar if isinstance(lugar, dict) else {}
+    provincia, localidad = lugar_por_nombre(lugar.get("provincia"), lugar.get("localidad"))
+    errores = validar_datos(
+        {
+            "nombre": datos.get("nombre"),
+            "apellido": datos.get("apellido"),
+            "genero": datos.get("sexo"),
+            "fecha_nacimiento": _fecha(datos),
+            "provincia": provincia,
+            "localidad": localidad,
+            "pais": lugar.get("pais"),
+        }
+    )
+    if "genero" in errores or datos.get("sexo") not in (None, "", "F", "M", "X"):
+        errores["sexo"] = errores.pop("genero", "El sexo es F, M o X.")
+    if lugar.get("localidad") and provincia and localidad is None:
+        errores["localidad"] = LOCALIDAD_DE_OTRA_PROVINCIA
+    return errores
 
 
 def legajos_candidatos(formulario):

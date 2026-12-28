@@ -508,6 +508,7 @@ def _persona_de_la_fila(ciudadano):
         "id": ciudadano.pk,
         "nombre": ciudadano.apellido_nombre,
         "dni": ciudadano.dni_o_vacio,
+        "codigo_sin_documento": "" if ciudadano.dni else ciudadano.codigo_sin_documento or "",
         "documento": ciudadano.documento,
     }
 

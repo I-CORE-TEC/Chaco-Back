@@ -65,6 +65,7 @@ from programas.services.identidad import (
 from programas.services.inspecciones import CAP_RELEVAR
 from programas.services.padron import datos_de_fila, fila_padron, normalizar_dni
 from programas.services.respuestas import sincronizar_desde_legacy
+from programas.services.titular_sin_documento import marcar_si_se_repite
 from users.models import Profile
 
 logger = logging.getLogger(__name__)
@@ -455,6 +456,7 @@ def _completar_alta(formulario, relevamiento, datos_identificacion, definicion=N
         campo.revisar_carga(formulario, relevamiento, identidad=datos_identificacion),
     )
     resolver_ciudadano_offline(formulario)
+    marcar_si_se_repite(formulario)
 
 
 def _formulario_fresco(pk):

@@ -20,9 +20,11 @@ from programas.models import AdjuntoFormulario, Formulario, OrigenRequisito, Rel
 from programas.services import campo as servicio_campo
 from programas.services import respuestas as respuestas_servicio
 from programas.services.becas import CAPACIDAD_CATALOGOS, definicion_formulario, definicion_para_cliente
+from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 from programas.services.foto_campos import campos_de_loops
 from programas.services.padron import normalizar_dni
 from programas.services.personas import fecha_iso
+from programas.services.titular_sin_documento import errores_declarados
 
 MENSAJE_FECHA_INVALIDA = "La fecha de nacimiento no es una fecha válida."
 
@@ -145,6 +147,9 @@ class RelevamientoDetailSerializer(RelevamientoListSerializer):
 
 class FormularioSerializer(serializers.ModelSerializer):
     ciudadano_dni = serializers.CharField(source="ciudadano.dni_o_vacio", read_only=True)
+    ciudadano_codigo = serializers.SerializerMethodField(
+        help_text="Aditiva. El código del legajo de quien no tiene documento; vacío en los demás casos."
+    )
     ciudadano_nombre = serializers.CharField(source="ciudadano.nombre", read_only=True)
     ciudadano_apellido = serializers.CharField(source="ciudadano.apellido", read_only=True)
     client_uuid = serializers.UUIDField(required=False, allow_null=True)
@@ -174,6 +179,7 @@ class FormularioSerializer(serializers.ModelSerializer):
             "validado_renaper",
             "ciudadano",
             "ciudadano_dni",
+            "ciudadano_codigo",
             "ciudadano_nombre",
             "ciudadano_apellido",
             "datos_identificacion",
@@ -232,6 +238,10 @@ class FormularioSerializer(serializers.ModelSerializer):
             }
         return super().to_internal_value(data)
 
+    def get_ciudadano_codigo(self, formulario) -> str:
+        legajo = formulario.ciudadano if formulario.ciudadano_id else None
+        return "" if legajo is None or legajo.dni else legajo.codigo_sin_documento or ""
+
     def validate(self, attrs):
         relevamiento = self.context.get("relevamiento") or (self.instance.relevamiento if self.instance else None)
         foto = None
@@ -265,7 +275,7 @@ class FormularioSerializer(serializers.ModelSerializer):
         # Debe poder identificarse: ciudadano (en update) o datos_identificacion.
         if not self.instance:
             datos = attrs.get("datos_identificacion")
-            if not datos or not datos.get("dni"):
+            if not datos or not (datos.get("dni") or datos.get("sin_documento")):
                 raise serializers.ValidationError(
                     {"datos_identificacion": "Se requiere al menos el DNI en datos_identificacion."}
                 )
@@ -277,7 +287,13 @@ class FormularioSerializer(serializers.ModelSerializer):
         # con un DNI imposible no se puede arreglar después —no se lo puede
         # cruzar con el padrón, ni consultar en SIIS, ni unir a un legajo—.
         # El resto de lo que venga mal se acepta y se observa (`services.campo`).
-        if isinstance(datos, dict) and datos.get("dni") is not None:
+        if isinstance(datos, dict) and datos.get("sin_documento"):
+            if datos.get("dni"):
+                raise rechazo_legible({"datos_identificacion": {"dni": DNI_Y_SIN_DOCUMENTO}}, DNI_Y_SIN_DOCUMENTO)
+            datos["dni"] = ""
+            if errores := errores_declarados(datos):
+                raise rechazo_legible({"datos_identificacion": errores}, " ".join(errores.values()))
+        elif isinstance(datos, dict) and datos.get("dni") is not None:
             try:
                 datos["dni"] = validar_dni_ingresado(datos.get("dni"))
             except DjangoValidationError as error:

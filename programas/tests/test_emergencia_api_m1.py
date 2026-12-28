@@ -65,7 +65,14 @@ class EnviarCasoTests(BaseApiEmergencia):
         self.assertEqual(sorted(respuesta.json()), CLAVES_CASO_CREADO)
         self.assertEqual(
             respuesta.json(),
-            {"id": caso.pk, "numero": caso.numero, "prioridad": "MEDIA", "total_declarado": 5, "ya_tenia_caso": False},
+            {
+                "id": caso.pk,
+                "numero": caso.numero,
+                "prioridad": "MEDIA",
+                "total_declarado": 5,
+                "ya_tenia_caso": False,
+                "codigo_sin_documento": "",
+            },
         )
         # RN-1.10: nace NUEVO, sin tomar, de territorio, a nombre del agente.
         self.assertEqual(
