@@ -72,8 +72,15 @@ def caso_en_convocatoria(convocatoria, dni):
 
 
 def caso_del_mismo_legajo(formulario):
-    """Otro caso del titular en la misma convocatoria, por legajo o por DNI (RN-P5), o ``None``."""
-    otros = _formularios_que_ocupan_el_dni(formulario.relevamiento.convocatoria).exclude(pk=formulario.pk)
+    """Otro caso del titular en la misma convocatoria, por legajo o por DNI (RN-P5), o ``None``.
+
+    Uno marcado como repetido de **este** no cuenta: marcados los dos entre sí, ninguno se resuelve.
+    """
+    otros = (
+        _formularios_que_ocupan_el_dni(formulario.relevamiento.convocatoria)
+        .exclude(pk=formulario.pk)
+        .exclude(duplicado_de=formulario)
+    )
     dni = formulario.ciudadano.dni
     return otros.filter(ciudadano=formulario.ciudadano).order_by("pk").first() or (
         otros.filter(dni_titular=dni).order_by("pk").first() if dni else None

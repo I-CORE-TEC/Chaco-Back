@@ -25,6 +25,7 @@ from programas.models import Formulario, TracaFormulario
 from programas.services.cupo import motivo_bloqueo_aprobacion
 from programas.services.firma import normalizar_firmante, texto_del_firmante
 from programas.services.padron import cargar_padron
+from programas.services.resolucion_caso import resolver_duplicado
 from programas.services.respuestas import sincronizar_desde_legacy
 from programas.services.titular_sin_documento import marcar_si_se_repite
 from programas.services.validacion_manual import validar_identidad_a_mano
@@ -219,6 +220,34 @@ class RevisionTests(_Base):
 
         self.assertTrue(self.caso.conflicto_duplicado)
         self.assertEqual(self.caso.duplicado_de, previo)
+
+    def _validar_primero_el_repetido(self):
+        """El segundo caso, que el link marcó contra ``self.caso``, se valida antes y crea el legajo."""
+        repetido = Formulario.objects.create(
+            relevamiento=self.relevamiento, datos_identificacion=self.caso.datos_identificacion
+        )
+        marcar_si_se_repite(repetido)
+        usuario = get_user_model().objects.get(username="revisor")
+        validar_identidad_a_mano(repetido, usuario, "Se presentó en la oficina")
+        repetido.refresh_from_db()
+        self.assertEqual(repetido.duplicado_de, self.caso)
+        return repetido, usuario
+
+    def test_dos_casos_no_quedan_marcados_uno_contra_el_otro(self):
+        repetido, _usuario = self._validar_primero_el_repetido()
+
+        self._validar(legajo=repetido.ciudadano_id)
+
+        self.assertEqual(self.caso.ciudadano, repetido.ciudadano)
+        self.assertIsNone(self.caso.duplicado_de)
+
+    def test_un_repetido_ya_descartado_no_vuelve_a_marcar(self):
+        repetido, usuario = self._validar_primero_el_repetido()
+        resolver_duplicado(repetido, "conservar_previo", usuario)
+
+        self._validar(legajo=repetido.ciudadano_id)
+
+        self.assertFalse(self.caso.conflicto_duplicado)
 
     def test_validar_con_el_caso_ya_validado_por_otro_no_pisa_el_legajo(self):
         previo = Ciudadano.objects.create(

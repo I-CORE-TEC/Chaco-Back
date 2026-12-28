@@ -38,7 +38,8 @@ def validar_identidad_a_mano(formulario, usuario, motivo, legajo_id=None):
     )
     cambios = [("Validación de identidad", "Pendiente", f"Validada manualmente — {motivo}")]
     if legajo_id and not formulario.ciudadano_id:
-        cambios += _vincular(formulario, Ciudadano.objects.get(pk=legajo_id))
+        # Con el legajo tomado, quien lo vincule a la vez a otro caso espera y ve este.
+        cambios += _vincular(formulario, Ciudadano.objects.select_for_update().get(pk=legajo_id))
     elif not formulario.ciudadano_id:
         # Un caso del link sin legajo lo crea acá, con lo declarado que el operador da por bueno.
         resolver_ciudadano_offline(formulario)
