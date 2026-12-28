@@ -45,7 +45,15 @@ def _ultimo_numero(base):
     return max((int(codigo.rsplit("-", 1)[1]) for codigo in codigos), default=0)
 
 
-def _errores(datos):
+def _limpiar(datos):
+    limpio = {campo: datos.get(campo) for campo in ("genero", "fecha_nacimiento", "provincia", "localidad")}
+    limpio.update({campo: " ".join(str(datos.get(campo) or "").split()) for campo in ("nombre", "apellido", "pais")})
+    return limpio
+
+
+def validar_datos(datos):
+    """``{campo: mensaje}`` de lo que falta o no sirve para dar el alta. Vacío si está bien."""
+    datos = _limpiar(datos)
     errores = {}
     for campo in ("nombre", "apellido"):
         if not datos[campo]:
@@ -69,27 +77,35 @@ def _errores(datos):
         errores["provincia"] = OBLIGATORIO
     elif sigla_de_provincia(provincia.nombre) is None:
         errores["provincia"] = PROVINCIA_SIN_SIGLA
-    if not localidad:
-        errores["localidad"] = OBLIGATORIO
-    elif provincia and (localidad.municipio is None or localidad.municipio.provincia_id != provincia.pk):
+    # Sin localidad se puede: el catálogo no las tiene todas (Santiago del Estero trae dos).
+    if localidad and provincia and (localidad.municipio is None or localidad.municipio.provincia_id != provincia.pk):
         errores["localidad"] = LOCALIDAD_DE_OTRA_PROVINCIA
     return errores
+
+
+def legajos_parecidos(apellido, fecha_nacimiento):
+    """Los legajos con ese apellido y esa fecha de nacimiento, tengan DNI o no.
+
+    El nombre no se compara: suele venir abreviado o con otro orden. Las tildes se sacan en
+    Python porque no todos los motores las ignoran igual.
+    """
+    buscado = sin_tildes(apellido).strip().lower()
+    candidatos = Ciudadano.objects.filter(activo=True, fecha_nacimiento=fecha_nacimiento).order_by("nombre", "pk")
+    return [persona for persona in candidatos if sin_tildes(persona.apellido).strip().lower() == buscado]
 
 
 def crear_sin_documento(datos):
     """Da de alta el legajo y le asigna el código. Devuelve el `Ciudadano`.
 
     ``datos``: ``nombre``, ``apellido``, ``genero``, ``fecha_nacimiento`` (`date`) y el lugar
-    de nacimiento, que es ``provincia`` más ``localidad`` (instancias) o ``pais`` (texto) si
-    nació afuera. Lo que falta o no sirve sale como `ValidationError` por campo.
+    de nacimiento, que es ``provincia`` y, si figura en el catálogo, ``localidad`` (instancias), o ``pais`` (texto)
+    si nació afuera. Lo que falta o no sirve sale como `ValidationError` por campo.
 
-    No busca si la persona ya tiene un legajo: eso lo resuelve quien la llama, porque un
-    link público no puede revelarlo y el backoffice sí.
+    No busca si la persona ya tiene un legajo (`legajos_parecidos`): eso lo resuelve quien la
+    llama, porque un link público no puede revelarlo y el backoffice sí.
     """
-    limpio = {campo: datos.get(campo) for campo in ("genero", "fecha_nacimiento", "provincia", "localidad")}
-    limpio.update({campo: " ".join(str(datos.get(campo) or "").split()) for campo in ("nombre", "apellido", "pais")})
-    errores = _errores(limpio)
-    if errores:
+    limpio = _limpiar(datos)
+    if errores := validar_datos(limpio):
         raise ValidationError(errores)
 
     persona = Ciudadano(

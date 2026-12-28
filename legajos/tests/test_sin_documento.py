@@ -125,10 +125,10 @@ class CrearSinDocumentoTests(TestCase):
         persona = crear_sin_documento(self.datos(provincia=None, localidad=None, pais="Paraguay"))
         self.assertEqual((persona.codigo_sin_documento, persona.pais_nacimiento), ("MF97EX-1", "Paraguay"))
 
-    def test_todos_los_datos_son_obligatorios(self):
+    def test_todos_los_datos_son_obligatorios_menos_la_localidad(self):
         self.assertEqual(
             self.errores(nombre=" ", apellido="", genero="", fecha_nacimiento=None, provincia=None, localidad=None),
-            {"nombre", "apellido", "genero", "fecha_nacimiento", "provincia", "localidad"},
+            {"nombre", "apellido", "genero", "fecha_nacimiento", "provincia"},
         )
 
     def test_un_nombre_sin_letras_no_sirve(self):

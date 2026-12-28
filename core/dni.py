@@ -120,6 +120,20 @@ def es_codigo_sin_documento(valor):
     return bool(_CODIGO_SIN_DOCUMENTO.fullmatch(str(valor or "")))
 
 
+#: Lo mínimo para tomar una búsqueda como código: iniciales y año. Ningún nombre ni DNI se escribe así.
+_INICIO_DE_CODIGO = re.compile(r"[A-Z]{2}[0-9]{2}([A-Z]|[A-Z]{2}(-[0-9]*)?)?")
+
+
+def inicio_de_codigo_sin_documento(texto):
+    """Lo buscado, listo para un ``startswith``, si es un código entero o empezado; si no, ``""``.
+
+    Los buscadores preguntan esto antes de mirar la columna: sumarla con un ``OR`` a la búsqueda
+    por nombre la sacaría del índice en todas las demás.
+    """
+    texto = str(texto or "").strip().upper()
+    return texto if _INICIO_DE_CODIGO.fullmatch(texto) else ""
+
+
 def documento_de(dni, codigo):
     """Con qué se identifica a la persona: su DNI o, si no tiene, su código."""
     return dni or codigo or ""

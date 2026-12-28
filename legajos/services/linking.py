@@ -102,6 +102,7 @@ def annotate_legajo_link_data(queryset):
         linked_ciudadano_nombre=Subquery(inscripciones.values("ciudadano__nombre")[:1]),
         linked_ciudadano_apellido=Subquery(inscripciones.values("ciudadano__apellido")[:1]),
         linked_ciudadano_dni=Subquery(inscripciones.values("ciudadano__dni")[:1]),
+        linked_ciudadano_codigo=Subquery(inscripciones.values("ciudadano__codigo_sin_documento")[:1]),
         linked_programa_nombre=Subquery(inscripciones.values("programa__nombre")[:1]),
     )
 

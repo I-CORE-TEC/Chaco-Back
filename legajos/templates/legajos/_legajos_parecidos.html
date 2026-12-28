@@ -1,0 +1,8 @@
+{# Los legajos que se parecen al que se está por crear. Sin `ciudadano.ver` no se dice de quién son. #}
+{% if puede_ver %}
+<ul class="mt-2 space-y-1">
+  {% for persona in parecidos %}
+  <li><a href="{% url 'legajos:ciudadano_detalle' persona.pk %}" target="_blank" rel="noopener" class="font-medium underline text-fg-warning">{{ persona.nombre_completo }}</a> · {{ persona.documento_rotulado }}</li>
+  {% endfor %}
+</ul>
+{% endif %}

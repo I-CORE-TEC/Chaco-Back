@@ -4,6 +4,7 @@ import logging
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
@@ -20,6 +21,7 @@ from ..forms import (
     CiudadanoManualForm,
     CiudadanoUpdateForm,
     ConsultaRenaperForm,
+    SinDocumentoForm,
 )
 from ..models import Ciudadano
 from ..selectors import (
@@ -28,6 +30,7 @@ from ..selectors import (
     get_ciudadanos_queryset,
 )
 from ..services import CiudadanosService
+from ..services.sin_documento import crear_sin_documento, legajos_parecidos
 
 logger = logging.getLogger("core.requests")
 
@@ -235,6 +238,39 @@ class CiudadanoManualView(CapacidadRequeridaMixin, LoginRequiredMixin, CreateVie
         import time
 
         return redirect(f"{self.success_url}?t={int(time.time())}")
+
+
+class CiudadanoSinDocumentoView(CapacidadRequeridaMixin, LoginRequiredMixin, FormView):
+    """Alta de quien no tiene documento: queda con un código propio (Cambio 701)."""
+
+    capacidades_requeridas = "ciudadano.crear"
+    template_name = "legajos/ciudadano_sin_documento_form.html"
+    form_class = SinDocumentoForm
+
+    def form_valid(self, form):
+        # Sin DNI no hay unicidad que frene la segunda ficha de la misma persona: se avisa y
+        # decide quien carga. Se confirma sobre los que vio, por si cambia los datos después.
+        datos = form.cleaned_data
+        parecidos = legajos_parecidos(datos["apellido"], datos["fecha_nacimiento"])
+        vistos = set(self.request.POST.get("parecidos_vistos", "").split(","))
+        if not {str(persona.pk) for persona in parecidos} <= vistos:
+            return self.render_to_response(
+                self.get_context_data(
+                    form=form,
+                    parecidos=parecidos,
+                    parecidos_vistos=",".join(str(persona.pk) for persona in parecidos),
+                    puede_ver=puede(self.request.user, "ciudadano.ver"),
+                )
+            )
+        try:
+            persona = crear_sin_documento(form.datos_de_alta())
+        except ValidationError as error:
+            form.add_error(None, error)
+            return self.form_invalid(form)
+        messages.success(self.request, f"Legajo creado con el código {persona.codigo_sin_documento}")
+        if not puede(self.request.user, "ciudadano.ver"):
+            return redirect("legajos:ciudadano_sin_documento")
+        return redirect("legajos:ciudadano_detalle", pk=persona.pk)
 
 
 class CiudadanoConfirmarView(CapacidadRequeridaMixin, LoginRequiredMixin, CreateView):

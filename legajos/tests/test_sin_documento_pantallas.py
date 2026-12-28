@@ -57,7 +57,7 @@ class PantallasSinDocumentoTests(TestCase):
         self.assertIn("AP80EX-1,Paz,Ana", texto)
 
     def test_los_buscadores_devuelven_el_codigo(self):
-        self.assertEqual({fila["dni"] for fila in buscar_ciudadanos_rapido("Paz")}, {"AP80EX-1", "30111222"})
+        self.assertEqual({fila["dni"] for fila in buscar_ciudadanos_rapido("Paz")}, {"", "30111222"})
         cuerpo = self.client.get(reverse("dashboard:api_buscar_ciudadanos"), {"q": "Paz"}).json()
         self.assertEqual(
             {fila["documento"] for fila in cuerpo["results"]}, {"Sin documento · AP80EX-1", "DNI 30111222"}

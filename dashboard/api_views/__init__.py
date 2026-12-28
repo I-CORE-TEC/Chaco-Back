@@ -30,6 +30,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from core.api_permissions import BackofficeAutenticado, RequiereCapacidad
+from core.dni import inicio_de_codigo_sin_documento
 from legajos.models import AlertaCiudadano, Ciudadano
 from legajos.services.filtros_usuario import FiltrosUsuarioService
 from programas.models import DerivacionPrograma, InscripcionPrograma
@@ -119,7 +120,7 @@ def _calcular_metricas_dashboard():
             "q",
             OpenApiTypes.STR,
             OpenApiParameter.QUERY,
-            description="Prefijo de DNI (solo dígitos) o de nombre/apellido. Mínimo 3 caracteres.",
+            description="Prefijo de DNI (solo dígitos), de código sin documento o de nombre/apellido. Mínimo 3 caracteres.",
         )
     ],
     responses={
@@ -164,6 +165,8 @@ def buscar_ciudadanos(request):
         # del padrón por cada tecla del typeahead.
         if query.isdigit():
             filtro = Q(dni__startswith=query)
+        elif codigo := inicio_de_codigo_sin_documento(query):
+            filtro = Q(codigo_sin_documento__startswith=codigo)
         else:
             filtro = Q(nombre__istartswith=query) | Q(apellido__istartswith=query)
         coincidencias = list(
