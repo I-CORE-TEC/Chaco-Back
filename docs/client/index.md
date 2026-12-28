@@ -140,15 +140,6 @@ flowchart LR
     |---|---|
     | Stack, capas y decisiones técnicas | [Arquitectura](architecture.md) |
     | Versión activa y backlog | [Versiones](versiones/index.md) |
-    | Estimar requerimientos | [Plantilla de estimación](templates/estimacion.md) |
-
-=== ":material-checkbox-marked-circle-outline: QA y validación"
-
-    | Para qué | Ir a |
-    |---|---|
-    | Diseñar casos de prueba base | [Caso de prueba base](templates/caso-prueba-base.md) |
-    | Registrar ejecuciones | [Instancia de prueba](templates/instancia-prueba.md) |
-    | Cerrar la ronda de testing | [Reporte de pruebas](templates/reporte-pruebas.md) |
 
 ---
 
