@@ -2,7 +2,8 @@
 
 from django import forms
 
-from core.dni import validar_dni_ingresado
+from core.dni import SIN_DOCUMENTO, validar_dni_ingresado
+from legajos.forms.sin_documento import SinDocumentoForm
 
 # La traducción campo → field vive en `programas.forms_dinamicos` desde que la usa también
 # el formulario de un tipo de dispositivo (P17). Se re-exporta: la importan los tests.
@@ -18,12 +19,15 @@ from programas.forms_dinamicos import (  # noqa: F401
     es_firma,
     valor_de_firma,
 )
+from programas.models import OrigenRequisito
 from programas.services.catalogo_geografico import localidad_pertenece
 from programas.services.foto_campos import es_repetible
 from programas.services.personas import fecha_iso
 from programas.services.respuestas import aplicar, foto_definicion, legible, planos_de
 
 INPUT_CLASS = "nodo-field w-full"
+
+ORIGEN_SIN_DOCUMENTO = "sin_documento"
 
 
 class InscripcionPaso1Form(forms.Form):
@@ -59,6 +63,36 @@ class InscripcionPaso1Form(forms.Form):
         return sexo
 
 
+class InscripcionSinDocumentoForm(SinDocumentoForm):
+    """El paso 1 de quien no tiene documento (Cambio 702): los datos con los que después se arma su código."""
+
+    captcha = InscripcionPaso1Form.base_fields["captcha"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # El portal no carga Alpine: el lugar de nacimiento lo muestra el script de la pantalla.
+        self.fields["nacio_en"].widget.attrs.pop("x-model", None)
+
+    def identificacion(self):
+        """Lo que guarda la sesión, con la misma forma que la identificación por DNI."""
+        datos = self.cleaned_data
+        return {
+            "dni": "",
+            "sexo": datos["genero"],
+            "datos": {
+                "nombre": " ".join(datos["nombre"].split()),
+                "apellido": " ".join(datos["apellido"].split()),
+                "fecha_nacimiento": datos["fecha_nacimiento"].isoformat(),
+            },
+            "origen": ORIGEN_SIN_DOCUMENTO,
+            "nacimiento": {
+                "provincia": datos["provincia"].nombre if datos["provincia"] else "",
+                "localidad": datos["localidad"].nombre if datos["localidad"] else "",
+                "pais": datos["pais"],
+            },
+        }
+
+
 class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
     """Paso 2 del link: el formulario **tal como lo diseñó la convocatoria**
     (Cambio 58, task #345).
@@ -87,9 +121,12 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
         self.identificacion = identificacion
         # "personas" (Base de Personas) y "padron" (Cambio 57) traen la
         # identidad validada: no se le vuelve a pedir a la persona.
-        self.es_manual = identificacion.get("origen") not in ("personas", "padron")
+        # Quien no tiene documento ya los escribió en el paso 1 (Cambio 702).
+        self.sin_documento = identificacion.get("origen") == ORIGEN_SIN_DOCUMENTO
+        self.es_manual = identificacion.get("origen") not in ("personas", "padron", ORIGEN_SIN_DOCUMENTO)
         self.fijas = {}  # clave → valor que ya sabemos del paso 1
         self.obligatorios = {}  # clave → bool (lo exige clean() si quedó visible)
+        self._sin_dni = set()  # claves de DNI que se pueden responder con «No tiene documento»
         self._ocultos = set()
         self._campos = []  # [(clave, item)] de los que son fields
         self._grupos = []
@@ -161,7 +198,19 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
         self._campos.append((clave, item))
         fila["obligatorio"] = obligatorio
         fila["bound"] = self[clave]
+        if origen == OrigenRequisito.PERSONA_VINCULADA and vinculo == "dni":
+            self._sin_dni.add(clave)
+            self.fields[self.nombre_sin_dni(clave)] = forms.BooleanField(
+                label="No tiene documento",
+                required=False,
+                widget=forms.CheckboxInput(attrs={"data-sin-documento": "1"}),
+            )
+            fila["sin_dni"] = self[self.nombre_sin_dni(clave)]
         return fila
+
+    @staticmethod
+    def nombre_sin_dni(clave):
+        return f"{clave}__sin_documento"
 
     def _campo_de_celda(self, item, nombre, guardada, prototipo):
         """Una celda de un loop: en un loop solo van preguntas sin vínculo (RN-L2), así que
@@ -192,7 +241,7 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
         if origen != "legajo":
             return None
         if vinculo == "dni":
-            return self.identificacion.get("dni") or None
+            return SIN_DOCUMENTO if self.sin_documento else self.identificacion.get("dni") or None
         if vinculo == "genero":
             return self.identificacion.get("sexo") or None
         if self.es_manual:
@@ -280,6 +329,7 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
             self.errors.pop("gps_lat", None)
             self.errors.pop("gps_lng", None)
             cleaned["gps_lat"] = cleaned["gps_lng"] = None
+        self._resolver_sin_dni(cleaned)
         _visibles, ocultos, efectivas = aplicar(self.foto, self._respuestas_de(cleaned))
         self._ocultos = ocultos
         self._efectivas = efectivas
@@ -290,7 +340,7 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
                 self.errors.pop(clave, None)
                 continue
             valor = cleaned.get(clave)
-            if (item.get("vinculo") or "") == "dni" and valor:
+            if (item.get("vinculo") or "") == "dni" and valor and valor != SIN_DOCUMENTO:
                 try:
                     valor = cleaned[clave] = validar_dni_ingresado(valor)
                 except forms.ValidationError as error:
@@ -303,6 +353,17 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
         self._validar_localidades(cleaned, ocultos)
         self._validar_localidades_de_filas(cleaned)
         return cleaned
+
+    def _resolver_sin_dni(self, cleaned):
+        """«No tiene documento» es la respuesta del campo DNI (Cambio 702)."""
+        for clave in self._sin_dni:
+            marcado = cleaned.pop(self.nombre_sin_dni(clave), False)
+            if cleaned.get(clave) == SIN_DOCUMENTO and not marcado:
+                cleaned[clave] = "?"  # el texto escrito a mano no vale como marca: que falle como DNI
+            elif marcado and cleaned.get(clave):
+                self.add_error(clave, "Cargá el DNI o marcá que no tiene documento, no las dos cosas.")
+            elif marcado:
+                cleaned[clave] = SIN_DOCUMENTO
 
     def _validar_localidades_de_filas(self, cleaned):
         """La Localidad de una fila contra la Provincia de **esa** fila (Cambio 418)."""

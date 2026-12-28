@@ -42,7 +42,7 @@
                 <span class="text-body-subtle font-normal">({{ formulario.ciudadano.documento }})</span>
               {% elif formulario.datos_identificacion %}
                 {{ formulario.datos_identificacion.nombre }} {{ formulario.datos_identificacion.apellido }}
-                <span class="text-body-subtle font-normal">({{ formulario.datos_identificacion.dni }})</span>
+                <span class="text-body-subtle font-normal">({{ formulario.datos_identificacion.dni|default:"sin documento" }})</span>
               {% else %}
                 <span class="text-body-subtle font-normal">Sin ciudadano vinculado</span>
               {% endif %}

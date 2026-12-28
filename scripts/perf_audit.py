@@ -170,6 +170,8 @@ def datos_paso2(definicion, indice):
             )
         elif vinculo in RESPUESTAS_PROTEGIDAS:
             datos[nombre] = RESPUESTAS_PROTEGIDAS[vinculo]
+        elif isinstance(campo, forms.BooleanField) and not campo.required:
+            continue  # Una casilla opcional se manda destildada: «No tiene documento» contradice el DNI.
         elif isinstance(campo, forms.DateField):
             datos[nombre] = "1990-01-01"
         elif isinstance(campo, forms.EmailField):

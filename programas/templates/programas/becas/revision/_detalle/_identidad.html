@@ -22,7 +22,7 @@
             {% if formulario.ciudadano %}
               {{ formulario.ciudadano.documento }}
             {% elif formulario.datos_identificacion %}
-              {{ formulario.datos_identificacion.dni }} {% if not formulario.validado_renaper %}<span class="text-body-subtle">· sin legajo hasta validar la identidad</span>{% endif %}
+              {{ formulario.datos_identificacion.dni|default:"Sin documento" }} {% if not formulario.validado_renaper %}<span class="text-body-subtle">· sin legajo hasta validar la identidad</span>{% endif %}
             {% else %}
               <span class="text-body-subtle">—</span>
             {% endif %}
@@ -31,7 +31,9 @@
         <div>
           <dt class="text-body-subtle text-xs uppercase tracking-wide font-semibold mb-1">Sexo</dt>
           <dd class="text-sm">
-            {% if tiene_dni %}
+            {% if titular_sin_documento %}
+              <span class="text-heading font-medium">{{ sexo_display }}</span>
+            {% elif tiene_dni %}
               {% if sexo_protegido %}
                 <span class="text-heading font-medium">{{ sexo_display }}</span>
               {% elif puede_revalidar_renaper %}
@@ -95,7 +97,9 @@
               <span class="badge badge-warning">Pendiente</span>
               {% if puede_revalidar_renaper %}
               <div class="flex flex-wrap items-center gap-2 mt-2">
-                {% if gran_base_activa %}
+                {% if titular_sin_documento %}
+                {% comment %}Sin DNI no hay fuente que consultar: solo se valida a mano.{% endcomment %}
+                {% elif gran_base_activa %}
                 <form method="post" action="{% url 'becas:formulario_revalidar_renaper' formulario.pk %}{{ next_qs }}">
                   {% csrf_token %}
                   <button type="submit" class="btn-nodo btn-tertiary btn-sm"><i class="fas fa-rotate"></i> Revalidar</button>
@@ -106,7 +110,7 @@
                   <i class="fas fa-rotate"></i> Revalidar
                 </button>
                 {% endif %}
-                {% if convocatoria_tiene_padron %}
+                {% if convocatoria_tiene_padron and not titular_sin_documento %}
                 <form method="post" action="{% url 'becas:formulario_validar_padron' formulario.pk %}{{ next_qs }}">
                   {% csrf_token %}
                   <button type="submit" class="btn-nodo btn-tertiary btn-sm"><i class="fas fa-file-excel"></i> Validar contra el padrón</button>
@@ -116,7 +120,9 @@
                   <i class="fas fa-user-check"></i> Validar manualmente
                 </button>
               </div>
-              {% if not gran_base_activa %}
+              {% if titular_sin_documento %}
+              <p class="text-xs text-body-subtle mt-1">No tiene documento: al validarla se le crea el legajo con un código propio.</p>
+              {% elif not gran_base_activa %}
               <p class="text-xs text-body-subtle mt-1">Base de Personas está desactivada por configuración: la identidad se resuelve con el padrón de la convocatoria.</p>
               {% endif %}
               {% endif %}

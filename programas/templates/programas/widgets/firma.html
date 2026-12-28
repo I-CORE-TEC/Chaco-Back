@@ -5,7 +5,7 @@ el recuadro no dibuja y el campo queda sin firmar: el servidor lo trata como no 
 `firmante_guardado` es «Ana Gómez · DNI … · fecha» de una firma ya cargada: firmar de nuevo la reemplaza.{% endcomment %}
 {% load static %}<div class="nodo-firma space-y-3" data-firma>
   {% if widget.firmante_guardado %}<p class="text-xs text-body-subtle"><i class="fas fa-signature" aria-hidden="true"></i> Ya firmó: {{ widget.firmante_guardado }}. Firmá de nuevo solo si la querés reemplazar.</p>{% endif %}
-  {% with trazo=widget.subwidgets.0 nombre=widget.subwidgets.1 dni=widget.subwidgets.2 %}
+  {% with trazo=widget.subwidgets.0 nombre=widget.subwidgets.1 dni=widget.subwidgets.2 sin_documento=widget.subwidgets.3 %}
   <div class="nodo-firma__lienzo rounded-lg border border-base bg-white">
     <canvas class="nodo-firma__canvas" width="600" height="200" role="img" aria-label="Recuadro para firmar con el dedo o el mouse" data-firma-canvas></canvas>
   </div>
@@ -22,6 +22,7 @@ el recuadro no dibuja y el campo queda sin firmar: el servidor lo trata como no 
     <div>
       <label for="{{ dni.attrs.id }}" class="block text-xs font-medium text-heading mb-1">DNI</label>
       {% include dni.template_name with widget=dni %}
+      <div class="nodo-checks mt-2"><div><label for="{{ sin_documento.attrs.id }}">{% include sin_documento.template_name with widget=sin_documento %} No tiene documento</label></div></div>
     </div>
   </div>
   {% endwith %}

@@ -194,6 +194,8 @@ def _motivo_bloqueo_identidad(formulario):
     y la de oficio: identidad validada y ciudadano con DNI. ``None`` si pasa."""
     if not formulario.validado_renaper:
         return "La identidad debe estar validada antes de aprobar."
+    if formulario.ciudadano_id and formulario.ciudadano.codigo_sin_documento and not formulario.ciudadano.dni:
+        return "La persona no tiene documento: cargale el DNI en su legajo antes de aprobar."
     if not formulario.ciudadano_id or not formulario.ciudadano.dni:
         return "El formulario debe tener un ciudadano con DNI vinculado."
     return None

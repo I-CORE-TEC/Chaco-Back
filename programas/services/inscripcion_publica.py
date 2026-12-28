@@ -37,6 +37,7 @@ from programas.services.becas import (
 from programas.services.padron import esta_habilitado
 from programas.services.personas import fecha_iso
 from programas.services.respuestas import identidad_desde_respuestas, legacy_desde_respuestas
+from programas.services.titular_sin_documento import caso_de_la_misma_persona
 from users.services.correo import contexto_pie
 
 
@@ -174,7 +175,10 @@ def _insertar_formulario(rel, identificacion, form, client_uuid):
     if not esta_habilitado(rel, dni, identificacion.get("sexo", "")):
         raise InscripcionNoHabilitada()
 
-    if es_validado:
+    sin_documento = origen == "sin_documento"
+    duplicado_de = caso_de_la_misma_persona(convocatoria, datos_basicos) if sin_documento else None
+
+    if es_validado or sin_documento:
         nombre = datos_basicos.get("nombre", "")
         apellido = datos_basicos.get("apellido", "")
         fecha_nacimiento = fecha_iso(datos_basicos.get("fecha_nacimiento")) or identidad_respondida.get(
@@ -212,7 +216,10 @@ def _insertar_formulario(rel, identificacion, form, client_uuid):
             "origen": origen if es_validado else "manual",
             # Localidad del padrón: solo para completar el legajo.
             "localidad_id": datos_basicos.get("localidad_id") if es_validado else None,
+            **({"sin_documento": True, "nacimiento": identificacion["nacimiento"]} if sin_documento else {}),
         },
+        conflicto_duplicado=duplicado_de is not None,
+        duplicado_de=duplicado_de,
         client_uuid=client_uuid,
         capturado_en=timezone.now(),
         created_by=None,

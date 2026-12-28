@@ -2051,6 +2051,8 @@ class ContextoDetalleTests(_BaseRevisionTest):
             "version_vigente",
             "volver_label",
             "volver_url",
+            # Cambio 702: titular sin documento y todavía sin legajo; solo se valida a mano.
+            "titular_sin_documento",
         }
     )
 

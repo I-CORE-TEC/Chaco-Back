@@ -40,6 +40,13 @@ cantidad de filas (`eq`, `ne`, `lt`, `gt`, `le`, `ge`). Es la misma semántica q
 Mantiene el shell de inscripción, el buscador con píldoras (`static/custom/js/nodo-buscador.js`)
 para los selectores largos y los tokens del portal. Light-only.
 
+## Paso 1 sin documento (Cambio 702)
+
+`portal/templates/portal/inscripcion/paso1_sin_documento.html`, en la misma URL del paso 1 con
+`?sin_documento=1`. Se llega con el enlace «No tengo documento» de `paso1.html`, que no se ofrece si la
+convocatoria tiene padrón. Los dos comparten `_errores_paso1.html` y `_captcha.html`. Nunca dice si la
+persona ya tiene un legajo.
+
 ## Reglas de la superficie
 
 - Un solo `<h1>`, el del `panel_titulo` del shell.

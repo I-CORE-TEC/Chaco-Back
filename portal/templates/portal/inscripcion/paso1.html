@@ -20,16 +20,7 @@
         <form method="post" novalidate>
             {% csrf_token %}
 
-            {% if form.non_field_errors %}
-                <div class="mb-4 p-3 flex items-start gap-2 text-sm" style="background: var(--bg-danger-soft); border: 1px solid var(--border-danger-subtle); border-radius: var(--radius-lg); color: var(--text-fg-danger);" role="alert">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0; margin-top:2px;">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"></path>
-                    </svg>
-                    <div>
-                        {% for error in form.non_field_errors %}<p class="m-0">{{ error }}</p>{% endfor %}
-                    </div>
-                </div>
-            {% endif %}
+            {% include "portal/inscripcion/_errores_paso1.html" %}
 
             <div class="space-y-4">
                 <div>
@@ -52,21 +43,7 @@
                     {% endfor %}
                 </div>
 
-                <div class="p-4" style="background: var(--bg-secondary); border: 1px solid var(--border-base); border-radius: var(--radius-lg);">
-                    {% if captcha_tipo == "recaptcha" %}
-                    <p class="block text-sm font-semibold mb-2" style="color: var(--text-heading);">Verificación de seguridad <span style="color: var(--text-fg-danger);">*</span></p>
-                    <div class="g-recaptcha" data-sitekey="{{ recaptcha_site_key }}"></div>
-                    {% else %}
-                    <label for="{{ form.captcha.id_for_label }}" class="block text-sm font-semibold mb-1" style="color: var(--text-heading);">
-                        {{ captcha_pregunta }} <span style="color: var(--text-fg-danger);">*</span>
-                    </label>
-                    <p class="text-xs mb-2" style="color: var(--text-body-subtle);">Respondé para confirmar que no sos un robot.</p>
-                    {{ form.captcha }}
-                    {% endif %}
-                    {% for error in form.captcha.errors %}
-                        <p class="text-xs mt-1" style="color: var(--text-fg-danger);">{{ error }}</p>
-                    {% endfor %}
-                </div>
+                {% include "portal/inscripcion/_captcha.html" %}
             </div>
 
             <button type="submit" class="btn-nodo btn-brand btn-lg w-full mt-6">
@@ -76,6 +53,10 @@
                 </svg>
             </button>
         </form>
+
+        {% if ofrece_sin_documento %}
+        <a href="?sin_documento=1" class="btn-nodo btn-tertiary btn-lg w-full mt-3">No tengo documento</a>
+        {% endif %}
     </div>
 
     <p class="text-xs mt-4 flex items-start gap-2" style="color: var(--text-body-subtle);">

@@ -24,6 +24,7 @@ from programas.models import (
     TipoCampo,
 )
 from programas.services.foto_campos import repetibles_de, todos_los_campos
+from programas.services.titular_sin_documento import crear_legajo_declarado, datos_sin_documento
 
 
 def _filtro_canal(canal):
@@ -509,12 +510,22 @@ def completar_identidad(ciudadano, nuevos):
     return completar
 
 
+def _crear_titular_sin_documento(formulario):
+    # Dos validaciones a la vez crearían dos legajos: no hay un DNI único que las frene.
+    vigente = Formulario.objects.select_for_update().only("ciudadano").get(pk=formulario.pk)
+    formulario.ciudadano = vigente.ciudadano or crear_legajo_declarado(formulario.datos_identificacion)
+    formulario.datos_identificacion = None
+    return ["ciudadano", "datos_identificacion"]
+
+
 def _vincular_titular(formulario, *, solo_existente):
     """Vincula el caso a su legajo por DNI. Devuelve los campos del caso que cambió.
 
     Con ``solo_existente`` no crea el legajo ni le escribe nada al que ya está.
     """
     datos = formulario.datos_identificacion
+    if datos_sin_documento(formulario):
+        return [] if solo_existente else _crear_titular_sin_documento(formulario)
     dni = datos.get("dni") if datos else None
     if formulario.ciudadano_id or not dni:
         return []

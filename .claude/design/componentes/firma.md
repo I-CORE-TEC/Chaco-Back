@@ -24,6 +24,8 @@ cargan junto a `nodo-formulario-tipo.js`).
 - Una firma ya guardada se muestra arriba («Ya firmó: Ana Gómez · DNI … · fecha») y no se precarga en el
   recuadro: firmar de nuevo la reemplaza.
 - Un formulario que vuelve con errores redibuja el trazo desde el campo oculto.
+- Debajo del DNI va la casilla «No tiene documento» (`nodo-checks`, Cambio 702): con ella el DNI no se
+  pide, y marcarla con un DNI cargado es error. Se muestra «Sin documento» en lugar del número.
 - Firmar a medias (trazo sin nombre o DNI, o al revés) es error del campo; el DNI usa la regla única de
   `core.dni` para lo que escribe una persona (`dni_ingresado_valido`, Cambio 635: con letras se rechaza,
   con puntos, espacios o guiones se acepta). Sin cambio visual.

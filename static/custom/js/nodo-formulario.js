@@ -40,7 +40,10 @@
 
     // Valor actual de una caja (un campo), leído de sus controles; null si está vacía.
     function valorDe(caja) {
-      var multiples = caja.querySelectorAll('input[type="checkbox"]');
+      // «No tiene documento» (Cambio 702): es la respuesta del campo DNI que tiene al lado.
+      var sinDocumento = caja.querySelector('[data-sin-documento]');
+      if (sinDocumento && sinDocumento.checked) { return 'Sin documento'; }
+      var multiples = caja.querySelectorAll('input[type="checkbox"]:not([data-sin-documento])');
       if (multiples.length) {
         var marcados = [];
         multiples.forEach(function (c) { if (c.checked) { marcados.push(c.value); } });
@@ -112,6 +115,17 @@
     form.addEventListener('input', aplicar);
     aplicar();
   }
+
+  // Marcar «No tiene documento» borra el DNI escrito, y escribir un DNI saca la marca. Va antes que
+  // `init` para que las condiciones lean el valor ya corregido.
+  document.addEventListener('input', function (e) {
+    var caja = e.target instanceof Element ? e.target.closest('[data-item], [data-firma]') : null;
+    var marca = caja && caja.querySelector('[data-sin-documento]');
+    if (!marca) { return; }
+    var dni = caja.querySelector('input[inputmode="numeric"]');
+    if (e.target === marca) { if (marca.checked && dni) { dni.value = ''; } }
+    else if (e.target === dni && dni.value) { marca.checked = false; }
+  }, true);
 
   document.addEventListener('DOMContentLoaded', init);
 })();

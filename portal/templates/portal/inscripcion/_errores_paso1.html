@@ -1,0 +1,11 @@
+{% comment %}Los errores que no son de un campo, en el paso 1 con DNI o sin documento.{% endcomment %}
+{% if form.non_field_errors %}
+    <div class="mb-4 p-3 flex items-start gap-2 text-sm bg-danger-soft border border-danger-subtle rounded-lg text-fg-danger" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 mt-0.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"></path>
+        </svg>
+        <div>
+            {% for error in form.non_field_errors %}<p class="m-0">{{ error }}</p>{% endfor %}
+        </div>
+    </div>
+{% endif %}
