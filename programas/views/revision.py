@@ -76,6 +76,7 @@ from programas.services.edicion_respuestas import (
     recalcular_observaciones,
 )
 from programas.services.identidad import casos_validados_de, gran_base_activa, sexo_protegido
+from programas.services.integrantes import crear_integrantes, puede_crear_integrantes
 from programas.services.listados import PaginadorConConteo
 from programas.services.marca_de_caso import TRAZAS_EN_PANTALLA
 from programas.services.marca_de_oficio import es_alta_de_oficio
@@ -1136,6 +1137,7 @@ def formulario_revalidar_renaper(request, pk):
                 {campo: datos.get(campo) for campo in ("nombre", "apellido", "fecha_nacimiento")},
                 ("Base de Personas", estado_anterior, "Validado"),
             )
+        _avisar_integrantes(request, crear_integrantes(formulario, request.user))
         messages.success(request, "Identidad revalidada correctamente con Base de Personas.")
         return redirect(url_del_caso(request, formulario))
     cambios = []
@@ -1171,7 +1173,34 @@ def formulario_revalidar_renaper(request, pk):
             cambios.append(("Base de Personas", estado_anterior, "Validado"))
         registrar_traza(formulario, request.user, cambios)
 
+    _avisar_integrantes(request, crear_integrantes(formulario, request.user))
     messages.success(request, "Identidad revalidada correctamente con Base de Personas.")
+    return redirect(url_del_caso(request, formulario))
+
+
+def _avisar_integrantes(request, resultado):
+    """Qué pasó con las filas de una tabla de personas (Cambio 703)."""
+    if resultado.vinculados:
+        messages.success(request, f"Integrantes vinculados al grupo familiar: {resultado.vinculados}.")
+    if resultado.problemas:
+        messages.warning(request, "Sin legajo — " + " ".join(resultado.problemas))
+
+
+@login_required
+@_requiere_identidad
+def formulario_crear_integrantes(request, pk):
+    """Legajos y vínculos de las filas de un caso ya validado (Cambio 703): para los que se validaron solos."""
+    formulario = get_object_or_404(Formulario.objects.select_related("ciudadano", "relevamiento__convocatoria"), pk=pk)
+    assert_alcance_formulario(request.user, formulario)
+    if request.method != "POST":
+        return redirect(url_del_caso(request, formulario))
+    if not puede_crear_integrantes(formulario):
+        messages.error(request, "Primero hay que validar la identidad de la persona titular.")
+        return redirect(url_del_caso(request, formulario))
+    resultado = crear_integrantes(formulario, request.user)
+    _avisar_integrantes(request, resultado)
+    if not resultado.vinculados and not resultado.problemas:
+        messages.info(request, "Los integrantes ya estaban vinculados.")
     return redirect(url_del_caso(request, formulario))
 
 
@@ -1220,6 +1249,7 @@ def formulario_validar_padron(request, pk):
                 },
                 validada,
             )
+        _avisar_integrantes(request, crear_integrantes(formulario, request.user))
         messages.success(request, "Identidad validada contra el padrón de la convocatoria.")
         return redirect(url_del_caso(request, formulario))
 
@@ -1242,6 +1272,7 @@ def formulario_validar_padron(request, pk):
         formulario.origen_validacion = Formulario.OrigenValidacion.PADRON
         formulario.save(update_fields=["validado_renaper", "origen_validacion", "modificado"])
         registrar_traza(formulario, request.user, cambios)
+    _avisar_integrantes(request, crear_integrantes(formulario, request.user))
     messages.success(request, "Identidad validada contra el padrón de la convocatoria.")
     return redirect(url_del_caso(request, formulario))
 
@@ -1283,7 +1314,9 @@ def formulario_forzar_identidad(request, pk):
 
     motivo = form.cleaned_data["motivo"]
     try:
-        validar_identidad_a_mano(formulario, request.user, motivo, legajo_id=form.cleaned_data.get("legajo"))
+        integrantes = validar_identidad_a_mano(
+            formulario, request.user, motivo, legajo_id=form.cleaned_data.get("legajo")
+        )
     except ValidationError as error:
         # Otra persona lo validó recién, o lo declarado sin documento no sirve para el código.
         messages.error(request, " ".join(error.messages))
@@ -1292,6 +1325,7 @@ def formulario_forzar_identidad(request, pk):
         request,
         "Identidad validada manualmente. Queda registrado en la traza junto con el motivo.",
     )
+    _avisar_integrantes(request, integrantes)
     return redirect(url_del_caso(request, formulario))
 
 

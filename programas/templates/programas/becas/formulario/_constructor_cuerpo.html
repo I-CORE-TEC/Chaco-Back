@@ -84,6 +84,26 @@ Parámetros:
                 <input id="cg-texto-boton" type="text" name="texto_boton" x-model="f.texto_boton" maxlength="60" class="nodo-field" :placeholder="repetibles.texto_boton">
               </div>
             </div>
+            {% if not sin_canal %}<div x-show="f.repetible" class="border-t border-base pt-3 space-y-3">
+              <div class="flex items-center gap-2">
+                <input id="cg-con-legajo" type="checkbox" name="con_legajo" value="on" x-model="f.con_legajo" :disabled="!f.preguntas.length">
+                <label class="block text-sm font-medium text-heading mb-1" for="cg-con-legajo">Cada fila es una persona con legajo</label>
+              </div>
+              <p class="text-xs text-body-subtle" x-show="!f.preguntas.length">Guardá el grupo, agregale las preguntas y volvé a editarlo para marcar esta opción.</p>
+              <p class="text-xs text-body-subtle" x-show="f.preguntas.length">Al validar a la persona titular se crea el legajo de cada fila y su vínculo familiar. Elegí qué pregunta pide cada dato; sin documento hacen falta además la fecha y la provincia de nacimiento.</p>
+              <div x-show="f.con_legajo" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <template x-for="d in datosLegajo" :key="d.clave">
+                  <div>
+                    <label class="block text-sm font-medium text-heading mb-1" :for="'cg-legajo-' + d.clave" x-text="d.titulo"></label>
+                    <select :id="'cg-legajo-' + d.clave" :name="'legajo_' + d.clave" x-model="f.legajo[d.clave]" class="nodo-field">
+                      <option value="">Ninguna</option>
+                      <template x-for="p in f.preguntas" :key="p.clave"><option :value="p.clave" :selected="p.clave === f.legajo[d.clave]" x-text="p.titulo"></option></template>
+                    </select>
+                    <p class="mt-1 text-xs text-fg-danger hidden" :data-error="'legajo_' + d.clave"></p>
+                  </div>
+                </template>
+              </div>
+            </div>{% endif %}
             <p class="text-xs text-fg-danger hidden" data-error="repetible"></p>
           </div>
           <p class="text-xs text-body-subtle" x-show="!edicion">El grupo se agrega al final; después lo arrastrás a donde va.</p>

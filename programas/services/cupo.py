@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from programas.models import Formulario, ListaEspera, Segmento, ValidacionSIS
 from programas.services.becas import carga_anonima_sin_aprobar, registrar_traza, volcar_carga_aprobada
+from programas.services.integrantes import crear_integrantes
 from programas.services.marca_de_oficio import marcar as marcar_alta_de_oficio
 
 #: El mensaje de todas las carreras perdidas: alguien ya resolvió el caso.
@@ -72,6 +73,7 @@ def _escribir_estado(formulario, nuevo, desde):
         setattr(formulario, campo, valor)
     if volcar:
         volcar_carga_aprobada(formulario)
+        crear_integrantes(formulario, None)
     return True
 
 

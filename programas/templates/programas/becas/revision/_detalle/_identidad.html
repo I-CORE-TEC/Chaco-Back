@@ -130,5 +130,12 @@
           </dd>
         </div>
       </div>
+      {% if puede_crear_integrantes %}
+      <form method="post" action="{% url 'becas:formulario_crear_integrantes' formulario.pk %}{{ next_qs }}" class="mt-4 flex flex-wrap items-center gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn-nodo btn-tertiary btn-sm"><i class="fas fa-people-roof" aria-hidden="true"></i> Crear legajos del grupo</button>
+        <p class="text-xs text-body-subtle">Crea o vincula el legajo de cada fila de la tabla. Repetirlo no duplica.</p>
+      </form>
+      {% endif %}
     </div>
   </section>
