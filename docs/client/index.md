@@ -34,7 +34,7 @@ hide:
 
     ---
 
-    **Diciembre 2026 (en curso):** 872h consumidas al 28/12 sobre 850h (103%); el excedente pasa a enero al cierre
+    **Diciembre 2026 (en curso):** 810h 30min consumidas al 28/12 sobre 850h (95%); quedan 39h 30min del presupuesto
 
     **Noviembre 2026 (cerrado):** 850h de 850h (100%), sin excedente a diciembre — trabajo del mes más el traslado de octubre
 
