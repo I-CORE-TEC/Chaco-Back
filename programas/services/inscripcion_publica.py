@@ -37,6 +37,7 @@ from programas.services.becas import (
 from programas.services.padron import esta_habilitado
 from programas.services.personas import fecha_iso
 from programas.services.respuestas import identidad_desde_respuestas, legacy_desde_respuestas
+from programas.services.titular_sin_documento import ORIGEN_SIN_DOCUMENTO, marcar_si_se_repite
 from users.services.correo import contexto_pie
 
 
@@ -68,6 +69,22 @@ def caso_en_convocatoria(convocatoria, dni):
         return None
     en_convocatoria = _formularios_que_ocupan_el_dni(convocatoria)
     return en_convocatoria.filter(dni_titular=dni).first() or en_convocatoria.filter(ciudadano__dni=dni).first()
+
+
+def caso_del_mismo_legajo(formulario):
+    """Otro caso del titular en la misma convocatoria, por legajo o por DNI (RN-P5), o ``None``.
+
+    Uno marcado como repetido de **este** no cuenta: marcados los dos entre sí, ninguno se resuelve.
+    """
+    otros = (
+        _formularios_que_ocupan_el_dni(formulario.relevamiento.convocatoria)
+        .exclude(pk=formulario.pk)
+        .exclude(duplicado_de=formulario)
+    )
+    dni = formulario.ciudadano.dni
+    return otros.filter(ciudadano=formulario.ciudadano).order_by("pk").first() or (
+        otros.filter(dni_titular=dni).order_by("pk").first() if dni else None
+    )
 
 
 def dni_en_convocatoria(convocatoria, dni):
@@ -141,6 +158,7 @@ def crear_formulario_publico(relevamiento, *, identificacion, form, client_uuid)
     # reintento de la persona —que la idempotencia devuelve como «existente»—
     # completa lo que faltó en vez de dejarlo así.
     _completar_envio(formulario, form)
+    marcar_si_se_repite(formulario)
     return formulario, creado
 
 
@@ -174,7 +192,9 @@ def _insertar_formulario(rel, identificacion, form, client_uuid):
     if not esta_habilitado(rel, dni, identificacion.get("sexo", "")):
         raise InscripcionNoHabilitada()
 
-    if es_validado:
+    sin_documento = origen == ORIGEN_SIN_DOCUMENTO
+
+    if es_validado or sin_documento:
         nombre = datos_basicos.get("nombre", "")
         apellido = datos_basicos.get("apellido", "")
         fecha_nacimiento = fecha_iso(datos_basicos.get("fecha_nacimiento")) or identidad_respondida.get(
@@ -212,6 +232,7 @@ def _insertar_formulario(rel, identificacion, form, client_uuid):
             "origen": origen if es_validado else "manual",
             # Localidad del padrón: solo para completar el legajo.
             "localidad_id": datos_basicos.get("localidad_id") if es_validado else None,
+            **({"sin_documento": True, "nacimiento": identificacion["nacimiento"]} if sin_documento else {}),
         },
         client_uuid=client_uuid,
         capturado_en=timezone.now(),

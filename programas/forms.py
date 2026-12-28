@@ -39,6 +39,7 @@ from programas.models import (
     TipoDispositivo,
 )
 from programas.services.dispositivos import normalizar_codigo_institucional
+from programas.services.respuestas import apoderado_sin_documento
 from programas.services.siis import (
     SiisCatalogError,
     catalogo,
@@ -2311,6 +2312,25 @@ class ForzarIdentidadForm(forms.Form):
         widget=forms.Textarea(attrs={"class": INPUT_CLASS, "rows": 3}),
         error_messages={"required": "Escribí el motivo de la validación manual."},
     )
+    legajo = forms.TypedChoiceField(
+        label="Legajo",
+        required=False,
+        coerce=int,
+        empty_value=None,
+        widget=forms.Select(attrs={"class": INPUT_CLASS}),
+        help_text="Estos legajos tienen el mismo apellido y la misma fecha de nacimiento.",
+    )
+
+    def __init__(self, *args, candidatos=(), **kwargs):
+        """``candidatos``: los legajos que pueden ser de quien se inscribió sin documento (Cambio 702)."""
+        super().__init__(*args, **kwargs)
+        if candidatos:
+            self.fields["legajo"].choices = [
+                ("", "Crear un legajo nuevo"),
+                *((legajo.pk, f"{legajo.nombre_completo} · {legajo.documento_rotulado}") for legajo in candidatos),
+            ]
+        else:
+            del self.fields["legajo"]
 
     def clean_motivo(self):
         motivo = (self.cleaned_data.get("motivo") or "").strip()
@@ -2446,7 +2466,10 @@ class FormularioRevisionForm(forms.ModelForm):
                     fecha_nacimiento = None
 
         if es_menor(fecha_nacimiento):
+            sin_documento = apoderado_sin_documento(self.instance)
             for campo in self.CAMPOS_APODERADO:
+                if campo == "apoderado_dni" and sin_documento:
+                    continue
                 if not cleaned_data.get(campo):
                     self.add_error(campo, "Este dato es obligatorio cuando la persona relevada es menor de edad.")
         return cleaned_data

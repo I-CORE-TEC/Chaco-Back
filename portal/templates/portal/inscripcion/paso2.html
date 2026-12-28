@@ -20,7 +20,12 @@ todo el formulario se muestra y el envío funciona igual.{% endcomment %}
         <h2 class="text-2xl font-bold mt-2" style="color: var(--text-heading);">Completá tu formulario</h2>
     </div>
 
-    {% if identificacion.datos %}
+    {% if identificacion.nacimiento %}
+    <div class="p-4 mb-4 bg-secondary border border-base rounded-xl">
+        <p class="text-sm font-semibold text-heading">{{ identificacion.datos.nombre }} {{ identificacion.datos.apellido }}</p>
+        <p class="text-xs mt-1 text-body-subtle">Sin documento{% if nacimiento %} · Nacimiento {{ nacimiento|date:"d/m/Y" }}{% endif %}</p>
+    </div>
+    {% elif identificacion.datos %}
     <div class="p-4 mb-4" style="background: var(--bg-brand-softer); border: 1px solid var(--border-brand-subtle); border-radius: var(--radius-xl);">
         <p class="text-sm font-semibold" style="color: var(--text-heading);">{{ identificacion.datos.nombre }} {{ identificacion.datos.apellido }}</p>
         <p class="text-xs mt-1" style="color: var(--text-body-subtle);">DNI {{ identificacion.dni }}{% if nacimiento %} · Nacimiento {{ nacimiento|date:"d/m/Y" }}{% endif %}</p>
@@ -73,6 +78,7 @@ todo el formulario se muestra y el envío funciona igual.{% endcomment %}
                     <div data-item="{{ item.clave }}"{% if item.es_checks %} class="nodo-checks"{% endif %}>
                         <label for="{{ item.bound.id_for_label }}" class="block text-sm font-semibold mb-1" style="color: var(--text-heading);">{{ item.label }}{% if item.obligatorio %} <span style="color: var(--text-fg-danger);">*</span>{% endif %}</label>
                         {{ item.bound }}
+                        {% if item.sin_dni %}<div class="nodo-checks mt-2"><div><label for="{{ item.sin_dni.id_for_label }}">{{ item.sin_dni }} {{ item.sin_dni.label }}</label></div></div>{% endif %}
                         {% if item.es_archivo %}<p class="text-xs mt-1" style="color: var(--text-body-subtle);">JPG, PNG o PDF, hasta 5 MB.</p>{% endif %}
                         {% for error in item.bound.errors %}<p class="text-xs mt-1" style="color: var(--text-fg-danger);">{{ error }}</p>{% endfor %}
                     </div>

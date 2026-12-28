@@ -345,6 +345,12 @@ class Formulario(TimeStamped):
             models.UniqueConstraint(fields=["relevamiento", "numero"], name="uniq_formulario_numero_relevamiento"),
         ]
 
+    @property
+    def documento_declarado(self):
+        """Lo que va entre paréntesis en un caso todavía sin legajo: el DNI, «sin documento» o nada."""
+        datos = self.datos_identificacion if isinstance(self.datos_identificacion, dict) else {}
+        return datos.get("dni") or ("sin documento" if datos.get("sin_documento") else "")
+
     def _dni_titular_actual(self):
         """El DNI del ciudadano si ya está vinculado y cargado; si no, el de la
         identificación offline. No consulta la base: un ciudadano asignado por

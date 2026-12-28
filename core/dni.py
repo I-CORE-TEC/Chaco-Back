@@ -135,6 +135,10 @@ def inicio_de_codigo_sin_documento(texto):
     return texto if _INICIO_DE_CODIGO.fullmatch(texto) else ""
 
 
+#: Lo que queda como respuesta donde se pedía un DNI y la persona marcó que no tiene.
+SIN_DOCUMENTO = "Sin documento"
+
+
 def documento_de(dni, codigo):
     """Con qué se identifica a la persona: su DNI o, si no tiene, su código."""
     return dni or codigo or ""
@@ -151,4 +155,4 @@ def rotulo_documento(dni, codigo=""):
     """«DNI 30111222», o «Sin documento · MF97BA-1» para quien no tiene (Cambio 699)."""
     if dni:
         return f"DNI {dni}"
-    return f"Sin documento · {codigo}" if codigo else "Sin documento"
+    return f"{SIN_DOCUMENTO} · {codigo}" if codigo else SIN_DOCUMENTO

@@ -24,7 +24,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_safe
 
-from portal.forms.inscripcion import InscripcionPaso1Form, InscripcionPaso2Form
+from portal.forms.inscripcion import InscripcionPaso1Form, InscripcionPaso2Form, InscripcionSinDocumentoForm
 from portal.services.inscripcion import (
     captcha_activo,
     captcha_valido,
@@ -78,6 +78,8 @@ MENSAJE_PADRON_CAMBIO = (
     "Ese documento ya no figura en el listado de personas habilitadas para esta convocatoria: "
     "no pudimos registrar la inscripción."
 )
+MENSAJE_SOLO_CON_DNI = "Esta convocatoria es solo para personas con DNI que figuran en el listado de habilitados."
+MENSAJE_CAPTCHA = "La verificación no es correcta. Probá de nuevo."
 MENSAJE_DEMASIADOS_INTENTOS = "Realizaste demasiados intentos. Esperá unos minutos y volvé a probar."
 # Cuánto vale la identificación del paso 1 antes de tener que rehacerla.
 IDENTIFICACION_VIGENCIA_SEGUNDOS = 45 * 60
@@ -185,6 +187,8 @@ def inscripcion_paso1(request, token):
     relevamiento = _get_relevamiento(token)
     if not relevamiento_disponible(relevamiento):
         return _no_disponible(request, relevamiento)
+    if request.POST.get("sin_documento") or request.GET.get("sin_documento"):
+        return _paso1_sin_documento(request, relevamiento)
 
     form = InscripcionPaso1Form(request.POST if request.method == "POST" else None)
     if request.method == "POST":
@@ -194,7 +198,7 @@ def inscripcion_paso1(request, token):
             form.is_valid()
             form.add_error(None, MENSAJE_DEMASIADOS_INTENTOS)
         elif not captcha_valido(request, request.POST.get("captcha")):
-            form.add_error("captcha", "La verificación no es correcta. Probá de nuevo.")
+            form.add_error("captcha", MENSAJE_CAPTCHA)
         elif form.is_valid():
             consumir_captcha(request)
             dni = form.cleaned_data["dni"]
@@ -217,26 +221,63 @@ def inscripcion_paso1(request, token):
                         form.add_error(None, MENSAJE_DOCUMENTO_NO_DISPONIBLE)
                     else:
                         validado = resultado["validado"]
-                        request.session[clave_sesion(relevamiento)] = {
-                            "dni": dni,
-                            "sexo": sexo,
-                            "datos": _datos_basicos(resultado["datos"]) if validado else None,
-                            # Mismo contrato de origen que la app de campo (#82):
-                            # "personas" y "padron" acreditan identidad; "manual" no.
-                            "origen": resultado["origen"] if validado else "manual",
-                        }
-                        # Caduca por sí misma, sin tocar la expiración de la
-                        # sesión: acortar la sesión entera hacía perder el paso 2 a
-                        # medio completar (con los adjuntos ya elegidos). El sello
-                        # se renueva en cada paso del formulario.
-                        request.session[clave_sesion(relevamiento)]["sellada"] = timezone.now().isoformat()
-                        # PERF-10: la sesión ya no es la de una visita anónima —tiene la
-                        # identificación— así que recupera la vigencia normal. Hasta acá
-                        # duraba una hora, que es lo que tiene que durar un captcha que
-                        # nadie resolvió.
-                        restaurar_vigencia_sesion(request)
-                        return redirect("portal:inscripcion_paso2", token=relevamiento.token_publico)
+                        return _seguir_al_paso2(
+                            request,
+                            relevamiento,
+                            {
+                                "dni": dni,
+                                "sexo": sexo,
+                                "datos": _datos_basicos(resultado["datos"]) if validado else None,
+                                # Mismo contrato de origen que la app de campo (#82):
+                                # "personas" y "padron" acreditan identidad; "manual" no.
+                                "origen": resultado["origen"] if validado else "manual",
+                            },
+                        )
 
+    return _pantalla_paso1(
+        request,
+        "portal/inscripcion/paso1.html",
+        relevamiento,
+        form,
+        ofrece_sin_documento=not padron_de(relevamiento).exists(),
+    )
+
+
+def _seguir_al_paso2(request, relevamiento, identificacion):
+    # Caduca por sí misma, sin tocar la expiración de la sesión: acortar la sesión
+    # entera hacía perder el paso 2 a medio completar (con los adjuntos ya elegidos).
+    # El sello se renueva en cada paso del formulario.
+    request.session[clave_sesion(relevamiento)] = {**identificacion, "sellada": timezone.now().isoformat()}
+    # PERF-10: la sesión ya no es la de una visita anónima —tiene la identificación—
+    # así que recupera la vigencia normal. Hasta acá duraba una hora, que es lo que
+    # tiene que durar un captcha que nadie resolvió.
+    restaurar_vigencia_sesion(request)
+    return redirect("portal:inscripcion_paso2", token=relevamiento.token_publico)
+
+
+def _paso1_sin_documento(request, relevamiento):
+    """El paso 1 de quien no tiene documento (Cambio 702).
+
+    No consulta ninguna fuente ni dice si la persona ya tiene un legajo: eso lo ve la
+    revisión. Con padrón no se puede, porque habilita por DNI. Va en la misma URL del
+    paso 1: el firewall de ECOM bloqueó una ruta pública nueva (Cambio 292).
+    """
+    form = InscripcionSinDocumentoForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST":
+        if paso1_excedido(request):
+            form.add_error(None, MENSAJE_DEMASIADOS_INTENTOS)
+        elif not captcha_valido(request, request.POST.get("captcha")):
+            form.add_error("captcha", MENSAJE_CAPTCHA)
+        elif form.is_valid():
+            consumir_captcha(request)
+            if padron_de(relevamiento).exists():
+                form.add_error(None, MENSAJE_SOLO_CON_DNI)
+            else:
+                return _seguir_al_paso2(request, relevamiento, form.identificacion())
+    return _pantalla_paso1(request, "portal/inscripcion/paso1_sin_documento.html", relevamiento, form)
+
+
+def _pantalla_paso1(request, plantilla, relevamiento, form, **extra):
     contexto = {
         "relevamiento": relevamiento,
         "convocatoria": relevamiento.convocatoria,
@@ -249,7 +290,7 @@ def inscripcion_paso1(request, token):
         "captcha_tipo": captcha_activo(),
         "recaptcha_site_key": settings.RECAPTCHA_SITE_KEY,
     }
-    return _pantalla(request, "portal/inscripcion/paso1.html", contexto)
+    return _pantalla(request, plantilla, {**contexto, **extra})
 
 
 def inscripcion_paso2(request, token):

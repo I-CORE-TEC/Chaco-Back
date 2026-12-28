@@ -18,7 +18,7 @@ from pathlib import Path
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from core.dni import dni_ingresado_valido, normalizar_dni
+from core.dni import SIN_DOCUMENTO, dni_ingresado_valido, normalizar_dni
 from core.validators import validar_firma
 
 #: La imagen del trazo: PNG y chica. Un canvas de 600x200 en blanco y negro pesa unos KB.
@@ -29,6 +29,7 @@ MENSAJE_FIRMA_FORMATO = "La firma tiene que llegar como imagen PNG."
 MENSAJE_FIRMA_TAMANIO = "La imagen de la firma no puede superar 1 MB."
 MENSAJE_SIN_NOMBRE = "Escribí el nombre y apellido de quien firma."
 MENSAJE_DNI = "El DNI de quien firma tiene que tener 7 u 8 números."
+MENSAJE_DNI_Y_SIN_DOCUMENTO = "Cargá el DNI de quien firma o marcá que no tiene documento, no las dos cosas."
 MENSAJE_SIN_TRAZO = "Falta la firma: firmá en el recuadro."
 
 _LARGO_NOMBRE = 120
@@ -57,7 +58,10 @@ def errores_del_firmante(valor):
     nombre = " ".join(str(valor.get("nombre") or "").split())
     if not nombre or len(nombre) > _LARGO_NOMBRE:
         errores.append(MENSAJE_SIN_NOMBRE)
-    if not dni_ingresado_valido(valor.get("dni")):
+    if valor.get("sin_documento"):
+        if valor.get("dni"):
+            errores.append(MENSAJE_DNI_Y_SIN_DOCUMENTO)
+    elif not dni_ingresado_valido(valor.get("dni")):
         errores.append(MENSAJE_DNI)
     return errores
 
@@ -78,7 +82,9 @@ def normalizar_firmante(valor, *, momento=None):
     errores = errores_del_firmante(valor)
     if errores:
         raise ValidationError(errores)
-    limpio = {"nombre": " ".join(str(valor["nombre"]).split()), "dni": _solo_digitos(valor["dni"])}
+    limpio = {"nombre": " ".join(str(valor["nombre"]).split()), "dni": _solo_digitos(valor.get("dni"))}
+    if valor.get("sin_documento"):
+        limpio["sin_documento"] = True  # la clave va solo acá: la firma de siempre no cambia de forma
     limpio["firmado"] = (momento or timezone.now()).isoformat()
     return limpio
 
@@ -86,7 +92,9 @@ def normalizar_firmante(valor, *, momento=None):
 def es_firmante(valor):
     """¿El valor guardado de un campo FIRMA tiene la forma de un firmante?"""
 
-    return isinstance(valor, dict) and bool(valor.get("nombre")) and bool(valor.get("dni"))
+    return (
+        isinstance(valor, dict) and bool(valor.get("nombre")) and bool(valor.get("dni") or valor.get("sin_documento"))
+    )
 
 
 def texto_del_firmante(valor):
@@ -94,7 +102,7 @@ def texto_del_firmante(valor):
 
     if not es_firmante(valor):
         return ""
-    partes = [str(valor["nombre"]), f"DNI {valor['dni']}"]
+    partes = [str(valor["nombre"]), f"DNI {valor['dni']}" if valor.get("dni") else SIN_DOCUMENTO]
     firmado = valor.get("firmado")
     if firmado:
         try:

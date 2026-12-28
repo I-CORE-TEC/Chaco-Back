@@ -85,7 +85,7 @@ def imagen_desde_trazo(trazo, nombre="firma.png"):
 
 
 class FirmaWidget(forms.MultiWidget):
-    """El recuadro de firma: el trazo (oculto, lo escribe ``nodo-firma.js``), el nombre y el DNI."""
+    """El recuadro de firma: el trazo (oculto, lo escribe ``nodo-firma.js``), el nombre y el DNI o «No tiene documento»."""
 
     template_name = "programas/widgets/firma.html"
 
@@ -100,13 +100,14 @@ class FirmaWidget(forms.MultiWidget):
                 forms.TextInput(
                     attrs={"class": clase, "inputmode": "numeric", "maxlength": "11", "placeholder": "DNI"}
                 ),
+                forms.CheckboxInput(attrs={"data-sin-documento": "1"}),
             ],
             attrs,
         )
 
     def decompress(self, value):
         # No se precarga: una firma guardada se muestra aparte («Ya firmó…») y se rehace entera.
-        return [None, None, None]
+        return [None, None, None, None]
 
     def get_context(self, name, value, attrs):
         contexto = super().get_context(name, value, attrs)
@@ -123,19 +124,19 @@ class FirmaField(forms.MultiValueField):
     widget = FirmaWidget
 
     def __init__(self, *, required=False, **kwargs):
-        campos = (forms.CharField(required=False), forms.CharField(required=False), forms.CharField(required=False))
+        campos = (*(forms.CharField(required=False) for _ in range(3)), forms.BooleanField(required=False))
         super().__init__(campos, required=required, require_all_fields=False, **kwargs)
 
     def compress(self, data_list):
-        trazo, nombre, dni = (list(data_list or []) + [None, None, None])[:3]
-        if not (trazo or nombre or dni):
+        trazo, nombre, dni, sin_documento = (list(data_list or []) + [None] * 4)[:4]
+        if not (trazo or nombre or dni or sin_documento):
             return None
         if not trazo:
             raise ValidationError(MENSAJE_SIN_TRAZO)
-        errores = errores_del_firmante({"nombre": nombre, "dni": dni})
+        errores = errores_del_firmante({"nombre": nombre, "dni": dni, "sin_documento": sin_documento})
         if errores:
             raise ValidationError(errores)
-        return {"archivo": imagen_desde_trazo(trazo), "nombre": nombre, "dni": dni}
+        return {"archivo": imagen_desde_trazo(trazo), "nombre": nombre, "dni": dni, "sin_documento": sin_documento}
 
 
 def es_firma(item):

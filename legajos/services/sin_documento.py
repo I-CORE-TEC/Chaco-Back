@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from core.models import Localidad, Provincia
 from core.provincias import SIGLA_EXTERIOR, sigla_de_provincia, sin_tildes
 
 from ..models import Ciudadano
@@ -43,6 +44,20 @@ def _ultimo_numero(base):
     )
     # Se compara como número: como texto, «-10» queda antes que «-2».
     return max((int(codigo.rsplit("-", 1)[1]) for codigo in codigos), default=0)
+
+
+def lugar_por_nombre(provincia, localidad):
+    """``(Provincia, Localidad)`` por nombre; ``None`` en lo que falte o no se encuentre.
+
+    El nombre de una localidad se repite entre municipios de una provincia: para el lugar de
+    nacimiento alcanza con cualquiera de ellas.
+    """
+    provincia = Provincia.objects.filter(nombre=provincia).order_by("pk").first() if provincia else None
+    if not provincia or not localidad:
+        return provincia, None
+    return provincia, (
+        Localidad.objects.filter(nombre=localidad, municipio__provincia=provincia).order_by("pk").first()
+    )
 
 
 def _limpiar(datos):

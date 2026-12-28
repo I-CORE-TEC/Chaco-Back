@@ -23,6 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from core.dni import SIN_DOCUMENTO
 from core.utils_fechas import fecha_local
 from programas.models import OrigenRequisito, TipoCampo
 from programas.services import condiciones
@@ -188,6 +189,12 @@ def respuestas_desde_legacy(data, fijos, identidad, definicion):
     return respuestas
 
 
+def apoderado_sin_documento(formulario):
+    """¿La persona dijo que su apoderado no tiene documento, en vez de dar el DNI?"""
+    clave = clave_por_vinculo(formulario.definicion).get(COLUMNAS_FIJAS["apoderado_dni"])
+    return clave is not None and (formulario.respuestas or {}).get(clave) == SIN_DOCUMENTO
+
+
 def legacy_desde_respuestas(respuestas, definicion):
     """``(data, fijos)`` para seguir escribiendo el contrato anterior: ``data``
     por pk bajo globales/requisitos (solo campos del catálogo; los propios no
@@ -206,7 +213,8 @@ def legacy_desde_respuestas(respuestas, definicion):
     vinculos = clave_por_vinculo(definicion)
     for columna, vinculo in COLUMNAS_FIJAS.items():
         clave = vinculos.get(vinculo)
-        if clave is not None and respuestas.get(clave) not in (None, ""):
+        # «Sin documento» es una respuesta, no un DNI: la columna queda vacía.
+        if clave is not None and respuestas.get(clave) not in (None, "", SIN_DOCUMENTO):
             fijos[columna] = respuestas[clave]
     return data, fijos
 
@@ -231,10 +239,12 @@ def _identidad_de(formulario):
     si ya está vinculado o de ``datos_identificacion`` si todavía no."""
     identidad = dict(formulario.datos_identificacion or {})
     ciudadano = formulario.ciudadano if formulario.ciudadano_id else None
+    if identidad.get("sin_documento"):
+        identidad["dni"] = SIN_DOCUMENTO
     if ciudadano is not None:
         identidad.update(
             {
-                "dni": ciudadano.dni_o_vacio,
+                "dni": ciudadano.dni_o_vacio or (SIN_DOCUMENTO if ciudadano.codigo_sin_documento else ""),
                 "nombre": ciudadano.nombre,
                 "apellido": ciudadano.apellido,
                 "fecha_nacimiento": ciudadano.fecha_nacimiento.isoformat() if ciudadano.fecha_nacimiento else "",
@@ -260,6 +270,9 @@ def sincronizar_desde_legacy(formulario, relevamiento=None, definicion=None):
     nuevas = respuestas_desde_legacy(formulario.data, fijos, _identidad_de(formulario), definicion)
     expresables = {campo["clave"] for campo in campos_de(definicion) if not campo["clave"].startswith("cp-")}
     respuestas = {clave: valor for clave, valor in (formulario.respuestas or {}).items() if clave not in expresables}
+    if apoderado_sin_documento(formulario) and formulario.apoderado_nombre:
+        # La columna vacía no lo puede expresar: si no se cargó un DNI, la respuesta sigue.
+        nuevas.setdefault(clave_por_vinculo(definicion)[COLUMNAS_FIJAS["apoderado_dni"]], SIN_DOCUMENTO)
     respuestas.update(nuevas)
     formulario.respuestas = respuestas
     formulario.save(update_fields=["respuestas", "definicion", "modificado"])
