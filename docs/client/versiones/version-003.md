@@ -103,7 +103,7 @@ Tres propuestas, analizadas y estimadas, que forman parte de esta versión. Cada
 
     La **Versión 3 de Dispositivos** (557 h) no se toma en esta versión y no suma al total. Su propuesta queda publicada como referencia.
 
-    Los requerimientos 12 a 24 se incorporaron durante diciembre y suman **536 h estimadas**: 194 h de los cuatro que están en desarrollo o en definición (12 a 15) y 342 h de los nueve ya publicados en testing (16 a 24). Son una estimación del alcance, no horas consumidas.
+    De los requerimientos de diciembre (12 a 24), 194 h son de los cuatro que están en desarrollo o en definición (12 a 15) y 342 h de los nueve ya publicados en testing (16 a 24). Son una estimación del alcance, no horas consumidas.
 
 ---
 
