@@ -34,6 +34,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from core.paginacion import POR_PAGINA
 from programas.forms_emergencia_kits import (
     AceptarDiferenciaForm,
     CancelarEntregaForm,
@@ -68,9 +69,9 @@ TEMPLATE_NUEVA = "programas/emergencia/kits/nueva.html"
 TEMPLATE_PENDIENTES = "programas/emergencia/kits/pendientes.html"
 TEMPLATE_RECIBIR = "programas/emergencia/kits/recibir.html"
 
-ENTREGAS_POR_PAGINA = 50
+ENTREGAS_POR_PAGINA = POR_PAGINA
 #: Filas por página de «Emergencia · Kits» del dispositivo.
-PENDIENTES_POR_PAGINA = 25
+PENDIENTES_POR_PAGINA = POR_PAGINA
 
 #: Parámetros del listado que no son un filtro que el usuario eligió: la página, la solapa
 #: y los dos que abren un modal por GET.

@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from core.paginacion import POR_PAGINA
 from core.rbac import requiere
 
 from ..forms import (
@@ -61,7 +62,7 @@ def lista_conversaciones(request):
         "busqueda": request.GET.get("busqueda", ""),
         "tipo": request.GET.get("tipo", ""),
     }
-    paginator = Paginator(get_conversaciones_queryset_para_lista(request.user, filtros), 25)
+    paginator = Paginator(get_conversaciones_queryset_para_lista(request.user, filtros), POR_PAGINA)
     page_obj = paginator.get_page(request.GET.get("page"))
     querystring = request.GET.copy()
     querystring.pop("page", None)

@@ -1408,7 +1408,7 @@ class PresupuestoDeConsultasTests(BaseMesa):
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(len(respuesta.context["filas"]), CASOS_POR_PAGINA)
         self.assertEqual(respuesta.context["page_obj"].paginator.count, 500)
-        self.assertEqual(respuesta.context["page_obj"].paginator.num_pages, 10)
+        self.assertEqual(respuesta.context["page_obj"].paginator.num_pages, 34)
         with self.assertNumQueries(self.CONSULTAS_E2):
             ultima = self.client.get(URL_BANDEJA, {"page": "10", "solapa": "fuera_sla"})
         self.assertEqual(ultima.status_code, 200)

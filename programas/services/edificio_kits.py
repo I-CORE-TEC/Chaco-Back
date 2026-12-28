@@ -22,12 +22,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.timesince import timesince
 
+from core.paginacion import POR_PAGINA
 from programas.forms_emergencia_kits import RecepcionKitForm
 from programas.models import EntregaKit
 from programas.selectors import kits as selectores
 from programas.services import kits as servicio
 
-ENTREGAS_POR_PAGINA = 25
+ENTREGAS_POR_PAGINA = POR_PAGINA
 
 
 def entregas_del_edificio(dispositivo, edificio, usuario):

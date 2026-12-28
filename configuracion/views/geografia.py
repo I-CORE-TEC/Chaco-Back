@@ -6,11 +6,10 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from core.mixins import TimestampedSuccessUrlMixin
 from core.models import Localidad, Municipio, Provincia
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin
 
 from ..forms import LocalidadForm, MunicipioForm, ProvinciaForm
-
-POR_PAGINA = 20
 
 
 class _ConfigMixin(CapacidadRequeridaMixin):

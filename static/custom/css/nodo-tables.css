@@ -116,3 +116,11 @@ tfoot > tr > td.nodo-col-acciones {
         padding-right: 0.5rem;
     }
 }
+
+/* Páginas en el navegador (nodo-paginador.js). Al imprimir salen todas las filas. */
+@media not print {
+    tr.nodo-fila-fuera { display: none !important; }
+}
+@media print {
+    .nodo-paginador { display: none !important; }
+}

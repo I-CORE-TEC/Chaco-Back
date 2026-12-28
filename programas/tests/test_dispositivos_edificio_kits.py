@@ -179,7 +179,7 @@ class TablaTests(BaseKitsEdificio):
             self.assertEqual(respuesta.context["kits"]["filas"][0]["enviada"], esperado)
 
     def test_la_paginacion_usa_su_propio_parametro(self):
-        for numero in range(26):
+        for numero in range(16):
             self._entrega(f"2026-K-0007{numero:02d}", self.edif_a)
 
         respuesta = self._get(self.recibe_inst, self.edif_a, tab="kits", kits_page=2)

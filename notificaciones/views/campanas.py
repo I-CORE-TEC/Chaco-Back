@@ -23,6 +23,7 @@ from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView
 
 from core import rbac
+from core.paginacion import POR_PAGINA
 from core.rbac import CapacidadRequeridaMixin, requiere
 from core.services.throttle import rate_limit_excedido
 from notificaciones import selectors
@@ -37,7 +38,7 @@ CAP_VER = "notificacion.ver"
 CAP_GESTIONAR = "notificacion.gestionar"
 CAP_ENVIAR = "notificacion.enviar"
 
-PAGINA = 25
+PAGINA = POR_PAGINA
 #: RN-007-16: diez pruebas por usuario por hora.
 PRUEBAS_POR_HORA = 10
 CUBETA_PRUEBAS = "notif_prueba"

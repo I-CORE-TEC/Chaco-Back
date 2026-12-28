@@ -230,7 +230,7 @@ class LasTresListasQueFaltabanPaginanTests(TestCase):
 
         self.assertContains(respuesta, 'href="?page=2"')
         self.assertContains(respuesta, "21 programas")
-        self.assertEqual(len(respuesta.context["programas"]), 20)
+        self.assertEqual(len(respuesta.context["programas"]), 15)
 
 
 class PantallasDeConfiguracionPorHttpTests(TestCase):

@@ -15,6 +15,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from core.archivos import archivos_atomicos
+from core.paginacion import POR_PAGINA
 from core.rbac import puede
 from programas.forms import DispositivoForm, formulario_tipo_para, tipos_para_dispositivo
 from programas.forms_dinamicos import formulario_del_tipo_cambio
@@ -74,14 +75,10 @@ from programas.services.bitacora_detalle import plural as _plural
 from programas.services.detalle_dispositivo import (
     alertas_del_dispositivo,
     aviso_sin_ingresos,
-    contar_alojadas,
-    estadias_del_dispositivo,
     eventos_de_historial,
     indicadores_de_plazas,
     infraestructura_del_dispositivo,
-    normalizar_filtros,
     normalizar_solapa,
-    pildoras_de_estadias,
     sectores_del_censo,
 )
 from programas.services.dispositivos import (
@@ -127,6 +124,12 @@ from programas.services.estadias import (
     reservar_plaza,
     sacar_plaza_de_servicio,
     volver_plaza_a_servicio,
+)
+from programas.services.estadias_listado import (
+    contar_alojadas,
+    estadias_del_dispositivo,
+    normalizar_filtros,
+    pildoras_de_estadias,
 )
 from programas.services.estado_institucion import cerrar_dispositivo, inactivar_dispositivo
 from programas.services.ficha_edificios import (
@@ -176,7 +179,7 @@ class DispositivoListView(DispositivoProgramaPermissionMixin, ListView):
     model = Dispositivo
     template_name = "programas/dispositivos/legajo/list.html"
     context_object_name = "dispositivos"
-    paginate_by = 25
+    paginate_by = POR_PAGINA
 
     def _filtros(self):
         return {
@@ -1213,7 +1216,7 @@ class EstadiaEgresarView(DispositivoProgramaPermissionMixin, View):
 # Detalle de la estadía (MVP v2, etapa 3 · #698 · P7). La persona alojada con su plaza, su
 # línea de tiempo y las dos acciones que la mueven: cambiar de plaza y egresar.
 #: Movimientos por página en la solapa Movimientos.
-MOVIMIENTOS_POR_PAGINA = 25
+MOVIMIENTOS_POR_PAGINA = POR_PAGINA
 
 
 class EstadiaDetalleView(DispositivoObjectPermissionMixin, DetailView):
