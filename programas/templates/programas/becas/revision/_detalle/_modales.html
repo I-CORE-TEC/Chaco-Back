@@ -26,7 +26,7 @@
         <div class="px-6 py-6 overflow-y-auto min-h-0">
           <p class="text-sm text-body mb-3">
             Habilita la aprobación sin la validación de Base de Personas. No cambia los datos de la persona: quedan los que se cargaron. El motivo se guarda en la traza del caso.
-          </p>{% if forzar_identidad_form.legajo %}{% include "components/_field.html" with field=forzar_identidad_form.legajo %}{% endif %}
+          </p>{% if forzar_identidad_form.legajo %}{% include "components/_field.html" with field=forzar_identidad_form.legajo %}{% endif %}{% if legajos_parecidos_ocultos %}{% include "components/_alerta.html" with tono="warning" texto="Ya hay un legajo con el mismo apellido y la misma fecha de nacimiento. Para usar ese legajo, tiene que validarla alguien con permiso para ver ciudadanos. Si seguís, se crea uno nuevo." only %}{% endif %}
           <label for="{{ forzar_identidad_form.motivo.id_for_label }}" class="block text-sm font-medium text-heading mb-1">
             {{ forzar_identidad_form.motivo.label }} <span class="text-fg-danger">*</span>
           </label>

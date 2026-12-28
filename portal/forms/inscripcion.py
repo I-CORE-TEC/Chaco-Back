@@ -24,10 +24,9 @@ from programas.services.catalogo_geografico import localidad_pertenece
 from programas.services.foto_campos import es_repetible
 from programas.services.personas import fecha_iso
 from programas.services.respuestas import aplicar, foto_definicion, legible, planos_de
+from programas.services.titular_sin_documento import ORIGEN_SIN_DOCUMENTO
 
 INPUT_CLASS = "nodo-field w-full"
-
-ORIGEN_SIN_DOCUMENTO = "sin_documento"
 
 
 class InscripcionPaso1Form(forms.Form):
@@ -329,7 +328,7 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
             self.errors.pop("gps_lat", None)
             self.errors.pop("gps_lng", None)
             cleaned["gps_lat"] = cleaned["gps_lng"] = None
-        self._resolver_sin_dni(cleaned)
+        marcadas = self._resolver_sin_dni(cleaned)
         _visibles, ocultos, efectivas = aplicar(self.foto, self._respuestas_de(cleaned))
         self._ocultos = ocultos
         self._efectivas = efectivas
@@ -340,7 +339,7 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
                 self.errors.pop(clave, None)
                 continue
             valor = cleaned.get(clave)
-            if (item.get("vinculo") or "") == "dni" and valor and valor != SIN_DOCUMENTO:
+            if (item.get("vinculo") or "") == "dni" and valor and clave not in marcadas:
                 try:
                     valor = cleaned[clave] = validar_dni_ingresado(valor)
                 except forms.ValidationError as error:
@@ -355,15 +354,14 @@ class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
         return cleaned
 
     def _resolver_sin_dni(self, cleaned):
-        """«No tiene documento» es la respuesta del campo DNI (Cambio 702)."""
-        for clave in self._sin_dni:
-            marcado = cleaned.pop(self.nombre_sin_dni(clave), False)
-            if cleaned.get(clave) == SIN_DOCUMENTO and not marcado:
-                cleaned[clave] = "?"  # el texto escrito a mano no vale como marca: que falle como DNI
-            elif marcado and cleaned.get(clave):
+        """«No tiene documento» es la respuesta del campo DNI (Cambio 702). Devuelve las claves marcadas."""
+        marcadas = {clave for clave in self._sin_dni if cleaned.pop(self.nombre_sin_dni(clave), False)}
+        for clave in marcadas:
+            if cleaned.get(clave):
                 self.add_error(clave, "Cargá el DNI o marcá que no tiene documento, no las dos cosas.")
-            elif marcado:
+            else:
                 cleaned[clave] = SIN_DOCUMENTO
+        return marcadas
 
     def _validar_localidades_de_filas(self, cleaned):
         """La Localidad de una fila contra la Provincia de **esa** fila (Cambio 418)."""

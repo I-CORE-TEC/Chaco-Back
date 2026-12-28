@@ -184,7 +184,7 @@ principal de la pantalla.
 Un caso del link puede llegar sin DNI y sin legajo. En listados y detalle, donde iría el número dice
 «sin documento». La tarjeta Identidad no ofrece consultar RENAPER, gran base ni padrón: solo «Validar
 manualmente», que crea el legajo con su código. Si hay legajos parecidos, el modal suma el campo
-`legajo` con `_field.html` para usar uno de ellos.
+`legajo` con `_field.html` para usar uno de ellos; sin `ciudadano.ver`, en su lugar va `_alerta.html` sin nombres.
 
 ## Sexo del titular, en la tarjeta Identidad del caso
 

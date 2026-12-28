@@ -6,10 +6,13 @@ identidad (B-SEG-04), y nada de lo que se muestra dice si la persona ya tenía u
 
 from datetime import date
 from io import StringIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.db import connection
 from django.test import SimpleTestCase
 from django.urls import reverse
 
@@ -23,6 +26,8 @@ from programas.services.cupo import motivo_bloqueo_aprobacion
 from programas.services.firma import normalizar_firmante, texto_del_firmante
 from programas.services.padron import cargar_padron
 from programas.services.respuestas import sincronizar_desde_legacy
+from programas.services.titular_sin_documento import marcar_si_se_repite
+from programas.services.validacion_manual import validar_identidad_a_mano
 
 PERSONA = {
     "sin_documento": "1",
@@ -128,6 +133,28 @@ class EnvioTests(_Base):
         self.assertEqual(segundo.duplicado_de, primero)
         self.assertFalse(otra.conflicto_duplicado)
 
+    def test_el_repetido_se_busca_sin_el_lock_de_la_convocatoria(self):
+        """Dentro del insert haría esperar a los demás envíos de la convocatoria (Cambio 91)."""
+        with mock.patch("programas.services.inscripcion_publica.marcar_si_se_repite") as marcar:
+            niveles = []
+            marcar.side_effect = lambda caso: niveles.append(len(connection.savepoint_ids))
+            fuera = len(connection.savepoint_ids)
+            self._inscribir()
+
+        self.assertEqual(niveles, [fuera])
+
+    def test_un_reintento_no_vuelve_a_marcar_un_conflicto_resuelto(self):
+        self._inscribir()
+        segundo = self._inscribir()
+        Formulario.objects.filter(pk=segundo.pk).update(
+            conflicto_resuelto=True, duplicado_de=None, conflicto_duplicado=False
+        )
+        segundo.refresh_from_db()
+
+        marcar_si_se_repite(segundo)
+
+        self.assertFalse(segundo.conflicto_duplicado)
+
 
 class RevisionTests(_Base):
     def setUp(self):
@@ -181,6 +208,47 @@ class RevisionTests(_Base):
         self.assertEqual(self.caso.ciudadano, previo)
         self.assertEqual(Ciudadano.objects.count(), 1)
         self.assertTrue(TracaFormulario.objects.filter(formulario=self.caso, campo="Legajo").exists())
+
+    def test_vincular_a_quien_ya_tiene_un_caso_lo_marca_como_duplicado(self):
+        legajo = Ciudadano.objects.create(
+            nombre="Mario", apellido="Ferreyra", fecha_nacimiento=date(1997, 5, 10), dni="30123456"
+        )
+        previo = Formulario.objects.create(relevamiento=self.relevamiento, ciudadano=legajo, validado_renaper=True)
+
+        self._validar(legajo=legajo.pk)
+
+        self.assertTrue(self.caso.conflicto_duplicado)
+        self.assertEqual(self.caso.duplicado_de, previo)
+
+    def test_validar_con_el_caso_ya_validado_por_otro_no_pisa_el_legajo(self):
+        previo = Ciudadano.objects.create(
+            nombre="Mario A.", apellido="Ferreyra", fecha_nacimiento=date(1997, 5, 10), dni="30123456"
+        )
+        abierto = Formulario.objects.get(pk=self.caso.pk)
+        usuario = get_user_model().objects.get(username="revisor")
+        validar_identidad_a_mano(self.caso, usuario, "Se presentó en la oficina")
+
+        with self.assertRaises(ValidationError):
+            validar_identidad_a_mano(abierto, usuario, "Se presentó en la oficina", previo.pk)
+
+        self.caso.refresh_from_db()
+        self.assertEqual(self.caso.ciudadano.codigo_sin_documento, "MF97CH-1")
+
+    def test_sin_permiso_para_ver_ciudadanos_no_se_muestra_quien_es_el_parecido(self):
+        previo = Ciudadano.objects.create(
+            nombre="Mario A.", apellido="Ferreyra", fecha_nacimiento=date(1997, 5, 10), dni="30123456"
+        )
+        operador = get_user_model().objects.create_user("becas", password="x")
+        operador.groups.add(Group.objects.get(name="Becas — Administrador"))
+        self.client.force_login(operador)
+
+        respuesta = self.client.get(self.detalle)
+        self.assertContains(respuesta, "Ya hay un legajo con el mismo apellido")
+        self.assertNotContains(respuesta, "Mario A.")
+        self.assertNotContains(respuesta, "30123456")
+
+        self._validar(legajo=previo.pk)
+        self.assertIsNone(self.caso.ciudadano)
 
     def test_no_se_vincula_un_legajo_que_no_se_parece(self):
         ajeno = Ciudadano.objects.create(nombre="Otra", apellido="Persona", dni="30123456")

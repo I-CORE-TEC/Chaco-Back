@@ -87,6 +87,7 @@ from programas.services.respuestas import respuestas_legibles, sincronizar_desde
 from programas.services.siis import SiisCatalogError, catalogo_geografico, funciones_programa
 from programas.services.siis_envio import provincia_de
 from programas.services.titular_sin_documento import datos_sin_documento, legajos_candidatos
+from programas.services.validacion_manual import YA_VALIDADA, validar_identidad_a_mano
 from programas.services.validacion_siis import validar_formulario_en_siis
 from programas.urls_seguras import next_valido, query_next, url_del_caso
 from programas.views.cupo import CAP_BENEFICIARIO_VER, CAP_CUPO_VER
@@ -1186,7 +1187,7 @@ def formulario_validar_padron(request, pk):
     if request.method != "POST":
         return redirect(url_del_caso(request, formulario))
     if formulario.validado_renaper:
-        messages.error(request, "La identidad de este caso ya está validada.")
+        messages.error(request, YA_VALIDADA)
         return redirect(url_del_caso(request, formulario))
     ciudadano = formulario.ciudadano
     dni, sexo = identidad_del_caso(formulario)
@@ -1265,13 +1266,13 @@ def formulario_forzar_identidad(request, pk):
     if request.method != "POST":
         return redirect(url_del_caso(request, formulario))
     if formulario.validado_renaper:
-        messages.error(request, "La identidad de este caso ya está validada.")
+        messages.error(request, YA_VALIDADA)
         return redirect(url_del_caso(request, formulario))
     if not identidad_del_caso(formulario)[0] and not datos_sin_documento(formulario):
         messages.error(request, "El caso necesita un DNI antes de validar la identidad.")
         return redirect(url_del_caso(request, formulario))
 
-    candidatos = legajos_candidatos(formulario)
+    candidatos = legajos_candidatos(formulario) if puede(request.user, "ciudadano.ver") else []
     if request.POST.get("legajo") and not candidatos:
         messages.error(request, "Ese legajo no coincide con los datos del caso.")
         return redirect(url_del_caso(request, formulario))
@@ -1282,9 +1283,9 @@ def formulario_forzar_identidad(request, pk):
 
     motivo = form.cleaned_data["motivo"]
     try:
-        _validar_a_mano(formulario, request.user, motivo, legajo_id=form.cleaned_data.get("legajo"))
+        validar_identidad_a_mano(formulario, request.user, motivo, legajo_id=form.cleaned_data.get("legajo"))
     except ValidationError as error:
-        # Lo declarado por quien no tiene documento ya no sirve para el código (Cambio 702).
+        # Otra persona lo validó recién, o lo declarado sin documento no sirve para el código.
         messages.error(request, " ".join(error.messages))
         return redirect(url_del_caso(request, formulario))
     messages.warning(
@@ -1292,34 +1293,6 @@ def formulario_forzar_identidad(request, pk):
         "Identidad validada manualmente. Queda registrado en la traza junto con el motivo.",
     )
     return redirect(url_del_caso(request, formulario))
-
-
-def _validar_a_mano(formulario, usuario, motivo, legajo_id=None):
-    """``legajo_id``: el que ya tenía quien se inscribió sin documento; sin él se le crea uno."""
-    with transaction.atomic():
-        formulario.validado_renaper = True
-        formulario.identidad_forzada = True
-        formulario.identidad_forzada_motivo = motivo
-        formulario.origen_validacion = Formulario.OrigenValidacion.FORZADA
-        formulario.save(
-            update_fields=[
-                "validado_renaper",
-                "identidad_forzada",
-                "identidad_forzada_motivo",
-                "origen_validacion",
-                "modificado",
-            ]
-        )
-        cambios = [("Validación de identidad", "Pendiente", f"Validada manualmente — {motivo}")]
-        if legajo_id:
-            formulario.ciudadano = Ciudadano.objects.get(pk=legajo_id)
-            formulario.datos_identificacion = None
-            formulario.save(update_fields=["ciudadano", "datos_identificacion", "modificado"])
-            cambios.append(("Legajo", "Sin legajo", f"Se vinculó el que ya tenía ({formulario.ciudadano.documento})"))
-        elif not formulario.ciudadano_id:
-            # Un caso del link sin legajo lo crea acá, con lo declarado que el operador da por bueno.
-            resolver_ciudadano_offline(formulario)
-        registrar_traza(formulario, usuario, cambios)
 
 
 @login_required

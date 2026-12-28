@@ -1,10 +1,9 @@
 from django import forms
 
-from core.models import Localidad, Provincia
 from programas.services.catalogo_geografico import catalogos_geograficos
 
 from ..models import Ciudadano
-from ..services.sin_documento import LOCALIDAD_DE_OTRA_PROVINCIA, validar_datos
+from ..services.sin_documento import LOCALIDAD_DE_OTRA_PROVINCIA, lugar_por_nombre, validar_datos
 from .ciudadanos import INPUT_CLASS
 
 ARGENTINA = "argentina"
@@ -85,19 +84,10 @@ class SinDocumentoForm(forms.Form):
         return datos
 
     def _resolver_lugar(self, datos):
-        nombre, localidad = datos.get("provincia"), datos.get("localidad")
-        datos["provincia"] = Provincia.objects.filter(nombre=nombre).order_by("pk").first() if nombre else None
-        datos["localidad"] = None
-        if localidad and datos["provincia"]:
-            # El nombre se repite entre municipios de una provincia; para el lugar de
-            # nacimiento alcanza con cualquiera de ellas.
-            datos["localidad"] = (
-                Localidad.objects.filter(nombre=localidad, municipio__provincia=datos["provincia"])
-                .order_by("pk")
-                .first()
-            )
-            if datos["localidad"] is None:
-                self.add_error("localidad", LOCALIDAD_DE_OTRA_PROVINCIA)
+        localidad = datos.get("localidad")
+        datos["provincia"], datos["localidad"] = lugar_por_nombre(datos.get("provincia"), localidad)
+        if localidad and datos["provincia"] and datos["localidad"] is None:
+            self.add_error("localidad", LOCALIDAD_DE_OTRA_PROVINCIA)
 
     def datos_de_alta(self):
         return {campo: valor for campo, valor in self.cleaned_data.items() if campo != "nacio_en"}

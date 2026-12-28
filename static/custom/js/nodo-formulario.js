@@ -40,6 +40,9 @@
 
     // Valor actual de una caja (un campo), leído de sus controles; null si está vacía.
     function valorDe(caja) {
+      // Una firma (Cambio 480): respondida si el recuadro tiene trazo.
+      var trazo = caja.querySelector('[data-firma-trazo]');
+      if (trazo) { return trazo.value ? 'firmado' : null; }
       // «No tiene documento» (Cambio 702): es la respuesta del campo DNI que tiene al lado.
       var sinDocumento = caja.querySelector('[data-sin-documento]');
       if (sinDocumento && sinDocumento.checked) { return 'Sin documento'; }
@@ -52,9 +55,6 @@
       // El <select> va primero: el buscador con píldoras (nodo-buscador.js)
       // monta su input de búsqueda antes del select nativo y lo vacía al
       // elegir; leer el primer control diría «vacío» con una opción elegida.
-      // Una firma (Cambio 480): respondida si el recuadro tiene trazo.
-      var trazo = caja.querySelector('[data-firma-trazo]');
-      if (trazo) { return trazo.value ? 'firmado' : null; }
       var control = caja.querySelector('select') ||
         caja.querySelector('textarea, input:not([type="hidden"]):not(.nodo-buscador__input)');
       if (!control) {
