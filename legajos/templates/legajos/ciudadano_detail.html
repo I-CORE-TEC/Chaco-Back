@@ -8,7 +8,7 @@
 <div class="space-y-5" x-data="{ tab: '{{ tab }}' }">
     {% url 'legajos:ciudadanos' as url_volver %}
     {% page_header titulo=ciudadano.apellido_nombre eyebrow="Ciudadano" volver_url=url_volver volver_label="Ciudadanos" %}
-        {% bajada %}DNI {{ ciudadano.dni|dni }}{% if ciudadano.edad is not None %} · {{ ciudadano.edad }} años{% endif %}{% endbajada %}
+        {% bajada %}{{ ciudadano.documento|rotulo_documento }}{% if ciudadano.edad is not None %} · {{ ciudadano.edad }} años{% endif %}{% endbajada %}
         {% if request.user|puede:"ciudadano.editar" %}
         <a href="{% url 'legajos:ciudadano_editar' ciudadano.pk %}" class="btn-nodo btn-secondary btn-sm">
             <i class="fas fa-pen" aria-hidden="true"></i> Editar

@@ -40,6 +40,7 @@ from django.core.cache import cache
 from django.db.models import Count, Exists, F, Func, JSONField, OuterRef, Q, Sum, Value
 from django.utils import timezone
 
+from core.dni import documento_de
 from programas.models import (
     AdjuntoFormulario,
     Convocatoria,
@@ -1521,9 +1522,8 @@ def _identificacion(f):
     """(documento, «Apellido, Nombre») desde el legajo si existe; si no, de los datos de
     identificación offline. ``f`` es la fila del caso (ver ``_COLUMNAS_CASO``)."""
     if f["ciudadano_id"]:
-        return f["ciudadano__dni"] or f[
-            "ciudadano__codigo_sin_documento"
-        ] or "", f"{f['ciudadano__apellido']}, {f['ciudadano__nombre']}".strip(", ")
+        documento = documento_de(f["ciudadano__dni"], f["ciudadano__codigo_sin_documento"])
+        return documento, f"{f['ciudadano__apellido']}, {f['ciudadano__nombre']}".strip(", ")
     ident = f["datos_identificacion"] if isinstance(f["datos_identificacion"], dict) else {}
     return str(ident.get("dni") or ""), f"{ident.get('apellido') or ''}, {ident.get('nombre') or ''}".strip(", ")
 
@@ -1544,7 +1544,7 @@ def _fecha_nacimiento(f):
 
 def _apoderado(f):
     if f["apoderado_ciudadano_id"]:
-        documento = f["apoderado_ciudadano__dni"] or f["apoderado_ciudadano__codigo_sin_documento"] or ""
+        documento = documento_de(f["apoderado_ciudadano__dni"], f["apoderado_ciudadano__codigo_sin_documento"])
         return f"{f['apoderado_ciudadano__apellido']}, {f['apoderado_ciudadano__nombre']} ({documento})"
     if f["apoderado_dni"] or f["apoderado_apellido"] or f["apoderado_nombre"]:
         return f"{f['apoderado_apellido']}, {f['apoderado_nombre']} ({f['apoderado_dni']})".strip(", ")

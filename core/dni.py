@@ -120,6 +120,11 @@ def es_codigo_sin_documento(valor):
     return bool(_CODIGO_SIN_DOCUMENTO.fullmatch(str(valor or "")))
 
 
+def documento_de(dni, codigo):
+    """Con qué se identifica a la persona: su DNI o, si no tiene, su código."""
+    return dni or codigo or ""
+
+
 def campo_documento(persona):
     """El dato para ``components/_ficha_seccion.html``: el DNI o, si no tiene, su código."""
     if persona.dni or not persona.codigo_sin_documento:

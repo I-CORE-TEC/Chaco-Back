@@ -146,6 +146,9 @@ class CrearSinDocumentoTests(TestCase):
     def test_un_nombre_demasiado_largo_se_rechaza_con_su_campo(self):
         self.assertEqual(self.errores(nombre="M" * 121), {"nombre"})
 
+    def test_un_pais_demasiado_largo_se_rechaza_con_su_campo(self):
+        self.assertEqual(self.errores(provincia=None, localidad=None, pais="P" * 81), {"pais"})
+
 
 class BarreraDeReversaTests(TestCase):
     """Volver atrás con personas sin DNI borraría sus códigos: tiene que frenar antes del DDL."""

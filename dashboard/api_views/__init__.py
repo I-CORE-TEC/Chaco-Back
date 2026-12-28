@@ -132,7 +132,10 @@ def _calcular_metricas_dashboard():
                     fields={
                         "id": serializers.IntegerField(),
                         "nombre": serializers.CharField(help_text="«Apellido, Nombre»"),
-                        "dni": serializers.CharField(),
+                        "dni": serializers.CharField(help_text="Vacío si la persona no tiene documento."),
+                        "documento": serializers.CharField(
+                            help_text="Listo para mostrar: «DNI …» o «Sin documento · código»."
+                        ),
                     },
                 ),
                 "has_more": serializers.BooleanField(required=False),
@@ -169,7 +172,10 @@ def buscar_ciudadanos(request):
         hay_mas = len(coincidencias) > 20
         ciudadanos = coincidencias[:20]
 
-        resultados = [{"id": c.id, "nombre": f"{c.apellido}, {c.nombre}", "dni": c.documento} for c in ciudadanos]
+        resultados = [
+            {"id": c.id, "nombre": f"{c.apellido}, {c.nombre}", "dni": c.dni_o_vacio, "documento": c.documento_rotulado}
+            for c in ciudadanos
+        ]
         return Response({"results": resultados, "has_more": hay_mas})
     except Exception as e:
         logger.error(f"Error en busqueda de ciudadanos: {e}", exc_info=True)

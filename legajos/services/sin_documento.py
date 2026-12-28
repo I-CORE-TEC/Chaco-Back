@@ -24,6 +24,7 @@ SIN_LETRAS = "Tiene que tener al menos una letra."
 FECHA_FUTURA = "La fecha de nacimiento no puede ser futura."
 PROVINCIA_SIN_SIGLA = "Elegí una de las provincias del listado."
 LOCALIDAD_DE_OTRA_PROVINCIA = "La localidad no es de esa provincia."
+PAIS_LARGO = "El nombre del país es demasiado largo."
 PROVINCIA_O_PAIS = "Cargá la provincia o el otro país, no los dos."
 
 
@@ -61,6 +62,8 @@ def _errores(datos):
     if datos["pais"]:
         if provincia or localidad:
             errores["pais"] = PROVINCIA_O_PAIS
+        elif len(datos["pais"]) > Ciudadano._meta.get_field("pais_nacimiento").max_length:
+            errores["pais"] = PAIS_LARGO
         return errores
     if not provincia:
         errores["provincia"] = OBLIGATORIO

@@ -38,7 +38,7 @@ def buscar_ciudadanos_rapido(q):
                 "id": c.pk,
                 "nombre": c.nombre,
                 "apellido": c.apellido,
-                "dni": c.dni,
+                "dni": c.documento,
                 "edad": edad,
                 "foto_url": c.foto.url if c.foto else None,
             }
@@ -52,7 +52,9 @@ def get_ciudadanos_queryset(search=""):
         queryset = queryset.filter(
             Q(dni__icontains=search) | Q(nombre__icontains=search) | Q(apellido__icontains=search)
         )
-    return queryset.only("id", "nombre", "apellido", "dni", "genero", "creado").order_by("apellido", "nombre")
+    return queryset.only("id", "nombre", "apellido", "dni", "codigo_sin_documento", "genero", "creado").order_by(
+        "apellido", "nombre"
+    )
 
 
 def get_ciudadano_unico_de_busqueda(search=""):

@@ -64,9 +64,10 @@ class ContratoDashboardTests(TestCase):
 
         self.assertEqual(set(cuerpo), {"results", "has_more"})
         self.assertIs(cuerpo["has_more"], False)
-        self.assertEqual(set(cuerpo["results"][0]), {"id", "nombre", "dni"})
+        self.assertEqual(set(cuerpo["results"][0]), {"id", "nombre", "dni", "documento"})
         self.assertEqual(cuerpo["results"][0]["nombre"], "Perez, Ana")
         self.assertEqual(cuerpo["results"][0]["dni"], "30111222")
+        self.assertEqual(cuerpo["results"][0]["documento"], "DNI 30111222")
 
     def test_buscar_ciudadanos_avisa_cuando_hay_mas_de_veinte(self):
         """`has_more` es lo único que distingue «20 resultados» de «hay más»."""

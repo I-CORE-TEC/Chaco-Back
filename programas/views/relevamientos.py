@@ -23,6 +23,7 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from core.dni import documento_de
 from core.rbac import CapacidadRequeridaMixin, puede, requiere
 from programas.forms import (
     ConvocatoriaForm,
@@ -555,7 +556,7 @@ def convocatoria_export_beneficiarios(request, pk):
         chunk_size=2000
     ):
         if ciudadano_id:
-            dni = dni_ciudadano or codigo or ""
+            dni = documento_de(dni_ciudadano, codigo)
             nombre_completo = f"{nombre} {apellido}"
         else:
             ident = identificacion or {}

@@ -22,7 +22,7 @@
                 <tr class="hover:bg-secondary transition">
                     <td class="nodo-td">
                         <span class="block font-medium text-heading">{{ familiar.persona.apellido_nombre }}</span>
-                        <span class="block text-xs text-body-subtle">DNI {{ familiar.persona.dni|dni }}</span>
+                        <span class="block text-xs text-body-subtle">{{ familiar.persona.documento|rotulo_documento }}</span>
                     </td>
                     <td class="nodo-td">{{ familiar.vinculo }}</td>
                     <td class="nodo-td whitespace-nowrap">{% if familiar.persona.edad is not None %}{{ familiar.persona.edad }} años{% else %}—{% endif %}</td>

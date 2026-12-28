@@ -9,7 +9,7 @@ from django.db import models
 from django.utils import timezone
 
 from core.coordenadas import VALIDADORES_LATITUD, VALIDADORES_LONGITUD
-from core.dni import normalizar_dni, rotulo_documento
+from core.dni import documento_de, normalizar_dni, rotulo_documento
 from core.models import LegajoBase, TimeStamped
 from core.rutas_media import ruta_adjunto_legajo, ruta_foto_ciudadano
 
@@ -256,7 +256,7 @@ class Ciudadano(TimeStamped):
     @property
     def documento(self):
         """Con qué se identifica a la persona: su DNI o, si no tiene, su código."""
-        return self.dni or self.codigo_sin_documento or ""
+        return documento_de(self.dni, self.codigo_sin_documento)
 
     @property
     def documento_rotulado(self):
