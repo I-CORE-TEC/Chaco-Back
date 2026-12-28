@@ -12,7 +12,7 @@ import unicodedata
 
 from django.db.models import Q
 
-from core.dni import LARGOS_DNI_VALIDOS, normalizar_dni
+from core.dni import LARGOS_DNI_VALIDOS, inicio_de_codigo_sin_documento, normalizar_dni
 from legajos.models import Ciudadano
 from users.services.busqueda import normalizar_tecleado, palabras_del_tecleado, q_prefijo_por_palabras
 
@@ -86,7 +86,22 @@ def _clave_de_orden(fila):
     return (plano(fila["apellido"]), plano(fila["nombre"]), fila["pk"])
 
 
-def sugerir_personas(texto):
+def _por_codigo(codigo):
+    filas = list(
+        Ciudadano.objects.filter(codigo_sin_documento__istartswith=codigo)
+        .order_by("apellido", "nombre", "pk")
+        .values("apellido", "nombre", "codigo_sin_documento")[: MAXIMO_RESULTADOS + 1]
+    )
+    return {
+        "resultados": [
+            {"apellido": f["apellido"], "nombre": f["nombre"], "dni": f["codigo_sin_documento"]}
+            for f in filas[:MAXIMO_RESULTADOS]
+        ],
+        "hay_mas": len(filas) > MAXIMO_RESULTADOS,
+    }
+
+
+def sugerir_personas(texto, *, con_codigo=False):
     """`{"resultados": [{apellido, nombre, dni}], "hay_mas": bool}` para lo que se lleva tecleado.
 
     Con menos de 3 caracteres devuelve la lista vacía: el padrón no se recorre. Trae uno más
@@ -98,6 +113,9 @@ def sugerir_personas(texto):
     vacio = {"resultados": [], "hay_mas": False}
     if len(texto) < MINIMO_CARACTERES:
         return vacio
+    # El código de quien no tiene documento, para los campos que lo aceptan.
+    if con_codigo and (codigo := inicio_de_codigo_sin_documento(texto)):
+        return _por_codigo(codigo)
     filas = {}
     for filtro in _filtros(texto):
         consulta = (

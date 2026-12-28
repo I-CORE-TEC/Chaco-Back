@@ -25,7 +25,9 @@ def responder_personas_sugeridas(request):
     if not puede(request.user, CAP_VER_CIUDADANO):
         return JsonResponse({"ok": False, "message": "No tenés permiso para realizar esta acción."}, status=403)
     # Sin registrar lo tecleado: es un DNI o un apellido, dato personal.
-    return sin_cache(JsonResponse(sugerir_personas(request.GET.get("q", ""))))
+    return sin_cache(
+        JsonResponse(sugerir_personas(request.GET.get("q", ""), con_codigo=request.GET.get("codigo") == "1"))
+    )
 
 
 #: Lo único de la persona que la web recibe: lo que completa el formulario. Lista blanca: la consulta de la app

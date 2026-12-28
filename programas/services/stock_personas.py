@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 
-from core.dni import validar_dni_ingresado
+from core.dni import es_codigo_sin_documento, rotulo_documento, validar_documento_buscado
 from legajos.models import Ciudadano
 from programas.selectors.kits import fecha_hora
 from programas.services import ingreso
@@ -78,6 +78,11 @@ class PersonaResuelta(NamedTuple):
     def apellido(self):
         return self._dato("apellido")
 
+    @property
+    def rotulo(self):
+        """El documento como se lo muestra: «DNI 30111222» o «Sin documento · MF97CH-1»."""
+        return rotulo_documento("", self.dni) if es_codigo_sin_documento(self.dni) else f"DNI {self.dni}"
+
     def _dato(self, campo):
         if self.ciudadano is not None:
             return getattr(self.ciudadano, campo) or ""
@@ -102,18 +107,21 @@ def resolver_persona(dni, sexo="", nombre="", apellido=""):
     """
 
     try:
-        numero = validar_dni_ingresado(dni)
+        numero = validar_documento_buscado(dni)
     except ValidationError as error:
         raise ValidationError({"dni": error.messages}) from None
     sexo = _texto(sexo).upper()
     if sexo and sexo not in SEXOS:
         raise ValidationError({"sexo": SEXO_INVALIDO})
-    ciudadano = ingreso.buscar_ciudadano_por_dni(numero)
+    ciudadano = ingreso.buscar_ciudadano_por_documento(numero)
     if ciudadano is not None:
         # DECISIÓN TOMADA POR DEFECTO: un legajo ya marcado fallecido se rechaza igual que si responde el Registro.
         if ciudadano.estado_renaper == Ciudadano.EstadoRenaper.FALLECIDO:
             raise ValidationError({"dni": PERSONA_FALLECIDA})
         return PersonaResuelta(numero, ciudadano, None, None)
+    if es_codigo_sin_documento(numero):
+        # Un código solo sirve para encontrar: el alta sin documento se hace en el legajo.
+        raise ValidationError({"dni": ingreso.CODIGO_SIN_PERSONA})
 
     motivo = ""
     if sexo:
