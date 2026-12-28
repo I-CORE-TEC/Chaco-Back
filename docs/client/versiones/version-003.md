@@ -70,7 +70,7 @@ Tres propuestas, analizadas y estimadas, que forman parte de esta versión. Cada
 
 ## :material-clipboard-list-outline: Alcance de la versión
 
-| # | Funcionalidad | Programa | Estado | Hs aprobadas |
+| # | Funcionalidad | Programa | Estado | Horas |
 |:-:|---|:-:|:-:|:-:|
 | 1 | Publicación en producción de lo construido desde mediados de noviembre | Becas, Dispositivos y Transversal | Publicado en testing, a validar | — |
 | 2 | Stock por institución y edificio | Dispositivos | En desarrollo | A estimar |
