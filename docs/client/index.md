@@ -52,7 +52,7 @@ hide:
 
     ---
 
-    **29 de noviembre de 2026**
+    **28 de diciembre de 2026**
 
     Documentación viva — se actualiza al cierre de cada versión.
 
