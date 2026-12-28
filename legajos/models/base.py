@@ -24,7 +24,7 @@ class Ciudadano(TimeStamped):
         FEMENINO = "F", "Femenino"
         NO_BINARIO = "X", "No binario"
 
-    # Cambio 698: NULL es «no tiene documento», y entonces la identifica `codigo_sin_documento`.
+    # Cambio 699: NULL es «no tiene documento», y entonces la identifica `codigo_sin_documento`.
     # Sin `blank=True` a propósito: los formularios que hoy piden el DNI lo siguen exigiendo.
     dni = models.CharField(max_length=20, unique=True, db_index=True, null=True)
     # Lo asigna solo `legajos.services.sin_documento` (MF97BA-1). Si después aparece el DNI, queda.

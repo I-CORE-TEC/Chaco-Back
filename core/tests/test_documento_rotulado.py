@@ -1,4 +1,4 @@
-"""El rótulo de una persona con DNI o con el código de quien no tiene (Cambio 698)."""
+"""El rótulo de una persona con DNI o con el código de quien no tiene (Cambio 699)."""
 
 from django.template import Context, Template
 from django.test import SimpleTestCase

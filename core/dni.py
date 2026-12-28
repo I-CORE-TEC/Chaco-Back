@@ -128,7 +128,7 @@ def campo_documento(persona):
 
 
 def rotulo_documento(dni, codigo=""):
-    """«DNI 30111222», o «Sin documento · MF97BA-1» para quien no tiene (Cambio 698)."""
+    """«DNI 30111222», o «Sin documento · MF97BA-1» para quien no tiene (Cambio 699)."""
     if dni:
         return f"DNI {dni}"
     return f"Sin documento · {codigo}" if codigo else "Sin documento"

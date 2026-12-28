@@ -1,4 +1,4 @@
-"""El legajo de una persona que no tiene documento (Cambio 698).
+"""El legajo de una persona que no tiene documento (Cambio 699).
 
 El DNI queda vacío —no se inventa uno (Cambio 469)— y la persona se identifica con un
 código propio: iniciales, año, provincia de nacimiento y un número, ``MF97BA-1``. Es la

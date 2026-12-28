@@ -1,4 +1,4 @@
-"""Lo que lee el DNI de un legajo no se rompe, ni mezcla personas, cuando está vacío (Cambio 698)."""
+"""Lo que lee el DNI de un legajo no se rompe, ni mezcla personas, cuando está vacío (Cambio 699)."""
 
 from datetime import date
 

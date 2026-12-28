@@ -1,4 +1,4 @@
-# Cambio 698: `Ciudadano.dni` admite NULL, que es «no tiene documento». Solo relaja la columna:
+# Cambio 699: `Ciudadano.dni` admite NULL, que es «no tiene documento». Solo relaja la columna:
 # ningún legajo cambia y el código viejo sigue escribiendo el DNI como siempre. El índice UNIQUE
 # queda, y en MySQL y MariaDB varios NULL no chocan entre sí.
 #

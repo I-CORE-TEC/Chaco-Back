@@ -1,10 +1,13 @@
-"""Personas sin documento: el legajo sin DNI y su código (Cambio 698)."""
+"""Personas sin documento: el legajo sin DNI y su código (Cambio 699)."""
 
 from datetime import date
+from importlib import import_module
 from unittest import mock
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
+from django.db.migrations.exceptions import IrreversibleError
 from django.test import SimpleTestCase, TestCase
 
 from core.models import Localidad, Municipio, Provincia
@@ -142,3 +145,23 @@ class CrearSinDocumentoTests(TestCase):
 
     def test_un_nombre_demasiado_largo_se_rechaza_con_su_campo(self):
         self.assertEqual(self.errores(nombre="M" * 121), {"nombre"})
+
+
+class BarreraDeReversaTests(TestCase):
+    """Volver atrás con personas sin DNI borraría sus códigos: tiene que frenar antes del DDL."""
+
+    def setUp(self):
+        self.operaciones = import_module("legajos.migrations.0014_legajo_sin_documento").Migration.operations
+
+    def volver(self):
+        # La última operación es la primera que corre al desaplicar.
+        self.operaciones[-1].reverse_code(apps, mock.Mock(connection=connection))
+
+    def test_sin_personas_sin_dni_se_puede_volver(self):
+        Ciudadano.objects.create(nombre="Ana", apellido="Paz", dni="30111222")
+        self.volver()
+
+    def test_con_una_persona_sin_dni_se_frena(self):
+        Ciudadano.objects.create(nombre="M", apellido="F", codigo_sin_documento="MF97BA-1")
+        with self.assertRaises(IrreversibleError):
+            self.volver()
