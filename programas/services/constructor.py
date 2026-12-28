@@ -149,6 +149,22 @@ def edicion_de_catalogo(objeto):
     }
 
 
+def exigir_opciones_en_uso(item, quitadas):
+    """:class:`DisenoInvalido` si una condición de este diseño espera una opción que se está quitando
+    de ``item``: la regla seguiría guardada y lo que condiciona no se mostraría nunca más."""
+    errores = {}
+    for otro in item.diseno.items.exclude(condicion=None):
+        for regla in (otro.condicion or {}).get("reglas") or []:
+            valor = regla.get("valor")
+            usadas = quitadas.intersection(valor if isinstance(valor, list) else [valor])
+            if regla.get("fuente") == item.clave and usadas:
+                errores.setdefault(otro.clave, []).append(
+                    f"su condición usa la opción «{', '.join(sorted(usadas))}», que se está quitando."
+                )
+    if errores:
+        raise DisenoInvalido(errores)
+
+
 def arbol(items):
     """``[(grupo, [hijos])]`` para el parcial; los sueltos (no debería haber)
     van bajo ``None``."""

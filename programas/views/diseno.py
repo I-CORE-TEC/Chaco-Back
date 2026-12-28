@@ -33,6 +33,7 @@ from programas.forms import (
     ItemEtiquetaForm,
     ItemGrupoForm,
     ItemTextoForm,
+    cambios_de_requisito_del_constructor,
     form_requisito_del_constructor,
 )
 from programas.models import CanalFormulario, PresentacionCampo, TipoCampo
@@ -314,12 +315,16 @@ def formulario_catalogo_editar(request, pk, clave):
     etiqueta = ItemEtiquetaForm(request.POST)
     if not etiqueta.is_valid():
         return ajax_errors(etiqueta)
-    requisito = form_requisito_del_constructor(item.objeto_catalogo, request.POST)
-    if not requisito.is_valid():
+    cambios = cambios_de_requisito_del_constructor(request.POST)
+    opciones_antes = set(item.objeto_catalogo.opciones or [])
+    requisito = form_requisito_del_constructor(item.objeto_catalogo, cambios) if cambios else None
+    if requisito is not None and not requisito.is_valid():
         return ajax_errors(requisito)
 
     def guardar():
-        requisito.save()
+        if requisito is not None:
+            constructor.exigir_opciones_en_uso(item, opciones_antes - set(requisito.cleaned_data["_opciones"] or []))
+            requisito.save()
         constructor.editar(item, etiqueta.cleaned_data)
 
     return _mutar(request, diseno, "Requisito actualizado.", guardar)

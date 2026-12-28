@@ -219,6 +219,7 @@ Parámetros:
           <p class="text-xs text-body-subtle" x-show="!f.catalogo">El tipo, las opciones, la obligatoriedad y el canal de un requisito se cambian en el catálogo y rigen para todos los formularios.</p>
           {% if not sin_canal %}<template x-if="f.catalogo">
             <div class="border-t border-light pt-5 space-y-5">
+              <template x-for="(valor, campo) in f.antes" :key="campo"><input type="hidden" :name="'antes_' + campo" :value="valor"></template>
               <p class="rounded-lg bg-warning-soft border border-warning-subtle px-4 py-3 text-xs text-body">Lo de abajo es el requisito del catálogo: el cambio rige para todos los formularios que lo usan.</p>
               <div>
                 <label class="block text-sm font-medium text-heading mb-1" for="ce-texto">Texto <span class="text-fg-danger">*</span></label>

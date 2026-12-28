@@ -507,6 +507,37 @@ class EditarRequisitoDelCatalogoTests(_Base):
         dato = next(i for i in resp.json()["datos"]["items"] if i["clave"] == self.clave)
         self.assertEqual(dato["catalogo_edicion"]["obligatorio"], False)
 
+    def test_cambiar_solo_la_etiqueta_no_pisa_lo_que_otro_cambio_en_el_catalogo(self):
+        vistos = {
+            "texto": "Nivel educativo",
+            "tipo": TipoCampo.SELECTOR,
+            "opciones_texto": "Primario\r\nSecundario",
+            "presentacion": "LISTA",
+            "obligatorio": "True",
+            "canal": "ambos",
+        }
+        RequisitoNativo.objects.filter(pk=self.nivel.pk).update(
+            obligatorio=False, opciones=["Primario", "Secundario", "Terciario"]
+        )
+        datos = {"etiqueta": "Estudios", **vistos, "opciones_texto": "Primario\nSecundario"}
+        datos.update({f"antes_{campo}": valor for campo, valor in vistos.items()})
+        resp = self._form("formulario_catalogo_editar", datos, self.clave)
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.nivel.refresh_from_db()
+        self.assertEqual((self.nivel.obligatorio, len(self.nivel.opciones)), (False, 3))
+        self.assertEqual(self._item(self.clave).etiqueta, "Estudios")
+
+    def test_no_deja_quitar_una_opcion_que_usa_una_condicion(self):
+        condicion = {"modo": "todas", "reglas": [{"fuente": self.clave, "op": "es", "valor": "Secundario"}]}
+        self._json("formulario_condicion", {"condicion": condicion}, clave_requisito(self.certificado))
+        resp = self._form(
+            "formulario_catalogo_editar", self._datos(opciones_texto="Primario\nMedio", canal="ambos"), self.clave
+        )
+        self.assertEqual(resp.status_code, 400, resp.content)
+        self.assertIn("Secundario", resp.json()["message"])
+        self.nivel.refresh_from_db()
+        self.assertEqual(self.nivel.opciones, ["Primario", "Secundario"])
+
     def test_la_pantalla_ofrece_la_edicion_a_quien_puede(self):
         resp = self.client.get(self._url("convocatoria_formulario"))
         dato = next(i for i in resp.context["datos"]["items"] if i["clave"] == self.clave)
