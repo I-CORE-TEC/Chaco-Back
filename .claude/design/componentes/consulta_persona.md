@@ -33,6 +33,13 @@ decide igual al guardar. Sin JS el bloque queda oculto (`hidden`) y el formulari
 - Cambiar el DNI esconde y vacía el sexo: se vuelve a pedir si hace falta.
 - Los avisos salen por `window.toast` (`success`, `info`, `warning`, `error`); nada se escribe con `innerHTML`.
 
+## Datos de quien no tiene documento
+
+`_formulario1_bloques.html` lleva, bajo el responsable, el subtítulo «Si no tiene documento» con
+`form.campos_de_sin_documento` en la grilla canónica; la ficha de la guardia los muestra dentro de «Datos
+personales». Los dos usan `programas/forms_sin_documento.py` y la cascada `nodo-cascada-geo.js` (`catalogos-geo`
+con `json_script`). Quedan siempre visibles. Los DNI aceptan también el código, sin `inputmode` numérico.
+
 ## Contrato del endpoint
 
 `POST` (sesión + CSRF) con `dni` y, opcional, `sexo` (F/M). Es `responder_consulta_de_persona(...,

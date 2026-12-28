@@ -28,6 +28,8 @@ localidad opcionales: la familia está acá.{% endcomment %}
 
 {% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-ubicacion.css' %}">{% endblock %}
 {% block customJS %}
+{{ form.catalogos_geo|json_script:"catalogos-geo" }}
+<script src="{% static 'custom/js/nodo-cascada-geo.js' %}"></script>
 {% include "components/_google_maps.html" %}
 <script src="{% static 'custom/js/nodo-ubicacion.js' %}"></script>
 <script src="{% static 'custom/js/nodo-consulta-persona.js' %}"></script>

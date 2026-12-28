@@ -10,7 +10,6 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.archivos import archivos_atomicos
-from core.dni import normalizar_dni
 from core.models import Localidad
 from programas.models import (
     CasoEmergencia,
@@ -310,9 +309,9 @@ def _caso_abierto_del_dni(dni):
     mano le dejaría sumarse a —y cancelar la derivación de— un caso que no es el de la familia que tiene delante.
     """
 
-    from programas.services.ingreso import buscar_ciudadano_por_dni
+    from programas.services.ingreso import buscar_ciudadano_por_documento
 
-    ciudadano = buscar_ciudadano_por_dni(normalizar_dni(dni or ""))
+    ciudadano = buscar_ciudadano_por_documento(dni)
     caso = caso_abierto_de_la_familia(ciudadano)
     if caso is None:
         raise ValidationError({"dni": SIN_CASO_ABIERTO})

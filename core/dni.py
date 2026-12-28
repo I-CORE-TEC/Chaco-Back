@@ -135,13 +135,13 @@ def inicio_de_codigo_sin_documento(texto):
     return texto if _INICIO_DE_CODIGO.fullmatch(texto) else ""
 
 
-#: Lo que queda como respuesta donde se pedía un DNI y la persona marcó que no tiene.
 def validar_documento_buscado(valor):
     """Lo tecleado para buscar a una persona: su DNI o su código de quien no tiene documento."""
     codigo = str(valor or "").strip().upper()
     return codigo if es_codigo_sin_documento(codigo) else validar_dni_ingresado(valor)
 
 
+#: Lo que queda como respuesta donde se pedía un DNI y la persona marcó que no tiene.
 SIN_DOCUMENTO = "Sin documento"
 
 
