@@ -16,7 +16,7 @@
     :material-calendar-range: **Período:** 1 dic 2026 → en curso
     :material-bullseye-arrow: **Objetivo:** Llevar a producción lo construido al cierre de la Versión 002 y completar la operación del Programa Dispositivos
     :material-progress-check: **Estado:** En curso
-    :material-clock-outline: **Alcance estimado:** 906 h, sin la Versión 3 de Dispositivos, que no se toma en esta versión
+    :material-clock-outline: **Alcance estimado:** 370 h, sin la Versión 3 de Dispositivos, que no se toma en esta versión
 
     [:octicons-arrow-right-16: Ver detalle de la versión](version-003.md)
 
