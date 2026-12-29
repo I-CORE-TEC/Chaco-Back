@@ -73,7 +73,7 @@ ESTADO_DE_LA_APP = {
     ESTADO_RESERVADA: "reservada",
     ESTADO_PRESTADA: "prestada",
     ESTADO_FUERA_SERVICIO: "fuera_servicio",
-    # La app ya publicada no conoce «bloqueada»: la recibe como reservada, que tampoco deja usarla.
+    # La app ya publicada no conoce «bloqueada»: la recibe como reservada y sin la acción «ingresar».
     ESTADO_BLOQUEADA: "reservada",
 }
 
@@ -301,6 +301,8 @@ def mapa_del_edificio(user, dispositivo, edificio):
                     estado_dispositivo=dispositivo.estado,
                 )
                 if accion in ACCIONES_DE_LA_APP
+                # La app no puede confirmar que es de la misma familia: en una cama bloqueada el envío rebotaría.
+                and not (accion == ACCION_INGRESAR and estado.estado == ESTADO_BLOQUEADA)
             ]
             persona = desde = hasta = None
             if estado.estadia_id:

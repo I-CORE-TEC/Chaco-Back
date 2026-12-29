@@ -18,7 +18,11 @@ from programas.forms import INPUT_CLASS, _opciones_de_localidad
 from programas.models import Edificio, MomentoFormulario, MotivoEgreso, Plaza, Sector
 from programas.services.edificios import CAMPOS as CAMPOS_EDIFICIO
 from programas.services.edificios import COORDENADAS as COORDENADAS_EDIFICIO
-from programas.services.ingreso import CODIGO_SIN_PERSONA, buscar_ciudadano_por_documento
+from programas.services.ingreso import (
+    CODIGO_SIN_PERSONA,
+    buscar_ciudadano_por_documento,
+    habilitar_piezas_propias,
+)
 from programas.services.movimientos import ultimo_momento
 from programas.services.plazas import CAPACIDAD_DECLARADA_MAXIMA, TOPE_POR_LOTE
 
@@ -124,6 +128,8 @@ class CambioPlazaForm(forms.Form):
 
         super().__init__(*args, **kwargs)
         self.estadia = estadia
+        if estadia is not None:
+            sectores = habilitar_piezas_propias(sectores, estadia.ciudadano_id)
         grupos = []
         for item in sectores:
             libres = [(plaza["pk"], plaza["codigo"]) for plaza in item["plazas"] if plaza["disponible"]]

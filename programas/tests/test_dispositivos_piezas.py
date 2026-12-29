@@ -4,13 +4,16 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
-from programas.models import Pieza, Plaza, ReservaPlaza, Sector
+from programas.forms_dispositivos import CambioPlazaForm
+from programas.models import Edificio, Pieza, Plaza, ReservaPlaza, Sector
 from programas.selectors.emergencia_alojar import camas_libres, plazas_para_caso, resumen_de_llegadas
 from programas.services import emergencia_alojar as servicio
-from programas.services.estadias import ingresar_persona, reservar_plaza
+from programas.services.estadias import cambiar_plaza, ingresar_persona, reservar_plaza
+from programas.services.ingreso import plazas_para_ingresar
 from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
 from programas.services.piezas import elegir_camas
 from programas.services.plazas import agregar_plazas, cambiar_compartida
+from programas.services.plazas_app import mapa_del_edificio
 from programas.services.sectores_plazas import sectores_con_plazas
 from programas.tests.test_dispositivos_movimientos import BaseMovimientos
 from programas.tests.test_emergencia_alojar_base import BaseAlojar
@@ -83,6 +86,49 @@ class PiezasDelDispositivoTests(BaseMovimientos):
         )
 
         self._ingresar(self.tercera, camas[1])
+
+    def test_quien_tiene_la_cama_reservada_ingresa_aunque_haya_otra_familia(self):
+        camas = self._piezas()
+        reserva = reservar_plaza(plaza=camas[0], ciudadano=self.otra, usuario=self.operador_cis)
+        self._ingresar(self.tercera, camas[1], misma_familia=True)
+
+        self._ingresar(self.otra, camas[0], reserva=reserva)
+
+    def test_quien_ya_esta_en_la_pieza_puede_cambiar_de_cama_en_ella(self):
+        camas = self._piezas()
+        estadia = self._ingresar(self.otra, camas[0])
+        self._ingresar(self.tercera, camas[1], misma_familia=True)
+
+        sectores, _ = plazas_para_ingresar(self.cis, usuario=self.admin)
+        opciones = dict(CambioPlazaForm(estadia=estadia, sectores=sectores).fields["plaza"].choices)
+        self.assertIn(camas[2].pk, [pk for pk, _codigo in opciones["Familias"]])
+        cambiar_plaza(estadia=estadia, plaza=camas[2], usuario=self.operador_cis, motivo="Pedido")
+
+    def test_el_vinculo_del_legajo_habilita_la_cama_en_pantalla(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+        _, sin_vinculo = plazas_para_ingresar(self.cis, usuario=self.admin, ciudadano_id=self.tercera.pk)
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.otra, ciudadano_vinculado=self.tercera, tipo_vinculo=TipoVinculo.values[0]
+        )
+        _, con_vinculo = plazas_para_ingresar(self.cis, usuario=self.admin, ciudadano_id=self.tercera.pk)
+
+        self.assertNotIn(camas[1].pk, sin_vinculo)
+        self.assertIn(camas[1].pk, con_vinculo)
+
+    def test_la_app_no_ofrece_ingresar_en_una_cama_bloqueada(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+        edificio = Edificio.objects.create(codigo="E-1", nombre="Central")
+        edificio.dispositivos.add(self.cis)
+        self.zona.edificio = edificio
+        self.zona.save(update_fields=["edificio"])
+
+        mapa = mapa_del_edificio(self.admin, self.cis, edificio)
+        plazas = {p["id"]: p for s in mapa["sectores"] for p in s["plazas"]}
+
+        self.assertNotIn("ingresar", plazas[camas[1].pk]["acciones"])
+        self.assertIn("ingresar", plazas[camas[3].pk]["acciones"])
 
     def test_pieza_compartida_no_bloquea(self):
         camas = self._piezas(compartidas=True)

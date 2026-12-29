@@ -571,6 +571,7 @@ class IngresoPlazaView(IngresoBaseView):
                 plaza_propia_id=self.plaza_propia(),
                 usuario=self.request.user,
                 misma_familia=self.misma_familia(),
+                ciudadano_id=self.estado().get("ciudadano_id"),
             )
         return self._mapa
 
