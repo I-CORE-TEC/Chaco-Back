@@ -26,6 +26,7 @@ FECHA_FUTURA = "La fecha de nacimiento no puede ser futura."
 PROVINCIA_SIN_SIGLA = "Elegí una de las provincias del listado."
 LOCALIDAD_DE_OTRA_PROVINCIA = "La localidad no es de esa provincia."
 PAIS_LARGO = "El nombre del país es demasiado largo."
+TEXTO_LARGO = "Admite hasta {maximo} caracteres."
 PROVINCIA_O_PAIS = "Cargá la provincia o el otro país, no los dos."
 
 
@@ -75,6 +76,8 @@ def validar_datos(datos):
             errores[campo] = OBLIGATORIO
         elif not _inicial(datos[campo]):
             errores[campo] = SIN_LETRAS
+        elif len(datos[campo]) > (maximo := Ciudadano._meta.get_field(campo).max_length):
+            errores[campo] = TEXTO_LARGO.format(maximo=maximo)
     for campo in ("genero", "fecha_nacimiento"):
         if not datos[campo]:
             errores[campo] = OBLIGATORIO
