@@ -1,0 +1,165 @@
+"""Plazas por piezas: camas agrupadas en piezas que se comparten o no."""
+
+from django.core.exceptions import ValidationError
+from django.urls import reverse
+
+from legajos.models.contactos import TipoVinculo, VinculoFamiliar
+from programas.models import Pieza, Plaza, ReservaPlaza, Sector
+from programas.selectors.emergencia_alojar import camas_libres, plazas_para_caso, resumen_de_llegadas
+from programas.services import emergencia_alojar as servicio
+from programas.services.estadias import ingresar_persona, reservar_plaza
+from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
+from programas.services.piezas import elegir_camas
+from programas.services.plazas import agregar_plazas, cambiar_compartida
+from programas.services.sectores_plazas import sectores_con_plazas
+from programas.tests.test_dispositivos_movimientos import BaseMovimientos
+from programas.tests.test_emergencia_alojar_base import BaseAlojar
+
+
+class PiezasDelDispositivoTests(BaseMovimientos):
+    def setUp(self):
+        super().setUp()
+        self.cis.tipo.tipos_plaza_admitidos = ["CAMA"]
+        self.cis.tipo.save(update_fields=["tipos_plaza_admitidos"])
+        self.zona = Sector.objects.create(dispositivo=self.cis, nombre="Familias", por_piezas=True)
+        self.otra = self.persona.__class__.objects.create(dni="40000001", nombre="Ana", apellido="Ruiz")
+        self.tercera = self.persona.__class__.objects.create(dni="40000002", nombre="Luis", apellido="Paz")
+        self.admin = self.operador_cis.__class__.objects.create_superuser("root_piezas", "r@x.com", "x")
+
+    def _piezas(self, compartidas=False, cantidad=2, camas=3):
+        agregar_plazas(
+            sector=self.zona,
+            usuario=self.admin,
+            cantidad_piezas=cantidad,
+            camas_por_pieza=camas,
+            compartidas=compartidas,
+        )
+        return list(Plaza.objects.filter(sector=self.zona).order_by("codigo"))
+
+    def _ingresar(self, ciudadano, plaza, **extra):
+        return ingresar_persona(
+            ciudadano=ciudadano, dispositivo=self.cis, plaza=plaza, usuario=self.operador_cis, **extra
+        )
+
+    def _conteo(self):
+        ocupacion = ocupacion_de_plazas(self.cis).de(self.cis)
+        return next(s.conteo for s in ocupacion.sectores if s.sector_id == self.zona.pk)
+
+    def test_el_lote_crea_piezas_y_sigue_la_numeracion(self):
+        self._piezas()
+        camas = self._piezas(cantidad=1, camas=2)
+
+        self.assertEqual([p.numero for p in Pieza.objects.filter(sector=self.zona)], [1, 2, 3])
+        self.assertEqual([c.codigo for c in camas][-3:], ["2-03", "3-01", "3-02"])
+
+    def test_pieza_que_no_se_comparte_bloquea_las_camas_que_sobran(self):
+        camas = self._piezas()
+        persona = self.otra
+
+        self._ingresar(persona, camas[0])
+
+        estados = estado_de_plazas(list(Plaza.objects.filter(sector=self.zona)))
+        self.assertEqual([estados[c.pk].estado for c in camas[1:3]], [ESTADO_BLOQUEADA] * 2)
+        self.assertTrue(estados[camas[3].pk].disponible)
+        conteo = self._conteo()
+        self.assertEqual((conteo.ocupadas, conteo.bloqueadas, conteo.disponibles), (1, 2, 3))
+
+    def test_otra_familia_no_entra_en_la_pieza_y_la_misma_si(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+
+        with self.assertRaises(ValidationError):
+            self._ingresar(self.tercera, camas[1])
+        with self.assertRaises(ValidationError):
+            reservar_plaza(plaza=camas[1], ciudadano=self.tercera, usuario=self.operador_cis)
+
+        self._ingresar(self.tercera, camas[1], misma_familia=True)
+
+    def test_el_vinculo_del_legajo_alcanza_para_entrar(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.otra, ciudadano_vinculado=self.tercera, tipo_vinculo=TipoVinculo.values[0]
+        )
+
+        self._ingresar(self.tercera, camas[1])
+
+    def test_pieza_compartida_no_bloquea(self):
+        camas = self._piezas(compartidas=True)
+        self._ingresar(self.otra, camas[0])
+
+        self._ingresar(self.tercera, camas[1])
+        self.assertEqual(self._conteo().bloqueadas, 0)
+
+    def test_cambiar_compartida_libera_las_bloqueadas(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+
+        cambiar_compartida(pieza=camas[0].pieza, usuario=self.admin, compartida=True)
+
+        self.assertEqual(self._conteo().bloqueadas, 0)
+
+    def test_la_pantalla_agrupa_por_pieza_y_deja_cambiarla(self):
+        camas = self._piezas()
+        self.client.force_login(self.admin)
+
+        datos = sectores_con_plazas(self.cis, puede_configurar_plazas=True, usuario=self.admin)
+        zona = next(i for i in datos["sectores"] if i["sector"].pk == self.zona.pk)
+        self.assertEqual([(g["pieza"].numero, len(g["plazas"])) for g in zona["piezas"]], [(1, 3), (2, 3)])
+
+        pagina = self.client.get(reverse("dispositivos:sectores", args=[self.cis.pk]))
+        self.assertContains(pagina, "Pieza 1 · 3 camas · No se comparte")
+
+        url = reverse("dispositivos:pieza_compartida", args=[self.cis.pk, camas[0].pieza_id])
+        self.client.post(f"{url}?compartida=1")
+        self.assertTrue(Pieza.objects.get(pk=camas[0].pieza_id).compartida)
+
+
+class ElegirCamasTests(BaseMovimientos):
+    def _cama(self, pk, pieza, sector=1):
+        return Plaza(pk=pk, sector_id=sector, pieza_id=pieza, codigo=str(pk))
+
+    def test_familia_de_cinco_en_piezas_de_cuatro_usa_dos_piezas(self):
+        libres = [self._cama(pieza * 10 + n, pieza) for pieza in (1, 2, 3) for n in range(4)]
+
+        elegidas = elegir_camas(libres, 5)
+
+        self.assertEqual(len(elegidas), 5)
+        self.assertEqual(len({c.pieza_id for c in elegidas}), 2)
+
+    def test_si_entra_en_una_usa_la_mas_chica(self):
+        libres = [self._cama(n, 1) for n in range(6)] + [self._cama(10 + n, 2) for n in range(3)]
+
+        self.assertEqual({c.pieza_id for c in elegir_camas(libres, 2)}, {2})
+
+
+class PiezasEnEmergenciaTests(BaseAlojar):
+    def setUp(self):
+        super().setUp()
+        # Las 9 camas del club, en 3 piezas de 3 que no se comparten.
+        camas = list(Plaza.objects.filter(sector__dispositivo=self.club).order_by("pk"))
+        sector = camas[0].sector
+        sector.por_piezas = True
+        sector.save(update_fields=["por_piezas"])
+        piezas = [Pieza.objects.create(sector=sector, numero=n) for n in (1, 2, 3)]
+        for indice, cama in enumerate(camas):
+            cama.pieza = piezas[indice // 3]
+            cama.save(update_fields=["pieza"])
+
+    def test_la_familia_reserva_piezas_enteras_y_se_aloja(self):
+        caso, derivacion = self._aceptado(menores_f=0, menores_m=0, adultos_f=1, adultos_m=4)
+        reservas = list(ReservaPlaza.objects.filter(derivacion=derivacion).select_related("plaza"))
+
+        self.assertEqual(len(reservas), 5)
+        self.assertEqual(len({r.plaza.pieza_id for r in reservas}), 2)
+        # La cama que sobra de la segunda pieza no es para nadie más…
+        self.assertEqual(len(camas_libres(self.club)), 3)
+        self.assertEqual(resumen_de_llegadas([self.club.pk])[self.club.pk]["plazas_libres"], 3)
+        # …pero la familia la puede elegir.
+        mapa = plazas_para_caso(self.club, caso, self.guardia)
+        self.assertEqual(sum(s["libres"] for s in mapa), 4)
+
+        for orden, reserva in enumerate(reservas, start=1):
+            self._confirmar(caso, orden, str(45_000_100 + orden), plaza=reserva.plaza)
+        servicio.alojar_familia(caso=caso, usuario=self.guardia)
+        self.assertEqual(len(camas_libres(self.club)), 3)

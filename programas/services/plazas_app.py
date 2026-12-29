@@ -40,6 +40,7 @@ from programas.services.estadias_listado import (
 )
 from programas.services.ingreso import maneja_plazas
 from programas.services.ocupacion import (
+    ESTADO_BLOQUEADA,
     ESTADO_DISPONIBLE,
     ESTADO_FUERA_SERVICIO,
     ESTADO_OCUPADA,
@@ -72,6 +73,8 @@ ESTADO_DE_LA_APP = {
     ESTADO_RESERVADA: "reservada",
     ESTADO_PRESTADA: "prestada",
     ESTADO_FUERA_SERVICIO: "fuera_servicio",
+    # La app ya publicada no conoce «bloqueada»: la recibe como reservada, que tampoco deja usarla.
+    ESTADO_BLOQUEADA: "reservada",
 }
 
 #: Las acciones sobre una cama que la app ofrece. Quedan afuera ``ver_estadia``, ``ver_legajo`` y ``baja``.

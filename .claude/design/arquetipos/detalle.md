@@ -327,3 +327,5 @@ Ficha del componente: `.claude/design/componentes/paginacion.md`.
 - [ ] `volver_url` apunta a la pantalla de origen y `volver_label` la nombra.
 - [ ] Métricas calculadas en la vista, no en el template.
 - [ ] Cada tabla tiene su estado vacío y su columna de acciones nombrada.
+
+- Sectores en piezas (Cambio 710): el cuerpo de «Sectores y plazas» dibuja un recuadro por pieza con su mapa y el botón «Compartir» / «No compartir».

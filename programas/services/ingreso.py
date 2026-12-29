@@ -41,7 +41,7 @@ from programas.services.estadias import (
     reserva_propia_vigente,
 )
 from programas.services.nombre_plaza import clave_natural
-from programas.services.ocupacion import ESTADO_PRESTADA, ESTADO_RESERVADA, estado_de_plazas
+from programas.services.ocupacion import ESTADO_BLOQUEADA, ESTADO_PRESTADA, ESTADO_RESERVADA, estado_de_plazas
 from programas.services.respuestas_dispositivo import (
     guardar_respuestas_ingreso,
 )
@@ -164,7 +164,9 @@ def plaza_reservada_de(ciudadano_id, dispositivo):
     return reserva.plaza_id if reserva is not None else None
 
 
-def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_id=None, usuario=None):
+def plazas_para_ingresar(
+    dispositivo, *, puede_ver_personas=False, plaza_propia_id=None, usuario=None, misma_familia=False
+):
     """El mapa del paso 2: sectores activos con cada plaza y su estado, sin bloquear nada.
 
     El estado de cada plaza lo deriva `ocupacion.estado_de_plazas`, el mismo que usa
@@ -191,7 +193,7 @@ def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_
         .order_by("nombre")
     )
     plazas = Plaza.objects.filter(sector__in=sectores).only(
-        "id", "sector_id", "codigo", "tipo", "estado", "motivo_fuera_servicio"
+        "id", "sector_id", "pieza_id", "codigo", "tipo", "estado", "motivo_fuera_servicio"
     )
     plazas = [plaza for plaza in plazas if tipo.admite_tipo_de_plaza(plaza.tipo)]
     estados = estado_de_plazas(plazas, puede_ver_personas=puede_ver_personas)
@@ -208,7 +210,8 @@ def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_
                 "tono": derivado.tono,
                 "detalle": DETALLE_PLAZA_PROPIA if propia else derivado.detalle,
                 "detalle_completo": DETALLE_PLAZA_PROPIA if propia else derivado.detalle_completo,
-                "disponible": derivado.disponible,
+                # Con «es de la misma familia», la cama bloqueada por la pieza también se puede elegir.
+                "disponible": derivado.disponible or (misma_familia and derivado.estado == ESTADO_BLOQUEADA),
                 "propia": propia,
             }
         )
@@ -240,6 +243,7 @@ def ingresar_con_formulario(
     plaza_id,
     fecha_ingreso=None,
     formulario=None,
+    misma_familia=False,
 ):
     """El ingreso y, si el tipo lo pide, sus respuestas: **una** transacción (la web y la app la comparten).
 
@@ -257,6 +261,7 @@ def ingresar_con_formulario(
             datos_manual=datos_manual,
             plaza_id=plaza_id,
             fecha_ingreso=fecha_ingreso,
+            misma_familia=misma_familia,
         )
         if formulario is not None:
             guardar_respuestas_ingreso(
@@ -266,7 +271,15 @@ def ingresar_con_formulario(
 
 
 def confirmar_ingreso(
-    *, dispositivo, usuario, ciudadano_id, datos_renaper, plaza_id, fecha_ingreso=None, datos_manual=None
+    *,
+    dispositivo,
+    usuario,
+    ciudadano_id,
+    datos_renaper,
+    plaza_id,
+    fecha_ingreso=None,
+    datos_manual=None,
+    misma_familia=False,
 ):
     """El paso final: alta de la persona si hace falta y estadía, en una sola transacción.
 

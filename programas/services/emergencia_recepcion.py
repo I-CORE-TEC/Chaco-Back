@@ -53,6 +53,7 @@ from programas.services.emergencia_ingreso_comun import (
 )
 from programas.services.estadias import verificar_alojamiento_en_red
 from programas.services.ingreso import buscar_ciudadano_por_documento
+from programas.services.piezas import elegir_camas
 
 # ---------------------------------------------------------------------------
 # Resultados de la búsqueda por DNI (03 §7, `…/buscar/?dni=`)
@@ -356,7 +357,7 @@ def aceptar_derivacion(*, derivacion, usuario):
     derivacion.respondida_en = ahora
     derivacion.save(update_fields=["estado", "respondida_por", "respondida_en", "modificado"])
     reservas = _reservar_camas(
-        derivacion=derivacion, plazas=libres[: derivacion.plazas_pedidas], usuario=usuario, momento=ahora
+        derivacion=derivacion, plazas=elegir_camas(libres, derivacion.plazas_pedidas), usuario=usuario, momento=ahora
     )
 
     caso.estado = Estado.INGRESO_EN_CURSO
