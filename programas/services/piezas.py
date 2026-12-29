@@ -41,11 +41,11 @@ def exigir_pieza_para(
 
     if plaza.pieza_id is None or misma_familia:
         return
-    # Quien viene a su propia cama guardada ya pasó esta regla cuando se la reservaron.
-    if excepto_reserva is not None and excepto_reserva.plaza_id == plaza.pk:
-        return
     pieza = Pieza.objects.select_for_update().filter(pk=plaza.pieza_id).first()
     if pieza is None or pieza.compartida:
+        return
+    # Quien viene a su propia cama guardada ya pasó esta regla cuando se la reservaron.
+    if excepto_reserva is not None and excepto_reserva.plaza_id == plaza.pk:
         return
 
     estadias = Estadia.objects.activas().filter(plaza__pieza_id=pieza.pk).exclude(plaza_id=plaza.pk)
