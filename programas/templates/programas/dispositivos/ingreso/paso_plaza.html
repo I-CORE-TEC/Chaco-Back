@@ -25,6 +25,18 @@
   {% comment %}La leyenda va sobre la grilla, a todo el ancho, para que la primera card de sector y Persona arranquen a la misma altura.{% endcomment %}
   {% include "components/_leyenda_plazas.html" with leyenda=leyenda %}
 
+  {% if hay_bloqueadas %}
+  <div class="space-y-2">
+    {% if misma_familia %}
+    {% include "components/_alerta.html" with tono="info" icono="people-roof" titulo="Camas bloqueadas habilitadas" texto="Marcaste que la persona es de la familia que ya está en la pieza." %}
+    <a href="{{ url_familia }}" class="btn-nodo btn-tertiary btn-sm btn-fit">Volver a bloquearlas</a>
+    {% else %}
+    {% include "components/_alerta.html" with tono="info" icono="lock" titulo="Hay camas bloqueadas" texto="Son de piezas que no se comparten. Solo puede usarlas alguien de la misma familia." %}
+    <a href="{{ url_familia }}" class="btn-nodo btn-secondary btn-sm btn-fit">Es de la misma familia</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
     <div class="lg:col-span-2 min-w-0 space-y-5">
       {% for item in sectores %}
@@ -79,6 +91,7 @@
     {# Control compuesto: el mapa anterior elige la plaza; este paso no tiene campos visibles. Variante intermedia documentada en la ficha Wizard. #}
     <input type="hidden" name="persona" value="{{ mostrado.persona }}">
     <input type="hidden" name="plaza" value="{{ mostrado.plaza }}">
+    <input type="hidden" name="familia" value="{{ misma_familia|yesno:'1,0' }}">
     <div class="flex flex-wrap justify-between gap-3">
       <a href="{{ urls.persona }}" class="btn-nodo btn-tertiary btn-base" data-paso-anterior><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
       <div class="flex flex-wrap gap-3">

@@ -190,7 +190,7 @@ class PlazasParaCambioView(_VistaDeEstadia):
         estadia = self._estadia(request, pk)
         if not puede_operar_plaza(request.user, estadia.dispositivo, estadia.plaza_id, CAP_ADMITIR):
             return self._sin_capacidad(MENSAJE_SIN_CAMBIAR)
-        sectores, _ = plazas_para_ingresar(estadia.dispositivo, usuario=request.user)
+        sectores, _ = plazas_para_ingresar(estadia.dispositivo, usuario=request.user, ciudadano_id=estadia.ciudadano_id)
         libres_por_sector = [
             (item, [p for p in item["plazas"] if p["disponible"] and p["pk"] != estadia.plaza_id]) for item in sectores
         ]
@@ -231,7 +231,9 @@ class CambiarPlazaEstadiaView(_VistaDeEstadia):
             return error
         plaza = None
         if datos["plaza_id"]:
-            _, elegibles = plazas_para_ingresar(estadia.dispositivo, usuario=request.user)
+            _, elegibles = plazas_para_ingresar(
+                estadia.dispositivo, usuario=request.user, ciudadano_id=estadia.ciudadano_id
+            )
             if datos["plaza_id"] in elegibles:
                 plaza = (
                     Plaza.objects.select_related("sector")

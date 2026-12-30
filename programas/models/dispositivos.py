@@ -578,6 +578,8 @@ class Sector(TimeStamped):
     capacidad = models.PositiveIntegerField(default=0, verbose_name="Capacidad declarada")
     condiciones_uso = models.TextField(blank=True, verbose_name="Condiciones de uso")
     activo = models.BooleanField(default=True, verbose_name="Activo")
+    # La zona se organiza en piezas (`Pieza`) y no en camas sueltas. Se elige al crearla.
+    por_piezas = models.BooleanField(default=False, db_default=False, verbose_name="Organizado en piezas")
 
     class Meta:
         verbose_name = "Sector"
@@ -595,6 +597,28 @@ class Sector(TimeStamped):
 
     def __str__(self):
         return f"{self.dispositivo.codigo} · {self.nombre}"
+
+
+class Pieza(TimeStamped):
+    """Una pieza dentro de un sector organizado en piezas: agrupa camas.
+
+    ``compartida`` decide qué pasa con las camas que sobran cuando alguien ocupa una: en una pieza
+    compartida siguen libres; en una que no se comparte quedan **bloqueadas** para otra familia. El
+    bloqueo no se guarda: lo deriva `programas.services.ocupacion`, igual que «ocupada».
+    """
+
+    sector = models.ForeignKey(Sector, on_delete=models.PROTECT, related_name="piezas", verbose_name="Sector")
+    numero = models.PositiveIntegerField(verbose_name="Número")
+    compartida = models.BooleanField(default=False, db_default=False, verbose_name="Se comparte")
+
+    class Meta:
+        verbose_name = "Pieza"
+        verbose_name_plural = "Piezas"
+        ordering = ["sector_id", "numero"]
+        constraints = [models.UniqueConstraint(fields=["sector", "numero"], name="pieza_numero_unico_por_sector")]
+
+    def __str__(self):
+        return f"Pieza {self.numero}"
 
 
 class PlazaActivaManager(models.Manager):
@@ -637,6 +661,15 @@ class Plaza(TimeStamped):
         on_delete=models.PROTECT,
         related_name="plazas",
         verbose_name="Sector",
+    )
+    # La pieza de la cama, solo en sectores organizados en piezas. Nula en el resto.
+    pieza = models.ForeignKey(
+        Pieza,
+        on_delete=models.PROTECT,
+        related_name="plazas",
+        null=True,
+        blank=True,
+        verbose_name="Pieza",
     )
     codigo = models.CharField(max_length=50, verbose_name="Código")
     tipo = models.CharField(

@@ -68,6 +68,7 @@ from programas.models.dispositivos import (
     Edificio,
     HorarioDispositivo,
     MiembroEquipoDispositivo,
+    Pieza,
     Plaza,
     PlazaActivaManager,
     Sector,

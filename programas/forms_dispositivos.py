@@ -18,7 +18,11 @@ from programas.forms import INPUT_CLASS, _opciones_de_localidad
 from programas.models import Edificio, MomentoFormulario, MotivoEgreso, Plaza, Sector
 from programas.services.edificios import CAMPOS as CAMPOS_EDIFICIO
 from programas.services.edificios import COORDENADAS as COORDENADAS_EDIFICIO
-from programas.services.ingreso import CODIGO_SIN_PERSONA, buscar_ciudadano_por_documento
+from programas.services.ingreso import (
+    CODIGO_SIN_PERSONA,
+    buscar_ciudadano_por_documento,
+    habilitar_piezas_propias,
+)
 from programas.services.movimientos import ultimo_momento
 from programas.services.plazas import CAPACIDAD_DECLARADA_MAXIMA, TOPE_POR_LOTE
 
@@ -124,6 +128,8 @@ class CambioPlazaForm(forms.Form):
 
         super().__init__(*args, **kwargs)
         self.estadia = estadia
+        if estadia is not None:
+            sectores = habilitar_piezas_propias(sectores, estadia.ciudadano_id)
         grupos = []
         for item in sectores:
             libres = [(plaza["pk"], plaza["codigo"]) for plaza in item["plazas"] if plaza["disponible"]]
@@ -491,6 +497,18 @@ class CancelarRelevamientoForm(forms.Form):
 # releen con la fila bloqueada. Acá va lo que el operador puede corregir sin salir del modal.
 
 
+ORGANIZACION_DE_SECTOR = [("camas", "Camas"), ("piezas", "Piezas")]
+
+
+def _pedir_medidas_de_piezas(form, datos):
+    for campo, mensaje in (
+        ("cantidad_piezas", "Indicá cuántas piezas."),
+        ("camas_por_pieza", "Indicá cuántas camas tiene cada pieza."),
+    ):
+        if not datos.get(campo) and campo not in form.errors:
+            form.add_error(campo, mensaje)
+
+
 class SectorForm(forms.Form):
     """Alta y edición de un sector (P5: «Nuevo sector» y «Editar sector»).
 
@@ -507,6 +525,34 @@ class SectorForm(forms.Form):
         widget=forms.Select(attrs={"class": INPUT_CLASS}),
         help_text="Solo los edificios vinculados a esta institución.",
         error_messages={"required": "Elegí el edificio del sector."},
+    )
+    organizacion = forms.ChoiceField(
+        label="Cómo se organiza",
+        choices=ORGANIZACION_DE_SECTOR,
+        initial="camas",
+        required=False,
+        widget=forms.Select(attrs={"class": INPUT_CLASS, "x-model": "organizacion"}),
+        help_text="Se elige al crear el sector y no se cambia.",
+    )
+    cantidad_piezas = forms.IntegerField(
+        label="Cantidad de piezas",
+        min_value=1,
+        max_value=TOPE_POR_LOTE,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": INPUT_CLASS, "min": 1, "max": TOPE_POR_LOTE}),
+    )
+    camas_por_pieza = forms.IntegerField(
+        label="Camas por pieza",
+        min_value=1,
+        max_value=TOPE_POR_LOTE,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": INPUT_CLASS, "min": 1, "max": TOPE_POR_LOTE}),
+    )
+    compartidas = forms.BooleanField(
+        label="Las piezas se comparten",
+        required=False,
+        widget=SwitchInput,
+        help_text="Si no, las camas que sobren quedan bloqueadas para otra familia.",
     )
     nombre = forms.CharField(
         label="Nombre",
@@ -580,6 +626,9 @@ class SectorForm(forms.Form):
         # El asterisco de `_field.html` sale de `required` o de `marca_requerido`: en la edición el campo no
         # es `required` (un sector de baja no lo necesita) pero se pide mientras quede activo.
         self.fields["edificio"].marca_requerido = True
+        if sector is not None or not dispositivo.tipo.admite_tipo_de_plaza(Plaza.Tipo.CAMA):
+            for campo in ("organizacion", "cantidad_piezas", "camas_por_pieza", "compartidas"):
+                del self.fields[campo]
         if sector is None:
             del self.fields["activo"]
             self.fields["edificio"].required = True
@@ -600,6 +649,10 @@ class SectorForm(forms.Form):
         queda_activo = datos.get("activo", True) if "activo" in self.fields else True
         if queda_activo and not datos.get("edificio") and "edificio" not in self.errors:
             self.add_error("edificio", "Elegí el edificio del sector.")
+        if "organizacion" in self.fields:
+            datos["por_piezas"] = datos.pop("organizacion", "") == "piezas"
+            if datos["por_piezas"]:
+                _pedir_medidas_de_piezas(self, datos)
         return datos
 
 
@@ -623,10 +676,25 @@ class AgregarPlazasForm(forms.Form):
         label="Cantidad",
         min_value=1,
         max_value=TOPE_POR_LOTE,
+        required=False,
         widget=forms.NumberInput(attrs={"class": INPUT_CLASS, "min": 1, "max": TOPE_POR_LOTE}),
         help_text=f"Hasta {TOPE_POR_LOTE} por vez.",
-        error_messages={"required": "Indicá cuántas plazas agregar."},
     )
+    cantidad_piezas = forms.IntegerField(
+        label="Cantidad de piezas",
+        min_value=1,
+        max_value=TOPE_POR_LOTE,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": INPUT_CLASS, "min": 1, "max": TOPE_POR_LOTE}),
+    )
+    camas_por_pieza = forms.IntegerField(
+        label="Camas por pieza",
+        min_value=1,
+        max_value=TOPE_POR_LOTE,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": INPUT_CLASS, "min": 1, "max": TOPE_POR_LOTE}),
+    )
+    compartidas = forms.BooleanField(label="Las piezas se comparten", required=False, widget=SwitchInput)
     tipo = forms.ChoiceField(
         label="Tipo de plaza",
         choices=Plaza.Tipo.choices,
@@ -649,12 +717,32 @@ class AgregarPlazasForm(forms.Form):
         # El label de Sector usa el código del dispositivo; cargarlo una vez evita
         # una consulta por opción cuando hay varios pabellones en el modal.
         self.fields["sector"].queryset = sectores.select_related("dispositivo")
+        # Una sola consulta para las opciones y para saber cuáles están en piezas.
+        self._sectores = list(self.fields["sector"].queryset)
+        self.fields["sector"].choices = [("", "Elegí el sector")] + [(s.pk, str(s)) for s in self._sectores]
         admitidos = dispositivo.tipo.tipos_de_plaza
         if admitidos:
             self.fields["tipo"].choices = [
                 (valor, etiqueta) for valor, etiqueta in Plaza.Tipo.choices if valor in admitidos
             ]
         self.fields["tipo"].initial = self.fields["tipo"].choices[0][0]
+
+    def clean(self):
+        datos = super().clean()
+        sector = datos.get("sector")
+        if sector is None:
+            return datos
+        if sector.por_piezas:
+            _pedir_medidas_de_piezas(self, datos)
+        elif not datos.get("cantidad") and "cantidad" not in self.errors:
+            self.add_error("cantidad", "Indicá cuántas plazas agregar.")
+        return datos
+
+    @property
+    def sectores_en_piezas(self):
+        """Los ids de los sectores en piezas, para que el modal muestre sus campos."""
+
+        return [str(sector.pk) for sector in self._sectores if sector.por_piezas]
 
 
 class PlazaForm(forms.Form):

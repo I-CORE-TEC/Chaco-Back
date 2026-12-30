@@ -73,7 +73,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from programas.models import Dispositivo, Plaza, ReservaPlaza, Sector
+from programas.models import Dispositivo, Pieza, Plaza, ReservaPlaza, Sector
 from programas.selectors.capacidad_dispositivo import edificios_del_dispositivo, nombre_de_edificio
 from programas.services.dispositivos import (
     CAP_VER,
@@ -85,6 +85,7 @@ from programas.services.dispositivos import (
 from programas.services.estadias import reserva_abierta_de
 from programas.services.nombre_plaza import clave_natural
 from programas.services.ocupacion import (
+    ESTADO_BLOQUEADA,
     ESTADO_FUERA_SERVICIO,
     ESTADO_OCUPADA,
     ESTADO_PRESTADA,
@@ -176,6 +177,12 @@ def acciones_de_plaza(
         if puede_buscar_personas:
             acciones += [ACCION_VER_ESTADIA, ACCION_VER_LEGAJO]
         return acciones
+    if estado.estado == ESTADO_BLOQUEADA:
+        # Sin reservar ni prestar: la pieza es de otra familia. El ingreso de un familiar se confirma en el asistente.
+        acciones = []
+        if puede_admitir and puede_buscar_personas and estado_dispositivo == Dispositivo.Estado.ACTIVO:
+            acciones.append(ACCION_INGRESAR)
+        return acciones + ([ACCION_FUERA_SERVICIO] if puede_editar else [])
     acciones = []
     if puede_admitir and puede_buscar_personas:
         if estado_dispositivo == Dispositivo.Estado.ACTIVO:
@@ -508,6 +515,7 @@ def _resumen(conteo):
         "reservadas": conteo.reservadas_sin_prestamo,
         "prestadas": conteo.prestadas,
         "disponibles": conteo.disponibles,
+        "bloqueadas": conteo.bloqueadas,
         "porcentaje": tension_de_ocupacion(conteo).porcentaje,
     }
 
@@ -537,7 +545,7 @@ def plazas_por_sector(sector_ids):
     por_sector = {pk: [] for pk in sector_ids}
     plazas = (
         Plaza.objects.filter(sector_id__in=sector_ids)
-        .only("id", "sector_id", "codigo", "tipo", "estado", "motivo_fuera_servicio")
+        .only("id", "sector_id", "pieza_id", "codigo", "tipo", "estado", "motivo_fuera_servicio")
         .order_by("sector_id", "codigo")
     )
     for plaza in plazas:
@@ -547,6 +555,25 @@ def plazas_por_sector(sector_ids):
         pk: sorted(fila, key=lambda p: clave_natural(p.codigo))[:TOPE_PLAZAS_POR_SECTOR]
         for pk, fila in por_sector.items()
     }
+
+
+def _piezas_por_sector(sectores):
+    """`{sector_id: [piezas]}` de los sectores en piezas. Sin ninguno, no consulta."""
+
+    por_sector = {}
+    if sectores:
+        for pieza in Pieza.objects.filter(sector__in=sectores).order_by("sector_id", "numero"):
+            por_sector.setdefault(pieza.sector_id, []).append(pieza)
+    return por_sector
+
+
+def _celdas_por_pieza(piezas, plazas, celdas):
+    """Las celdas del sector repartidas por pieza, en el orden de las piezas. Las piezas sin camas no se dibujan."""
+
+    por_pieza = {}
+    for plaza, celda in zip(plazas, celdas):
+        por_pieza.setdefault(plaza.pieza_id, []).append(celda)
+    return [{"pieza": pieza, "plazas": por_pieza[pieza.pk]} for pieza in piezas if pieza.pk in por_pieza]
 
 
 def _reservas_abiertas_por_plaza(plazas):
@@ -629,6 +656,7 @@ def sectores_con_plazas(
     estados = estado_de_plazas(dibujadas, momento, puede_ver_personas=puede_ver_personas)
     reservas = _reservas_abiertas_por_plaza(dibujadas)
 
+    piezas = _piezas_por_sector([sector for sector in sectores.values() if sector.por_piezas])
     armados = []
     plazas_modal = {}
     for item in ocupacion.sectores:
@@ -673,6 +701,7 @@ def sectores_con_plazas(
                 "resumen": _resumen(item.conteo),
                 "difiere_de_lo_declarado": sector.capacidad != item.conteo.totales,
                 "plazas": celdas,
+                "piezas": _celdas_por_pieza(piezas.get(item.sector_id, ()), plazas, celdas),
             }
         )
     return {

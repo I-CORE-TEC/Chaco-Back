@@ -298,6 +298,7 @@ class IngresarView(_VistaDeIngreso):
             puede_ver_personas=True,
             plaza_propia_id=plaza_reservada_de(ciudadano.pk, dispositivo) if ciudadano else None,
             usuario=request.user,
+            ciudadano_id=ciudadano.pk if ciudadano else None,
         )
         if plaza_id not in elegibles:
             return None, _respuesta_de_validacion({"plaza_id": [MENSAJE_PLAZA_NO_DISPONIBLE]})

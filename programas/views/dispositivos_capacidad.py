@@ -32,7 +32,7 @@ from programas.forms_dispositivos import (
     formulario_edificio_para,
 )
 from programas.mixins_dispositivos import DispositivoProgramaPermissionMixin, _entero
-from programas.models import Edificio, Plaza, Sector
+from programas.models import Edificio, Pieza, Plaza, Sector
 from programas.selectors.capacidad_dispositivo import edificios_vinculables
 from programas.services.dispositivos import (
     dispositivos_en_alcance,
@@ -49,6 +49,7 @@ from programas.services.edificios import (
 )
 from programas.services.plazas import (
     agregar_plazas,
+    cambiar_compartida,
     crear_sector,
     dar_de_baja_plaza,
     editar_plaza,
@@ -210,6 +211,22 @@ class SectorReactivarView(_AccionDeSectorView):
         return f"Sector {resultado.nombre} reactivado."
 
 
+class PiezaCompartidaView(_AccionDeSectorView):
+    """«Que se comparta» / «Que no se comparta» de una pieza. Sin formulario: el valor viaja en la URL."""
+
+    def ejecutar(self, request, dispositivo, datos):
+        pieza = get_object_or_404(
+            Pieza.objects.select_related("sector__dispositivo").filter(
+                sector__in=Sector.objects.filter(_q_sectores(request.user), dispositivo=dispositivo)
+            ),
+            pk=self.kwargs["pieza_pk"],
+        )
+        return cambiar_compartida(pieza=pieza, usuario=request.user, compartida=request.GET.get("compartida") == "1")
+
+    def mensaje(self, resultado):
+        return f"Pieza {resultado.numero}: {'ahora se comparte' if resultado.compartida else 'ya no se comparte'}."
+
+
 class PlazasAgregarView(_AccionDeSectorView):
     """«+ Agregar plazas» del encabezado de P5: el lote, con su sector elegido en el modal."""
 
@@ -234,6 +251,9 @@ class PlazasAgregarView(_AccionDeSectorView):
             cantidad=datos["cantidad"],
             tipo=datos["tipo"],
             prefijo=datos["prefijo"],
+            cantidad_piezas=datos["cantidad_piezas"],
+            camas_por_pieza=datos["camas_por_pieza"],
+            compartidas=datos["compartidas"],
         )
 
     def mensaje(self, resultado):

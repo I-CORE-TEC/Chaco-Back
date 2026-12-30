@@ -26,6 +26,7 @@ from typing import NamedTuple
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from core.dni import es_codigo_sin_documento, normalizar_dni
 from legajos.forms import CiudadanoConfirmarForm, CiudadanoManualForm
@@ -41,7 +42,8 @@ from programas.services.estadias import (
     reserva_propia_vigente,
 )
 from programas.services.nombre_plaza import clave_natural
-from programas.services.ocupacion import ESTADO_PRESTADA, ESTADO_RESERVADA, estado_de_plazas
+from programas.services.ocupacion import ESTADO_BLOQUEADA, ESTADO_PRESTADA, ESTADO_RESERVADA, estado_de_plazas
+from programas.services.piezas import camas_de_su_pieza
 from programas.services.respuestas_dispositivo import (
     guardar_respuestas_ingreso,
 )
@@ -164,7 +166,35 @@ def plaza_reservada_de(ciudadano_id, dispositivo):
     return reserva.plaza_id if reserva is not None else None
 
 
-def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_id=None, usuario=None):
+def habilitar_piezas_propias(sectores, ciudadano_id):
+    """``sectores`` de :func:`plazas_para_ingresar`, con las camas bloqueadas que esta persona sí puede usar.
+
+    Devuelve una copia: el mapa se calcula una vez por petición y sirve para varias personas.
+    """
+
+    bloqueadas = [p["pk"] for item in sectores for p in item["plazas"] if p.get("estado") == ESTADO_BLOQUEADA]
+    if ciudadano_id is None or not bloqueadas:
+        return sectores
+    propias = camas_de_su_pieza(bloqueadas, ciudadano_id, timezone.now())
+    if not propias:
+        return sectores
+    armados = []
+    for item in sectores:
+        plazas = [{**p, "disponible": True} if p["pk"] in propias else p for p in item["plazas"]]
+        libres = sum(1 for p in plazas if p["disponible"])
+        armados.append({**item, "plazas": plazas, "disponibles": libres})
+    return armados
+
+
+def plazas_para_ingresar(
+    dispositivo,
+    *,
+    puede_ver_personas=False,
+    plaza_propia_id=None,
+    usuario=None,
+    misma_familia=False,
+    ciudadano_id=None,
+):
     """El mapa del paso 2: sectores activos con cada plaza y su estado, sin bloquear nada.
 
     El estado de cada plaza lo deriva `ocupacion.estado_de_plazas`, el mismo que usa
@@ -191,7 +221,7 @@ def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_
         .order_by("nombre")
     )
     plazas = Plaza.objects.filter(sector__in=sectores).only(
-        "id", "sector_id", "codigo", "tipo", "estado", "motivo_fuera_servicio"
+        "id", "sector_id", "pieza_id", "codigo", "tipo", "estado", "motivo_fuera_servicio"
     )
     plazas = [plaza for plaza in plazas if tipo.admite_tipo_de_plaza(plaza.tipo)]
     estados = estado_de_plazas(plazas, puede_ver_personas=puede_ver_personas)
@@ -208,7 +238,8 @@ def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_
                 "tono": derivado.tono,
                 "detalle": DETALLE_PLAZA_PROPIA if propia else derivado.detalle,
                 "detalle_completo": DETALLE_PLAZA_PROPIA if propia else derivado.detalle_completo,
-                "disponible": derivado.disponible,
+                # Con «es de la misma familia», la cama bloqueada por la pieza también se puede elegir.
+                "disponible": derivado.disponible or (misma_familia and derivado.estado == ESTADO_BLOQUEADA),
                 "propia": propia,
             }
         )
@@ -227,6 +258,8 @@ def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_
                 "disponibles": len(libres),
             }
         )
+    armados = habilitar_piezas_propias(armados, ciudadano_id)
+    elegibles.update(p["pk"] for item in armados for p in item["plazas"] if p["disponible"])
     return armados, elegibles
 
 
@@ -240,6 +273,7 @@ def ingresar_con_formulario(
     plaza_id,
     fecha_ingreso=None,
     formulario=None,
+    misma_familia=False,
 ):
     """El ingreso y, si el tipo lo pide, sus respuestas: **una** transacción (la web y la app la comparten).
 
@@ -257,6 +291,7 @@ def ingresar_con_formulario(
             datos_manual=datos_manual,
             plaza_id=plaza_id,
             fecha_ingreso=fecha_ingreso,
+            misma_familia=misma_familia,
         )
         if formulario is not None:
             guardar_respuestas_ingreso(
@@ -266,7 +301,15 @@ def ingresar_con_formulario(
 
 
 def confirmar_ingreso(
-    *, dispositivo, usuario, ciudadano_id, datos_renaper, plaza_id, fecha_ingreso=None, datos_manual=None
+    *,
+    dispositivo,
+    usuario,
+    ciudadano_id,
+    datos_renaper,
+    plaza_id,
+    fecha_ingreso=None,
+    datos_manual=None,
+    misma_familia=False,
 ):
     """El paso final: alta de la persona si hace falta y estadía, en una sola transacción.
 
