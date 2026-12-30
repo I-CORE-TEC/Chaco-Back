@@ -40,7 +40,7 @@ mano sobre `NodoMapa`.
 | Parámetro | |
 |---|---|
 | `nombre` | Obligatorio, `[a-z0-9-]`. Identifica el mapa; los controles de afuera lo nombran con `data-mapa` |
-| `puntos` | Lista de dicts de la vista. Obligatorios `id`, `capa`, `lat`, `lng`, `etiqueta`, `icono`, `tono`, `titulo`; opcionales `subtitulo`, `estado {texto, tono}`, `datos [[etiqueta, valor]]`, `url` + `url_texto`, `acciones [{accion, texto, icono, tono}]`, `grupo`, `movible`, `forma` (`pin` o `circulo`) + `tamano` (1–3) |
+| `puntos` | Lista de dicts de la vista. Obligatorios `id`, `capa`, `lat`, `lng`, `etiqueta`, `icono`, `tono`, `titulo`; opcionales `subtitulo`, `estado {texto, tono}`, `datos [[etiqueta, valor]]`, `url` + `url_texto`, `acciones [{accion, texto, icono, tono}]`, `grupo`, `movible`, `forma` (`pin` o `circulo`) + `tamano` (1–3), `rotulo`, `zoom_min`, `zoom_max` |
 | `etiqueta` | Nombre accesible del mapa |
 | `alto` | `"pagina"`: mapa protagonista (`max(560px, 100dvh − 230px)`). Por defecto, 420 px |
 | `a_pedido` | `True`: «Ver mapa» y nada a Google hasta tocarlo (SEC-33) |
@@ -49,6 +49,10 @@ mano sobre `NodoMapa`.
 `tono`: `brand`, `success`, `warning`, `danger`, `info`, `gray`, `navy` (la variante fuerte de cada token, para
 leerse sobre el mapa). `forma="circulo"` marca una zona (p. ej. la presión de una localidad) con un círculo centrado
 en la coordenada, sin etiqueta, de 16, 26 o 38 px según `tamano`. Cualquier otro valor se dibuja `gray`; un ícono que no es `fa-…` cae a `fa-location-dot`.
+
+`rotulo` escribe un texto bajo el círculo. `zoom_min`/`zoom_max` dibujan y listan el punto solo a esa distancia
+(capas «Familias» y «Densidad poblacional» de `/mapa/`, Cambio 710); al buscar se ignoran, y el encuadre los cuenta
+igual. La acción `acercar` la resuelve la pieza.
 
 | Atributo en la pantalla | La pieza |
 |---|---|
