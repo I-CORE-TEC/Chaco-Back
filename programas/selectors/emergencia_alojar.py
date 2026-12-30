@@ -45,12 +45,15 @@ from programas.services.emergencia_ficha import (
 )
 from programas.services.nombre_plaza import clave_natural, plaza_con_sector
 from programas.services.ocupacion import (
+    ESTADO_BLOQUEADA,
     ESTADO_DISPONIBLE,
     ESTADO_FUERA_SERVICIO,
     ESTADO_OCUPADA,
     LEYENDA_PLAZAS,
+    bloqueadas_por_pieza,
     estado_de_plazas,
 )
+from programas.services.piezas import familia_de_derivacion
 
 CAP_ADMITIR = "dispositivo.admitir"
 
@@ -124,6 +127,7 @@ def _camas_del_dispositivo(dispositivo, usuario=None, edificio_id=None):
         .only(
             "id",
             "sector_id",
+            "pieza",
             "codigo",
             "tipo",
             "estado",
@@ -209,6 +213,7 @@ def resumen_de_llegadas(dispositivos, momento=None, *, usuario=None):
         .exclude(estado=Plaza.Estado.FUERA_SERVICIO)
         .exclude(Exists(Estadia.objects.activas().filter(plaza_id=OuterRef("pk"))))
         .exclude(Exists(ReservaPlaza.objects.vigentes(momento).filter(plaza_id=OuterRef("pk"))))
+        .exclude(pk__in=bloqueadas_por_pieza(momento).values("pk"))
         .order_by()
         .values("sector__dispositivo_id")
         .annotate(n=Count("id"))
@@ -253,6 +258,20 @@ def derivacion_vigente_en(caso, dispositivo):
     )
 
 
+def _piezas_de_la_familia(camas, estados, derivacion_id):
+    """Las piezas donde la familia de la derivación ya tiene una cama. Sin piezas bloqueadas, no consulta."""
+
+    if derivacion_id is None or not any(estados[cama.pk].estado == ESTADO_BLOQUEADA for cama in camas):
+        return set()
+    familia = familia_de_derivacion(derivacion_id)
+    return {
+        cama.pieza_id
+        for cama in camas
+        if cama.pieza_id is not None
+        and (estados[cama.pk].derivacion_id == derivacion_id or estados[cama.pk].ciudadano_id in familia)
+    }
+
+
 def plazas_para_caso(dispositivo, caso, usuario, *, puede_ver_personas=False, momento=None):
     """El mapa de camas del dispositivo para alojar a la familia de ``caso`` (03 §7, M2-4).
 
@@ -295,6 +314,7 @@ def plazas_para_caso(dispositivo, caso, usuario, *, puede_ver_personas=False, mo
     camas = _camas_del_dispositivo(dispositivo, usuario)
     estados = estado_de_plazas(camas, momento, puede_ver_personas=puede_ver_personas) if camas else {}
     derivacion_id = derivacion_vigente_en(caso, dispositivo)
+    piezas_de_la_familia = _piezas_de_la_familia(camas, estados, derivacion_id)
 
     por_sector = {}
     for cama in sorted(camas, key=lambda c: clave_natural(c.codigo)):
@@ -306,6 +326,9 @@ def plazas_para_caso(dispositivo, caso, usuario, *, puede_ver_personas=False, mo
             estado = PLAZA_OCUPADA
         elif derivado.estado == ESTADO_DISPONIBLE:
             estado = PLAZA_LIBRE
+        elif derivado.estado == ESTADO_BLOQUEADA and cama.pieza_id in piezas_de_la_familia:
+            # Bloqueada para los demás, libre para quien ya está en la pieza.
+            estado, texto, tono, detalle = PLAZA_LIBRE, ESTADO_DISPONIBLE, "success", ""
         elif derivacion_id is not None and derivado.derivacion_id == derivacion_id:
             estado, texto, tono, detalle = PLAZA_RESERVADA_FAMILIA, TEXTO_RESERVADA_FAMILIA, TONO_RESERVADA, ""
         else:

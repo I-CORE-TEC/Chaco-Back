@@ -33,11 +33,17 @@ sale de la misma consulta de reservas y no aumenta el presupuesto del censo.
 
 - **El estado y el tono los decide la vista.** El template solo traduce `tono` a clases:
   `success` (disponible), `info` (ocupada), `warning` (reservada), `brand` (prestada), `danger` (fuera de
-  servicio). Un tono desconocido dibuja la celda neutra. No hay reglas de dominio en el template.
+  servicio), `neutral` (bloqueada: cama libre de una pieza que no se comparte). Un tono desconocido dibuja la celda neutra. No hay reglas de dominio en el template.
 - **El color no es el único portador.** Cada celda lleva el código, el texto del estado y un ícono por
-  tono (`fa-circle-check`, `fa-user`, `fa-clock`, `fa-right-left`, `fa-ban`), todos `aria-hidden`; la leyenda
+  tono (`fa-circle-check`, `fa-user`, `fa-clock`, `fa-right-left`, `fa-ban`; `fa-lock` en la celda bloqueada), todos `aria-hidden`; la leyenda
   es una fila de pastillas `badge badge-{tono}` con el mismo ícono por tono y el texto adentro (`<i> Texto`, sin margen propio: el badge ya trae `gap`) (tono
   desconocido: `badge-gray` con `fa-circle`; sin rótulo propio). Una plaza elegida suma el texto «Elegida» y `aria-current`.
+
+## Sectores en piezas
+
+En «Sectores y plazas», un sector en piezas dibuja **un mapa por pieza**, dentro de un recuadro con su título
+(«Pieza 1 · 4 camas · No se comparte») y, para quien configura, el botón «Compartir» / «No compartir», con
+confirmación. En el ingreso, las camas bloqueadas se habilitan con «Es de la misma familia».
 
 ## Accesibilidad y teclado
 

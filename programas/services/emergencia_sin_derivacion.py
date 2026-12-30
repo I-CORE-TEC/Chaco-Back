@@ -52,6 +52,7 @@ from programas.services.emergencia_ingreso_comun import (
     puede_ingresar_en_el_caso_de_aca,
     puede_ingresar_igual,
 )
+from programas.services.piezas import elegir_camas
 
 
 class CasoAbiertoEnOtraInstitucion(CasoAbiertoDeLaFamilia):
@@ -116,7 +117,7 @@ def _camas_de_un_edificio(libres, cuantas):
     for cama in libres:
         por_edificio.setdefault(cama.sector.edificio_id, []).append(cama)
     edificio_id, camas = max(por_edificio.items(), key=lambda par: len(par[1]))
-    return edificio_id, camas[:cuantas]
+    return edificio_id, elegir_camas(camas, cuantas)
 
 
 def _con_sus_reservas(caso):

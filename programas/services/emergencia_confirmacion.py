@@ -477,7 +477,12 @@ def _ingresar_en_cama_libre(*, ciudadano, cama, propia, derivacion, por_confirma
     if any(propia is None or otra.pk != propia.pk for otra in _reservas_abiertas_de(ciudadano.pk)):
         raise ValidationError(RESERVA_NUEVA_DURANTE_EL_INGRESO)
     estadia = ingresar_persona(
-        ciudadano=ciudadano, dispositivo=derivacion.dispositivo, usuario=usuario, plaza=cama, reserva=propia
+        ciudadano=ciudadano,
+        dispositivo=derivacion.dispositivo,
+        usuario=usuario,
+        plaza=cama,
+        reserva=propia,
+        derivacion_id=derivacion.pk,
     )
     return estadia, reserva_liberada
 
