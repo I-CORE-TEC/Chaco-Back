@@ -4,6 +4,7 @@ from django.utils.functional import cached_property
 
 from legajos.models import Vivienda
 from legajos.models.contactos import TipoVinculo
+from legajos.services.grupos_familiares import grupos_de
 from legajos.services.viviendas import ocupacion
 from programas.services.emergencia_confirmacion import VINCULO_DECLARADO_AL_ALOJAR
 from programas.services.emergencia_programa import puede_operar_la_mesa
@@ -54,6 +55,9 @@ class AporteFamilia(AporteAlLegajo):
                 self._origen(vinculo, ve_emergencia),
                 vinculo.convive,
             )
+        # Solo lo que es un vínculo se puede quitar desde acá; lo que dice Becas sale de su caso.
+        for fila in filas.values():
+            fila["quitable"] = True
         for persona, rotulo in self._apoderados_de_becas():
             self._sumar(filas, persona, rotulo, "Becas", None)
         return sorted(filas.values(), key=lambda fila: (fila["persona"].apellido, fila["persona"].nombre))
@@ -111,4 +115,16 @@ class AporteFamilia(AporteAlLegajo):
         programas = programas_por_ciudadano([fila["persona"].pk for fila in self.familiares], self.user)
         for fila in self.familiares:
             fila["programas"] = programas[fila["persona"].pk]
-        return {"familiares": self.familiares, "vivienda": self._vivienda()}
+        grupos = grupos_de(self.ciudadano, {fila["persona"].pk: fila["vinculo"] for fila in self.familiares})
+        return {"familiares": self.familiares, "grupos": grupos, "vivienda": self._vivienda_aparte(grupos)}
+
+    def _vivienda_aparte(self, grupos):
+        """La casa se muestra sola cuando ningún grupo la cuenta entera (vive solo, o con otra familia)."""
+        vivienda = self._vivienda()
+        if vivienda is None:
+            return None
+        habitantes = {persona.pk for persona in vivienda["habitantes"]}
+        for grupo in grupos:
+            if grupo["casa"] == vivienda["casa"] and habitantes <= {m["persona"].pk for m in grupo["miembros"]}:
+                return None
+        return vivienda
