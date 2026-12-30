@@ -1,10 +1,17 @@
 """La solapa «Grupo familiar» y «Cambiar de casa»: quién vive con la persona y cómo queda la casa."""
 
+import json
+import subprocess
+from pathlib import Path
+
+from django.conf import settings
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from core.tests.js_harness import NODE, requiere_node
 from legajos.models import Ciudadano, VinculoFamiliar, Vivienda
+from legajos.services.viviendas import AJUSTADO, CRITICO, ocupacion
 from programas.tests.test_solapa_dispositivos import _rol, _usuario
 
 
@@ -42,6 +49,24 @@ class SolapaFamiliaDisenoTest(TestCase):
         Ciudadano.objects.filter(pk=self.matias.pk).update(vivienda=None)
         self.assertEqual(self.solapa().context["convivencia"], "")
 
+    def test_no_da_por_cierto_un_padre_que_solo_es_probable(self):
+        VinculoFamiliar.objects.all().delete()
+        hermana = self.persona("40111222", "Sofía", "Fariña", self.casa)
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.matias, ciudadano_vinculado=hermana, tipo_vinculo="HERMANO"
+        )
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.walter, ciudadano_vinculado=hermana, tipo_vinculo="HIJO"
+        )
+        self.assertNotIn("Walter", self.solapa().context["convivencia"])
+
+    def test_nombra_al_familiar_registrado_que_comparte_la_casa_sin_estar_en_un_grupo(self):
+        abuela = self.persona("10111222", "Ana", "Paz", self.casa)
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.matias, ciudadano_vinculado=abuela, tipo_vinculo="ABUELO"
+        )
+        self.assertIn("Ana (abuelo/a)", self.solapa().context["convivencia"])
+
     def test_cambiar_de_casa_y_agregar_familiar_estan_en_la_solapa(self):
         html = self.solapa().content.decode()
         panel = html[html.index('id="panel-familia"') : html.index("modal-casa-titulo")]
@@ -59,3 +84,45 @@ class SolapaFamiliaDisenoTest(TestCase):
         self.assertIn(f'data-habitantes="{self.walter.pk} "', html)
         self.assertIn("Si guardás, en esa casa", html)
         self.assertIn("Mudar a Matías", html)
+
+
+@requiere_node
+class OcupacionAnticipadaTest(SimpleTestCase):
+    """La cuenta del modal (``nodo-mudanza.js``) da lo mismo que la que después muestra el legajo."""
+
+    CASOS = [(personas, cuartos) for personas in range(1, 21) for cuartos in range(1, 13)]
+
+    def calcular(self, casos, cuartos_del_campo=None):
+        motor = (Path(settings.BASE_DIR) / "static/custom/js/nodo-mudanza.js").read_text(encoding="utf-8")
+        programa = (
+            motor
+            + """
+const salida = CASOS.map(([personas, cuartos]) => {
+  const elegida = {value: '1', dataset: {habitantes: Array.from({length: personas - 1}, (_, i) => 100 + i).join(' '),
+                                         cuartos: String(cuartos)}};
+  const form = {
+    dataset: {persona: '1', actual: '', critico: 'CRITICO', ajustado: 'AJUSTADO'},
+    elements: {cuartos: {value: CAMPO === null ? String(cuartos) : CAMPO}},
+    querySelector: () => elegida,
+    querySelectorAll: () => [],
+  };
+  const estado = nodoMudanza('1');
+  estado.calcular(form);
+  return [estado.porCuarto, estado.tono];
+});
+console.log(JSON.stringify(salida));
+""".replace("CASOS.map", f"{json.dumps(casos)}.map")
+            .replace("'CRITICO'", f"'{CRITICO}'")
+            .replace("'AJUSTADO'", f"'{AJUSTADO}'")
+            .replace("CAMPO", json.dumps(cuartos_del_campo))
+        )
+        proceso = subprocess.run([NODE, "-"], input=programa, capture_output=True, text=True, timeout=30)
+        self.assertEqual(proceso.returncode, 0, proceso.stderr)
+        return [tuple(par) for par in json.loads(proceso.stdout)]
+
+    def test_misma_cifra_y_mismo_nivel_que_el_servidor(self):
+        servidor = [(ocupacion(*caso)["por_cuarto"], ocupacion(*caso)["tono"]) for caso in self.CASOS]
+        self.assertEqual(self.calcular(self.CASOS), servidor)
+
+    def test_con_el_campo_vacio_valen_los_cuartos_que_la_casa_ya_tiene(self):
+        self.assertEqual(self.calcular([(3, 2)], cuartos_del_campo=""), [("1,5", "success")])

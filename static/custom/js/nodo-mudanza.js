@@ -20,7 +20,8 @@ function nodoMudanza(destino) {
       habitantes.add(persona);
       this.quedan = habitantes.size;
       this.seMuda = elegida.value !== actual && actual !== '';
-      const cuartos = parseInt(form.elements.cuartos.value, 10);
+      // Con el campo vacío la casa conserva los que tiene (`cargar_vivienda`).
+      const cuartos = parseInt(form.elements.cuartos.value || elegida.dataset.cuartos, 10);
       if (!(cuartos > 0)) {
         this.porCuarto = '';
         this.tono = '';
@@ -28,7 +29,10 @@ function nodoMudanza(destino) {
       }
       const razon = this.quedan / cuartos;
       this.tono = razon > Number(critico) ? 'danger' : razon > Number(ajustado) ? 'warning' : 'success';
-      this.porCuarto = razon.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+      // En el empate exacto (x,25 o x,75) el servidor redondea al par y `toFixed` hacia arriba.
+      const decimos = Math.floor(razon * 10);
+      const alPar = (razon * 4) % 2 === 1 && decimos % 2 === 0;
+      this.porCuarto = (alPar ? decimos / 10 : razon).toFixed(1).replace(/\.0$/, '').replace('.', ',');
       this.avance = Math.min(100, Math.round((razon / Number(critico)) * 100));
     },
   };

@@ -1,8 +1,9 @@
 """Grupo familiar en el legajo: los vínculos registrados y los apoderados declarados en Becas."""
 
+from django.db.models import Prefetch
 from django.utils.functional import cached_property
 
-from legajos.models import Vivienda
+from legajos.models import Ciudadano, Vivienda
 from legajos.models.contactos import TipoVinculo
 from legajos.services.grupos_familiares import grupos_de
 from legajos.services.viviendas import ocupacion
@@ -24,11 +25,19 @@ def _parientes(miembros):
     return " y ".join(filter(None, [", ".join(nombres[:-1]), nombres[-1]]))
 
 
-def frase_de_convivencia(ciudadano, grupos):
-    """Con quién de sus grupos vive y quién tiene otra casa. Sin casa cargada no se afirma nada."""
+def frase_de_convivencia(ciudadano, grupos, familiares):
+    """Con qué familiares vive y quién tiene otra casa. Sin casa cargada no se afirma nada.
+
+    Valen los de sus grupos y los vínculos registrados. Un grupo en el que la propia persona está «A confirmar»
+    sale de padres probables: su tarjeta lo marca y la frase no lo afirma.
+    """
     if ciudadano.vivienda_id is None:
         return ""
-    miembros = {m["persona"].pk: m for g in grupos for m in g["miembros"] if not m["es_este"] and m["rotulo"]}
+    seguros = [g for g in grupos if not any(m["es_este"] and m["confirmar"] for m in g["miembros"])]
+    miembros = {m["persona"].pk: m for g in seguros for m in g["miembros"] if not m["es_este"] and m["rotulo"]}
+    for fila in familiares:
+        if fila.get("quitable"):
+            miembros.setdefault(fila["persona"].pk, {"persona": fila["persona"], "rotulo": fila["vinculo"]})
     juntos = [m for m in miembros.values() if m["persona"].vivienda_id == ciudadano.vivienda_id]
     aparte = [m for m in miembros.values() if m["persona"].vivienda_id not in (None, ciudadano.vivienda_id)]
     frases = []
@@ -124,7 +133,9 @@ class AporteFamilia(AporteAlLegajo):
         """Las viviendas de la persona y de su familia: a las que se puede mudar."""
         ids = {fila["persona"].vivienda_id for fila in self.familiares} | {self.ciudadano.vivienda_id}
         ids.discard(None)
-        casas = Vivienda.objects.filter(pk__in=ids).prefetch_related("habitantes").order_by("domicilio", "pk")
+        # El modal solo necesita saber quiénes son: no hace falta traer sus legajos enteros.
+        habitantes = Prefetch("habitantes", queryset=Ciudadano.objects.only("pk", "vivienda_id"))
+        casas = Vivienda.objects.filter(pk__in=ids).prefetch_related(habitantes).order_by("domicilio", "pk")
         return list(casas) if ids else []
 
     def _vivienda(self):
@@ -148,7 +159,7 @@ class AporteFamilia(AporteAlLegajo):
         return {
             "familiares": self.familiares,
             "grupos": grupos,
-            "convivencia": frase_de_convivencia(self.ciudadano, grupos),
+            "convivencia": frase_de_convivencia(self.ciudadano, grupos, self.familiares),
             "vivienda": self._vivienda_aparte(grupos),
         }
 
