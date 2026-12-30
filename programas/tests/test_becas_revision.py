@@ -1989,6 +1989,8 @@ class ContextoDetalleTests(_BaseRevisionTest):
         {
             "advertencia_aprobacion",
             "sexo_display",
+            # Cambio 716: el panel «Su casa» (``None`` sin ``ciudadano.ver`` o sin vivienda).
+            "su_casa",
             # Análisis #1509: convocatoria informativa, sin acciones de resolución.
             "es_informativo",
             # G1-14: el panel «Aviso al ciudadano». ``resultado_aviso`` vacío

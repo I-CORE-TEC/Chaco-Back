@@ -183,6 +183,9 @@ solapa, las capacidades resueltas con `puede()` y las relaciones con `select_rel
   `legajos/templates/legajos/_modal_vivienda.html` (arquetipo Modal). La solapa «Grupo familiar»
   (`legajos/templates/legajos/solapas/_familia.html`) pone primero la surface «Vivienda»: ocupación con `components/_barra_umbral.html` y los
   habitantes como enlaces que envuelven (un nombre largo no entra en un badge).
+- **«Su casa» en el caso de Becas** (Cambio 716): `programas/becas/revision/_detalle/_su_casa.html`, una surface más debajo de
+  «Identidad», solo con `ciudadano.ver` y titular con vivienda: aviso `warning` si un conviviente tiene otro caso, filas
+  enlazadas con `divide-light` y «Ver grupo familiar».
 - **Grupos familiares en el legajo** (Cambio 709): la solapa «Grupo familiar»
   (`legajos/templates/legajos/solapas/_familia.html`) pone primero una surface por grupo en `grid lg:grid-cols-2`, con
   la casa, su ocupación con `components/_barra_umbral.html` y una fila por integrante (`divide-y divide-light`; la

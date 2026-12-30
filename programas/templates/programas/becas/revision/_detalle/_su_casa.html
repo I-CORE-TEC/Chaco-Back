@@ -1,0 +1,20 @@
+<section class="rounded-xl border border-base bg-white shadow-sm p-6">
+  <h2 class="text-heading font-bold">Su casa</h2>
+  <p class="mt-1 mb-4 text-xs text-body-subtle">{{ su_casa.casa.domicilio }} · {{ su_casa.total }} persona{{ su_casa.total|pluralize }}{% if su_casa.casa.cuartos %} en {{ su_casa.casa.cuartos }} cuarto{{ su_casa.casa.cuartos|pluralize }}{% endif %}</p>
+  {% if su_casa.casos %}
+  <div class="rounded-xl bg-warning-soft border border-warning-subtle p-4 mb-4 text-sm text-body">
+    <strong class="text-heading">Otro caso en la casa</strong>
+    {% for caso in su_casa.casos %}<p class="mt-1">{{ caso.ciudadano.nombre }} · {{ caso.relevamiento.convocatoria.nombre }} · {{ caso.get_estado_display }}</p>{% endfor %}
+    <p class="mt-1 text-xs text-body-subtle">No frena la aprobación.</p>
+  </div>
+  {% endif %}
+  <ul class="divide-y divide-light">
+    {% for fila in su_casa.personas %}
+    <li><a href="{% url 'legajos:ciudadano_detalle' fila.persona.pk %}" class="flex items-center justify-between gap-3 py-3 text-sm">
+      <span class="min-w-0 break-words text-heading font-semibold">{{ fila.persona.nombre }} {{ fila.persona.apellido }}{% if fila.edad is not None %}<span class="font-normal text-body-subtle"> · {{ fila.edad }} años</span>{% endif %}</span>
+      <i class="fas fa-chevron-right text-body-subtle" aria-hidden="true"></i>
+    </a></li>
+    {% endfor %}
+  </ul>
+  <a href="{% url 'legajos:ciudadano_detalle' su_casa.titular.pk %}?tab=familia" class="btn-nodo btn-secondary btn-sm mt-3"><i class="fas fa-eye" aria-hidden="true"></i> Ver grupo familiar</a>
+</section>

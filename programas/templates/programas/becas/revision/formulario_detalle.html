@@ -68,7 +68,8 @@ claves que pone `formulario_detalle` llegan igual que antes (las fija
   {% endif %}
 
   {# 1. Identidad #}
-{% include "programas/becas/revision/_detalle/_identidad.html" %}
+{% include "programas/becas/revision/_detalle/_identidad.html" %}{% if su_casa %}
+{% include "programas/becas/revision/_detalle/_su_casa.html" %}{% endif %}
 
   {# 2. Trazabilidad temporal y ubicación #}
 {% include "programas/becas/revision/_detalle/_trazabilidad.html" %}
