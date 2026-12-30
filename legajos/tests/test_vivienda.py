@@ -208,16 +208,37 @@ class UbicacionDeCasaNuevaTest(TestCase):
         self.assertEqual((casa.latitud, casa.longitud), (Decimal("-27.480000"), Decimal("-58.930000")))
         self.assertEqual(self.persona.localidad, self.barranqueras)
 
-    def test_el_punto_del_domicilio_anterior_no_se_hereda(self):
-        casa = self.cargar(localidad=self.resistencia.pk, latitud="-27.450000", longitud="-58.980000")
-        self.assertIsNone(casa.latitud)
-        self.assertIsNone(casa.longitud)
-
     def test_sin_localidad_elegida_toma_la_de_la_persona(self):
         self.assertEqual(self.cargar().localidad, self.resistencia)
 
     def test_un_punto_a_medias_no_se_guarda(self):
         self.assertIsNone(self.cargar(latitud="-27.480000"))
+
+    def test_completar_la_localidad_que_faltaba_conserva_el_punto(self):
+        Ciudadano.objects.filter(pk=self.persona.pk).update(localidad=None)
+        casa = self.cargar(domicilio="Alberdi 850", localidad=self.resistencia.pk)
+        self.assertEqual((casa.latitud, casa.longitud), (Decimal("-27.450000"), Decimal("-58.980000")))
+        self.assertEqual(self.persona.latitud, Decimal("-27.450000"))
+
+    def test_un_punto_confirmado_se_guarda_aunque_coincida_con_el_anterior(self):
+        casa = self.cargar(latitud="-27.450000", longitud="-58.980000")
+        self.assertEqual(casa.latitud, Decimal("-27.450000"))
+
+    def test_otra_direccion_sin_ubicar_no_hereda_el_punto(self):
+        self.assertIsNone(self.cargar().latitud)
+
+    def test_la_ficha_no_precarga_el_punto_anterior(self):
+        html = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.persona.pk])).content.decode()
+        self.assertNotRegex(html, r'name="latitud"[^>]*value="-27')
+
+    def test_las_localidades_homonimas_dicen_su_municipio(self):
+        chaco = Provincia.objects.get(nombre="Chaco")
+        for nombre in ("Corzuela", "Las Breñas"):
+            municipio = Municipio.objects.create(nombre=nombre, provincia=chaco)
+            Localidad.objects.create(nombre="San Antonio", municipio=municipio)
+        html = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.persona.pk])).content.decode()
+        self.assertIn("San Antonio (Corzuela)", html)
+        self.assertIn("San Antonio (Las Breñas)", html)
 
     def test_la_ficha_ofrece_localidad_y_mapa(self):
         html = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.persona.pk])).content.decode()

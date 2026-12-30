@@ -1,6 +1,7 @@
 from django import forms
 
 from core.coordenadas import exigir_par
+from core.forms.campos import LocalidadConMunicipioField
 from core.selectors.geografia import localidades_operativas
 from legajos.models import Vivienda
 
@@ -15,7 +16,7 @@ class ViviendaForm(forms.ModelForm):
 
     destino = forms.ChoiceField(label="Casa")
     convivientes = forms.TypedMultipleChoiceField(label="Quiénes viven en esta casa", coerce=int, required=False)
-    localidad = forms.ModelChoiceField(
+    localidad = LocalidadConMunicipioField(
         label="Localidad",
         queryset=localidades_operativas(),
         required=False,
