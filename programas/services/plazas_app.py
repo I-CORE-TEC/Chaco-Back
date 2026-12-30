@@ -21,7 +21,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.rbac import puede
-from programas.models import Dispositivo, Edificio, Estadia, ReservaPlaza
+from programas.models import Dispositivo, Edificio, Estadia, Pieza, ReservaPlaza
 from programas.selectors.estadia_origen_emergencia import marcas_de_emergencia
 from programas.services.dispositivos import (
     CAP_EDITAR,
@@ -111,6 +111,7 @@ def _resumen(conteo):
         "reservadas": conteo.reservadas_sin_prestamo + conteo.bloqueadas,
         "prestadas": conteo.prestadas,
         "fuera_servicio": conteo.fuera_de_servicio,
+        "bloqueadas": conteo.bloqueadas,
     }
 
 
@@ -260,6 +261,19 @@ def _estadias_de_las_camas(estadia_ids):
     return {pk: (ingreso, dni or "") for pk, ingreso, dni in filas}
 
 
+def _piezas_de(plazas):
+    """``{sector_id: [{id, numero, compartida}]}`` de las piezas de esas camas. Sin piezas, no consulta."""
+
+    ids = {plaza.pieza_id for plaza in plazas if plaza.pieza_id}
+    por_sector = {}
+    if ids:
+        for pk, sector_id, numero, compartida in (
+            Pieza.objects.filter(pk__in=ids).order_by("numero").values_list("pk", "sector_id", "numero", "compartida")
+        ):
+            por_sector.setdefault(sector_id, []).append({"id": pk, "numero": numero, "compartida": compartida})
+    return por_sector
+
+
 def mapa_del_edificio(user, dispositivo, edificio):
     """El mapa de camas de ``edificio`` en ``dispositivo`` para ``user``: la respuesta de ``.../mapa/``.
 
@@ -284,13 +298,15 @@ def mapa_del_edificio(user, dispositivo, edificio):
     reservas = _reservas_abiertas([plaza.pk for plaza in dibujadas], momento)
     estadias = _estadias_de_las_camas([e.estadia_id for e in estados.values() if e.estadia_id])
 
+    piezas = _piezas_de(dibujadas)
+
     sectores = []
     for sector in ocupacion.sectores:
         plazas = []
         for plaza in por_sector.get(sector.sector_id, ()):
             estado = estados[plaza.pk]
             reserva = reservas.get(plaza.pk)
-            acciones = [
+            posibles = [
                 accion
                 for accion in acciones_de_plaza(
                     estado,
@@ -302,9 +318,11 @@ def mapa_del_edificio(user, dispositivo, edificio):
                     estado_dispositivo=dispositivo.estado,
                 )
                 if accion in ACCIONES_DE_LA_APP
-                # La app no puede confirmar que es de la misma familia: en una cama bloqueada el envío rebotaría.
-                and not (accion == ACCION_INGRESAR and estado.estado == ESTADO_BLOQUEADA)
             ]
+            # En una cama bloqueada «ingresar» viaja aparte (`ingreso_familiar`): la app ya instalada no sabe
+            # confirmar que es de la misma familia y el envío le rebotaría.
+            bloqueada = estado.estado == ESTADO_BLOQUEADA
+            acciones = [a for a in posibles if not (bloqueada and a == ACCION_INGRESAR)]
             persona = desde = hasta = None
             if estado.estadia_id:
                 ingreso, dni = estadias[estado.estadia_id]
@@ -322,6 +340,9 @@ def mapa_del_edificio(user, dispositivo, edificio):
                     "codigo": plaza.codigo,
                     "tipo": plaza.tipo,
                     "estado": ESTADO_DE_LA_APP[estado.estado],
+                    "pieza_id": plaza.pieza_id,
+                    "bloqueada": bloqueada,
+                    "ingreso_familiar": bloqueada and ACCION_INGRESAR in posibles,
                     "persona": persona,
                     "estadia_id": estado.estadia_id,
                     "reserva_id": reserva[0] if reserva is not None else None,
@@ -340,6 +361,7 @@ def mapa_del_edificio(user, dispositivo, edificio):
                 "tipo": sector.tipo,
                 "resumen": _resumen(sector.conteo),
                 "plazas": plazas,
+                "piezas": piezas.get(sector.sector_id, []),
             }
         )
     return {

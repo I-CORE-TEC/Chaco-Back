@@ -71,6 +71,9 @@ class IngresarEnvioSerializer(serializers.Serializer):
     ciudadano_id = serializers.IntegerField(required=False, allow_null=True, default=None)
     persona_nueva = PersonaNuevaEnvioSerializer(required=False, allow_null=True, default=None)
     formulario = FormularioEnvioSerializer(required=False, allow_null=True, default=None)
+    misma_familia = serializers.BooleanField(
+        required=False, default=False, help_text="Confirma que es de la familia que ya está en la pieza."
+    )
 
     def validate(self, datos):
         if datos["ciudadano_id"] is None and datos["persona_nueva"] is None:

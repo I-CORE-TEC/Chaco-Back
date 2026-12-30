@@ -232,7 +232,7 @@ class IngresarView(_VistaDeIngreso):
         persona, rechazo = self._persona(request, datos)
         if rechazo is not None:
             return rechazo
-        plaza, rechazo = self._plaza(request, dispositivo, datos["plaza_id"], persona)
+        plaza, rechazo = self._plaza(request, dispositivo, datos, persona)
         if rechazo is not None:
             return rechazo
         formulario, rechazo = self._formulario(dispositivo, datos["formulario"])
@@ -284,12 +284,13 @@ class IngresarView(_VistaDeIngreso):
             )
         return {"manual": manual}, None
 
-    def _plaza(self, request, dispositivo, plaza_id, persona):
+    def _plaza(self, request, dispositivo, datos, persona):
         """``(Plaza | None, None)`` o ``(None, 400)``: la cama tiene que ser elegible **para esta persona**.
 
         Elegible es lo que el asistente de la web ofrece: disponible (o la que la persona tiene guardada) y en un
         edificio donde el usuario puede admitir. Sin cama solo si el tipo no maneja plazas ni la exige.
         """
+        plaza_id = datos["plaza_id"]
         if plaza_id is None:
             return None, None
         ciudadano = persona.get("ciudadano")
@@ -299,6 +300,7 @@ class IngresarView(_VistaDeIngreso):
             plaza_propia_id=plaza_reservada_de(ciudadano.pk, dispositivo) if ciudadano else None,
             usuario=request.user,
             ciudadano_id=ciudadano.pk if ciudadano else None,
+            misma_familia=datos["misma_familia"],
         )
         if plaza_id not in elegibles:
             return None, _respuesta_de_validacion({"plaza_id": [MENSAJE_PLAZA_NO_DISPONIBLE]})
@@ -328,6 +330,7 @@ class IngresarView(_VistaDeIngreso):
                 datos_manual=persona.get("manual"),
                 plaza_id=plaza.pk if plaza is not None else None,
                 formulario=formulario,
+                misma_familia=datos["misma_familia"],
             )
         except Ciudadano.DoesNotExist:
             raise ValidationError({"ciudadano_id": "No encontramos a esa persona en el padrón."}) from None

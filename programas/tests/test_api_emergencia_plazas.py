@@ -36,12 +36,13 @@ EDITAR = "dispositivo.editar"
 VER_CIUDADANO = "ciudadano.ver"
 
 CLAVES_ITEM_EDIFICIO = ["dispositivo", "edificio", "resumen"]
-CLAVES_RESUMEN = ["fuera_servicio", "libres", "ocupadas", "prestadas", "reservadas", "total"]
+CLAVES_RESUMEN = ["bloqueadas", "fuera_servicio", "libres", "ocupadas", "prestadas", "reservadas", "total"]
 CLAVES_MAPA = ["dispositivo", "edificio", "puede", "resumen", "sectores"]
 CLAVES_PUEDE = ["admitir", "editar", "egresar", "ver_personas"]
-CLAVES_SECTOR = ["id", "nombre", "plazas", "resumen", "tipo"]
+CLAVES_SECTOR = ["id", "nombre", "piezas", "plazas", "resumen", "tipo"]
 CLAVES_PLAZA = [
     "acciones",
+    "bloqueada",
     "bloqueo",
     "codigo",
     "desde",
@@ -49,7 +50,9 @@ CLAVES_PLAZA = [
     "estado",
     "hasta",
     "id",
+    "ingreso_familiar",
     "persona",
+    "pieza_id",
     "reserva_id",
     "tipo",
 ]
@@ -209,7 +212,15 @@ class EdificiosDeLaAppTests(BasePlazasApp):
         self.assertEqual(sorted(alfa["resumen"]), CLAVES_RESUMEN)
         self.assertEqual(
             alfa["resumen"],
-            {"total": 6, "libres": 3, "ocupadas": 1, "reservadas": 1, "prestadas": 1, "fuera_servicio": 0},
+            {
+                "total": 6,
+                "libres": 3,
+                "ocupadas": 1,
+                "reservadas": 1,
+                "prestadas": 1,
+                "fuera_servicio": 0,
+                "bloqueadas": 0,
+            },
         )
         self.assertEqual(cuerpo[1]["resumen"]["total"], 2)
 

@@ -25,6 +25,9 @@ class ResumenPlazasSerializer(serializers.Serializer):
     reservadas = serializers.IntegerField()
     prestadas = serializers.IntegerField()
     fuera_servicio = serializers.IntegerField()
+    bloqueadas = serializers.IntegerField(
+        help_text="Camas libres de una pieza que no se comparte y tiene gente. No cuentan como libres."
+    )
 
 
 class DispositivoBreveSerializer(serializers.Serializer):
@@ -58,11 +61,26 @@ class PersonaEnPlazaSerializer(serializers.Serializer):
     dni = serializers.CharField(allow_null=True)
 
 
+class PiezaDelSectorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    numero = serializers.IntegerField()
+    compartida = serializers.BooleanField()
+
+
 class PlazaDelEdificioSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     codigo = serializers.CharField()
     tipo = serializers.CharField()
-    estado = serializers.ChoiceField(choices=list(ESTADO_DE_LA_APP.values()))
+    estado = serializers.ChoiceField(
+        choices=list(ESTADO_DE_LA_APP.values()), help_text="Una cama bloqueada llega como `reservada`."
+    )
+    pieza_id = serializers.IntegerField(
+        allow_null=True, help_text="La pieza de la cama; `null` en sectores sin piezas."
+    )
+    bloqueada = serializers.BooleanField(help_text="Bloqueada porque su pieza no se comparte y tiene gente.")
+    ingreso_familiar = serializers.BooleanField(
+        help_text="Se puede ingresar a alguien de la misma familia (mandando `misma_familia`)."
+    )
     persona = PersonaEnPlazaSerializer(allow_null=True, help_text="Solo con `ciudadano.ver`; si no, `null`.")
     estadia_id = serializers.IntegerField(allow_null=True)
     reserva_id = serializers.IntegerField(
@@ -85,6 +103,7 @@ class SectorDelEdificioSerializer(serializers.Serializer):
     tipo = serializers.CharField()
     resumen = ResumenPlazasSerializer()
     plazas = PlazaDelEdificioSerializer(many=True)
+    piezas = PiezaDelSectorSerializer(many=True, help_text="Vacía en los sectores sin piezas.")
 
 
 class PuedeEnElMapaSerializer(serializers.Serializer):

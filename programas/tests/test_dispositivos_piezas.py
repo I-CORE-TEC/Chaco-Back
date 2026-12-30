@@ -162,6 +162,13 @@ class PiezasDelDispositivoTests(BaseMovimientos):
         plazas = {p["id"]: p for s in mapa["sectores"] for p in s["plazas"]}
 
         self.assertNotIn("ingresar", plazas[camas[1].pk]["acciones"])
+        self.assertTrue(plazas[camas[1].pk]["bloqueada"])
+        self.assertTrue(plazas[camas[1].pk]["ingreso_familiar"])
+        self.assertFalse(plazas[camas[3].pk]["ingreso_familiar"])
+        sector = next(s for s in mapa["sectores"] if s["id"] == self.zona.pk)
+        self.assertEqual([(p["numero"], p["compartida"]) for p in sector["piezas"]], [(1, False), (2, False)])
+        self.assertEqual(plazas[camas[3].pk]["pieza_id"], camas[3].pieza_id)
+        self.assertEqual(mapa["resumen"]["bloqueadas"], 2)
         self.assertIn("ingresar", plazas[camas[3].pk]["acciones"])
 
     def test_la_app_cuenta_las_bloqueadas_entre_las_reservadas(self):
