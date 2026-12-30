@@ -84,6 +84,7 @@ class PantallasDeLegajosAbrenTests(TestCase):
             "ciudadano_detalle": (self.ciudadano.id,),
             "ciudadano_editar": (self.ciudadano.id,),
             "dispositivos_ciudadano": (self.ciudadano.id,),
+            "ciudadano_vivienda": (self.ciudadano.id,),
             "derivar_programa": (self.ciudadano.id,),
             "reportes": (),
             "exportar_csv": (),

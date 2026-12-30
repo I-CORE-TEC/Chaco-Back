@@ -6,6 +6,7 @@ from core.edad import edad_en_anios
 from core.rbac import puede
 from programas.services.legajo import aportes_del_legajo
 
+from ..forms.vivienda import NUEVA, ViviendaForm
 from ..models import Ciudadano
 from .contactos import adjuntos_del_ciudadano
 
@@ -114,6 +115,31 @@ def _historial(ciudadano, aportes):
     return {"eventos": visibles, "hay_mas": len(eventos) > MAX_EVENTOS_DEL_HISTORIAL}
 
 
+def _form_vivienda(ciudadano, aportes):
+    """El formulario «dónde vive», con lo que ya se sabe cargado."""
+
+    # Sin solapa de familia no hay parientes ni casa: solo se puede cargar una nueva.
+    familia = next((aporte for aporte in aportes if aporte.id == "familia"), None)
+    casas, familiares = (familia.casas, familia.familiares) if familia else ([], [])
+    actual = ciudadano.vivienda
+    if actual:
+        marcados = [f["persona"].pk for f in familiares if f["persona"].vivienda_id == actual.pk]
+    else:
+        marcados = [f["persona"].pk for f in familiares if f["convive"] and f["persona"].vivienda_id is None]
+    return ViviendaForm(
+        casas=casas,
+        familiares=[f["persona"] for f in familiares],
+        initial={
+            "destino": str(actual.pk) if actual else NUEVA,
+            "domicilio": ciudadano.domicilio,
+            "cuartos": actual.cuartos if actual else None,
+            "tipo_vivienda": ciudadano.tipo_vivienda,
+            "tenencia_vivienda": ciudadano.tenencia_vivienda,
+            "convivientes": marcados,
+        },
+    )
+
+
 def build_ciudadano_detail_context(ciudadano, user=None, parametros=None):
     """La barra de solapas y el contenido de la **abierta** (``?tab=``); las demás navegan.
 
@@ -135,6 +161,8 @@ def build_ciudadano_detail_context(ciudadano, user=None, parametros=None):
     abierta = next((solapa for solapa in solapas if solapa["id"] == parametros.get("tab")), SOLAPA_RESUMEN)
     tab = abierta["id"]
     context = {"solapas": solapas, "tab": tab, "template_solapa": abierta["template"]}
+    if puede(user, "ciudadano.editar"):
+        context["form_vivienda"] = _form_vivienda(ciudadano, aportes)
     if tab == SOLAPA_RESUMEN["id"]:
         context.update(_resumen(aportes))
         context["puede_ver_sensible"] = puede(user, "ciudadano.sensible")
