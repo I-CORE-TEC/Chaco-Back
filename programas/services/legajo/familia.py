@@ -13,6 +13,32 @@ from .base import AporteAlLegajo
 from .becas import AporteBecas
 from .programas import programas_por_ciudadano
 
+#: Cuántos parientes nombra la frase de convivencia antes de resumir el resto.
+NOMBRADOS_EN_LA_FRASE = 3
+
+
+def _parientes(miembros):
+    nombres = [f"{m['persona'].nombre} ({m['rotulo'][:1].lower()}{m['rotulo'][1:]})" for m in miembros]
+    if len(nombres) > NOMBRADOS_EN_LA_FRASE:
+        nombres = [*nombres[:NOMBRADOS_EN_LA_FRASE], f"{len(nombres) - NOMBRADOS_EN_LA_FRASE} más"]
+    return " y ".join(filter(None, [", ".join(nombres[:-1]), nombres[-1]]))
+
+
+def frase_de_convivencia(ciudadano, grupos):
+    """Con quién de sus grupos vive y quién tiene otra casa. Sin casa cargada no se afirma nada."""
+    if ciudadano.vivienda_id is None:
+        return ""
+    miembros = {m["persona"].pk: m for g in grupos for m in g["miembros"] if not m["es_este"] and m["rotulo"]}
+    juntos = [m for m in miembros.values() if m["persona"].vivienda_id == ciudadano.vivienda_id]
+    aparte = [m for m in miembros.values() if m["persona"].vivienda_id not in (None, ciudadano.vivienda_id)]
+    frases = []
+    if juntos:
+        frases.append(f"Vive con {_parientes(juntos)}.")
+    if aparte:
+        frases.append(f"{_parientes(aparte)} {'viven' if len(aparte) > 1 else 'vive'} en otra casa.")
+    return " ".join(frases)
+
+
 #: ``VinculoFamiliar`` se guarda visto desde la persona principal («su hijo/a es…»). Desde la otra punta se lee al
 #: revés; los tipos que no figuran son simétricos.
 VINCULO_VISTO_DESDE_EL_OTRO = {
@@ -98,7 +124,8 @@ class AporteFamilia(AporteAlLegajo):
         """Las viviendas de la persona y de su familia: a las que se puede mudar."""
         ids = {fila["persona"].vivienda_id for fila in self.familiares} | {self.ciudadano.vivienda_id}
         ids.discard(None)
-        return list(Vivienda.objects.filter(pk__in=ids).order_by("domicilio", "pk")) if ids else []
+        casas = Vivienda.objects.filter(pk__in=ids).prefetch_related("habitantes").order_by("domicilio", "pk")
+        return list(casas) if ids else []
 
     def _vivienda(self):
         casa = self.ciudadano.vivienda
@@ -118,7 +145,12 @@ class AporteFamilia(AporteAlLegajo):
         # Solo lo cargado como vínculo: «Apoderado/a» de Becas no dice qué parentesco hay.
         rotulos = {fila["persona"].pk: fila["vinculo"] for fila in self.familiares if fila.get("quitable")}
         grupos = grupos_de(self.ciudadano, rotulos)
-        return {"familiares": self.familiares, "grupos": grupos, "vivienda": self._vivienda_aparte(grupos)}
+        return {
+            "familiares": self.familiares,
+            "grupos": grupos,
+            "convivencia": frase_de_convivencia(self.ciudadano, grupos),
+            "vivienda": self._vivienda_aparte(grupos),
+        }
 
     def _vivienda_aparte(self, grupos):
         """La casa se muestra sola cuando ningún grupo la cuenta entera (vive solo, o con otra familia)."""

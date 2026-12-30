@@ -1,12 +1,23 @@
 {# Solapa «Grupo familiar» del legajo. Contexto: `familiares` (`programas.services.legajo.familia`). #}
 {% load nodo_ui %}
+{% if convivencia or form_familiar %}
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-body min-w-0 break-words">{{ convivencia }}</p>
+    {% if form_familiar %}
+    <button type="button" class="btn-nodo btn-brand btn-sm shrink-0" @click="modalFamiliar=true">
+        <i class="fas fa-user-plus" aria-hidden="true"></i> Agregar familiar
+    </button>
+    {% endif %}
+</div>
+{% endif %}
 {% if grupos %}
 <div class="grid gap-5 lg:grid-cols-2 items-start">
     {% for grupo in grupos %}
     <section class="bg-white rounded-xl border {% if grupo.vive_aca %}border-brand{% else %}border-base{% endif %} shadow-sm overflow-hidden" aria-labelledby="grupo-{{ forloop.counter }}">
         <div class="px-5 py-4 border-b border-light space-y-3">
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
+            <div class="flex items-start gap-3">
+                <span class="h-12 w-12 rounded-xl flex items-center justify-center shrink-0 {% if grupo.vive_aca %}bg-brand text-white{% else %}bg-tertiary text-body-subtle{% endif %}" aria-hidden="true"><i class="fas fa-house" aria-hidden="true"></i></span>
+                <div class="min-w-0 flex-1">
                     <h2 id="grupo-{{ forloop.counter }}" class="text-heading font-bold break-words">{{ grupo.titulo }}</h2>
                     <p class="mt-1 text-sm text-body-subtle break-words">{% if grupo.casa %}{{ grupo.casa.domicilio }}{% if grupo.casa.tenencia_vivienda %} · {{ grupo.casa.get_tenencia_vivienda_display }}{% endif %}{% else %}Sin vivienda cargada{% endif %}</p>
                 </div>
@@ -19,15 +30,24 @@
         </div>
         <ul class="divide-y divide-light">
             {% for miembro in grupo.miembros %}
-            <li class="px-5 py-3 flex items-center justify-between gap-3 {% if miembro.es_este %}bg-brand-soft{% endif %}">
-                <span class="min-w-0">
-                    {% if miembro.es_este %}<span class="block text-sm font-bold text-heading break-words">{{ miembro.persona.nombre_completo }}</span>{% else %}<a href="{% url 'legajos:ciudadano_detalle' miembro.persona.pk %}" class="block text-sm font-medium text-fg-brand hover:underline break-words">{{ miembro.persona.nombre_completo }}</a>{% endif %}
+            <li>
+                {% if miembro.es_este %}<div class="px-5 py-3 flex items-center gap-3 bg-brand-soft">{% else %}<a href="{% url 'legajos:ciudadano_detalle' miembro.persona.pk %}" class="px-5 py-3 flex items-center gap-3 hover:bg-secondary transition">{% endif %}
+                <span class="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 {% if miembro.es_este %}bg-brand text-white{% else %}bg-brand-soft text-fg-brand{% endif %}" aria-hidden="true">{{ miembro.persona.nombre.0 }}{{ miembro.persona.apellido.0 }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-medium text-heading break-words">{{ miembro.persona.nombre_completo }}</span>
                     <span class="block text-xs text-body-subtle">{% if miembro.es_este %}Este legajo{% else %}{{ miembro.rotulo }}{% endif %}{% if miembro.persona.edad is not None %} · {{ miembro.persona.edad }} años{% endif %}{% if miembro.residencia %} · {{ miembro.residencia }}{% endif %}</span>
                 </span>
                 {% if miembro.confirmar %}<span class="badge badge-warning whitespace-nowrap"><i class="fas fa-circle-question" aria-hidden="true"></i> A confirmar</span>{% endif %}
+                {% if not miembro.es_este %}<i class="fas fa-chevron-right text-body-subtle shrink-0" aria-hidden="true"></i>{% endif %}
+                {% if miembro.es_este %}</div>{% else %}</a>{% endif %}
             </li>
             {% endfor %}
         </ul>
+        {% if grupo.vive_aca and form_vivienda %}
+        <div class="px-5 py-3 border-t border-light">
+            <button type="button" class="btn-nodo btn-secondary btn-sm" @click="modalCasa=true"><i class="fas fa-right-left" aria-hidden="true"></i> Cambiar de casa</button>
+        </div>
+        {% endif %}
     </section>
     {% endfor %}
 </div>

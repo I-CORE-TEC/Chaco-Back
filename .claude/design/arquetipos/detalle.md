@@ -190,6 +190,11 @@ solapa, las capacidades resueltas con `puede()` y las relaciones con `select_rel
   relación probable, `badge-warning` «A confirmar». Debajo queda la tabla «Vínculos registrados», con quitar por
   `data-confirm-url`. «Agregar familiar» va en el encabezado de la ficha y abre
   `legajos/templates/legajos/_modal_familiar.html` (arquetipo Modal).
+- **Solapa «Grupo familiar», como el mockup** (Cambio 717): arriba la frase de convivencia y «Agregar familiar»
+  (`legajos/templates/legajos/solapas/_familia.html`; en esa solapa no se repite en el `page_header` de
+  `legajos/templates/legajos/ciudadano_detail.html`); cada tarjeta lleva ícono de casa, iniciales y flecha, y la
+  casa actual suma «Cambiar de casa». `legajos/templates/legajos/_modal_vivienda.html` anticipa en una surface
+  `bg-secondary` cuántos quedan y la ocupación (`static/custom/js/nodo-mudanza.js`) y el pie dice «Mudar a …».
 - **Solapa Stock de la página del edificio** (clon de Kits, Cambio 603): el botón y el panel van bajo el mismo
   `{% if puede_stock %}`; el panel es `p-5` y se arma solo con `?tab=stock` (variante «solapa que navega»). El botón lleva
   el badge «N insumos» (`badge-info` activa, `badge-gray` si no). Dentro, `_stock.html`: surface «Saldo de insumos» con tabla
