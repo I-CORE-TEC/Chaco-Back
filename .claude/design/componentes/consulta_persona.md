@@ -54,3 +54,10 @@ buscar_en_legajos=True)`: la vista web no duplica reglas.
   403, sin alcance 404). Las dos vistas solo llaman a `responder_consulta_de_identidad`.
 - Descuenta de la cubeta `personas_campo` (SEC-25), la misma de la app y del rechazo «DNI ya registrado».
 - `Cache-Control: no-store`.
+
+## ¿Quiénes se evacúan? (Cambio 714)
+
+`[data-convivientes]` en el bloque 2 de `_formulario1_bloques.html` + `static/custom/js/nodo-convivientes.js`, solo si la
+pantalla pasa `url_convivientes` (hoy «Nuevo caso», con `ciudadano.ver`). Al dejar el DNI del responsable lista a quienes
+viven en su casa, tildados, y cada tilde suma en su campo de cantidad. Los tildes no viajan; un campo oculto
+(`convivientes_sumados`) conserva qué se sumó si el servidor rechaza el formulario.

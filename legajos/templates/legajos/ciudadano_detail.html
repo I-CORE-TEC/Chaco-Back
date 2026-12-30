@@ -78,11 +78,17 @@
 </div>
 {% endblock %}
 
+{% block page_css %}{% if form_vivienda %}<link rel="stylesheet" href="{% static 'custom/css/nodo-ubicacion.css' %}">{% endif %}{% endblock %}
+
 {% block customJS %}
 {% if tab == "archivos" %}
 <script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
 {% endif %}
 {% if tab == "archivos" or form_vivienda %}
 <script src="{% static 'custom/js/becas-modal.js' %}"></script>
+{% endif %}
+{% if form_vivienda %}
+{% include "components/_google_maps.html" %}
+<script src="{% static 'custom/js/nodo-ubicacion.js' %}"></script>
 {% endif %}
 {% endblock %}

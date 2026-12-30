@@ -2,16 +2,20 @@
 
 from django.core.exceptions import ValidationError
 from django.urls import reverse
+from django.utils import timezone
 
+from legajos.models import Ciudadano
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
+from legajos.services.grupos_familiares import NO_SON_FAMILIA
 from programas.forms_dispositivos import CambioPlazaForm
-from programas.models import Edificio, Pieza, Plaza, ReservaPlaza, Sector
+from programas.models import Edificio, Estadia, Pieza, Plaza, ReservaPlaza, Sector
 from programas.selectors.emergencia_alojar import camas_libres, plazas_para_caso, resumen_de_llegadas
 from programas.services import emergencia_alojar as servicio
+from programas.services.detalle_dispositivo import indicadores_de_plazas
 from programas.services.estadias import cambiar_plaza, ingresar_persona, reservar_plaza
-from programas.services.ingreso import plazas_para_ingresar
+from programas.services.ingreso import confirmar_ingreso, plazas_para_ingresar
 from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
-from programas.services.piezas import elegir_camas
+from programas.services.piezas import elegir_camas, exigir_pieza_para
 from programas.services.plazas import agregar_plazas, cambiar_compartida
 from programas.services.plazas_app import mapa_del_edificio
 from programas.services.sectores_plazas import sectores_con_plazas
@@ -87,6 +91,20 @@ class PiezasDelDispositivoTests(BaseMovimientos):
 
         self._ingresar(self.tercera, camas[1])
 
+    def test_con_vinculo_con_uno_de_los_ocupantes_alcanza(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+        cuarta = self.persona.__class__.objects.create(dni="40000003", nombre="Eva", apellido="Sosa")
+        self._ingresar(cuarta, camas[1], misma_familia=True)
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.otra, ciudadano_vinculado=self.tercera, tipo_vinculo=TipoVinculo.HIJO
+        )
+
+        _, elegibles = plazas_para_ingresar(self.cis, usuario=self.admin, ciudadano_id=self.tercera.pk)
+
+        self.assertIn(camas[2].pk, elegibles)
+        self._ingresar(self.tercera, camas[2])
+
     def test_quien_tiene_la_cama_reservada_ingresa_aunque_haya_otra_familia(self):
         camas = self._piezas()
         reserva = reservar_plaza(plaza=camas[0], ciudadano=self.otra, usuario=self.operador_cis)
@@ -116,6 +134,39 @@ class PiezasDelDispositivoTests(BaseMovimientos):
         self.assertNotIn(camas[1].pk, sin_vinculo)
         self.assertIn(camas[1].pk, con_vinculo)
 
+    def test_confirmar_como_misma_familia_entra_en_la_cama_bloqueada(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+
+        estadia = confirmar_ingreso(
+            dispositivo=self.cis,
+            usuario=self.operador_cis,
+            ciudadano_id=self.tercera.pk,
+            datos_renaper=None,
+            plaza_id=camas[1].pk,
+            misma_familia=True,
+        )
+
+        self.assertEqual(estadia.plaza_id, camas[1].pk)
+
+    def test_un_vinculo_quitado_o_de_quien_no_es_familia_no_abre_la_pieza(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+        vinculo = VinculoFamiliar.objects.create(
+            ciudadano_principal=self.otra, ciudadano_vinculado=self.tercera, tipo_vinculo=TipoVinculo.HIJO
+        )
+        casos = [(TipoVinculo.HIJO, False), *((tipo, True) for tipo in sorted(NO_SON_FAMILIA))]
+        for tipo, activo in casos:
+            with self.subTest(tipo=tipo, activo=activo):
+                vinculo.tipo_vinculo, vinculo.activo = tipo, activo
+                vinculo.save(update_fields=["tipo_vinculo", "activo"])
+
+                _, elegibles = plazas_para_ingresar(self.cis, usuario=self.admin, ciudadano_id=self.tercera.pk)
+
+                self.assertNotIn(camas[1].pk, elegibles)
+                with self.assertRaises(ValidationError):
+                    self._ingresar(self.tercera, camas[1])
+
     def test_la_app_no_ofrece_ingresar_en_una_cama_bloqueada(self):
         camas = self._piezas()
         self._ingresar(self.otra, camas[0])
@@ -128,7 +179,38 @@ class PiezasDelDispositivoTests(BaseMovimientos):
         plazas = {p["id"]: p for s in mapa["sectores"] for p in s["plazas"]}
 
         self.assertNotIn("ingresar", plazas[camas[1].pk]["acciones"])
+        self.assertTrue(plazas[camas[1].pk]["bloqueada"])
+        self.assertTrue(plazas[camas[1].pk]["ingreso_familiar"])
+        self.assertFalse(plazas[camas[3].pk]["ingreso_familiar"])
+        sector = next(s for s in mapa["sectores"] if s["id"] == self.zona.pk)
+        self.assertEqual([(p["numero"], p["compartida"]) for p in sector["piezas"]], [(1, False), (2, False)])
+        self.assertEqual(plazas[camas[3].pk]["pieza_id"], camas[3].pieza_id)
+        self.assertEqual(mapa["resumen"]["bloqueadas"], 2)
         self.assertIn("ingresar", plazas[camas[3].pk]["acciones"])
+
+    def test_la_app_cuenta_las_bloqueadas_entre_las_reservadas(self):
+        camas = self._piezas()
+        edificio = Edificio.objects.create(codigo="E-2", nombre="Anexo")
+        edificio.dispositivos.add(self.cis)
+        self.zona.edificio = edificio
+        self.zona.save(update_fields=["edificio"])
+        self._ingresar(self.otra, camas[0])
+
+        mapa = mapa_del_edificio(self.admin, self.cis, edificio)
+
+        for resumen in [mapa["resumen"], *(s["resumen"] for s in mapa["sectores"])]:
+            partes = ("libres", "ocupadas", "reservadas", "prestadas", "fuera_servicio")
+            self.assertEqual(sum(resumen[k] for k in partes), resumen["total"])
+        dibujadas = [p["estado"] for s in mapa["sectores"] for p in s["plazas"]]
+        self.assertEqual(mapa["resumen"]["reservadas"], dibujadas.count("reservada"))
+
+    def test_los_indicadores_dicen_cuantas_estan_bloqueadas(self):
+        camas = self._piezas()
+        self.assertNotIn("bloqueada", indicadores_de_plazas(self._conteo())[-1]["nota"])
+
+        self._ingresar(self.otra, camas[0])
+
+        self.assertIn("2 bloqueadas por pieza", indicadores_de_plazas(self._conteo())[-1]["nota"])
 
     def test_pieza_compartida_no_bloquea(self):
         camas = self._piezas(compartidas=True)
@@ -209,3 +291,22 @@ class PiezasEnEmergenciaTests(BaseAlojar):
             self._confirmar(caso, orden, str(45_000_100 + orden), plaza=reserva.plaza)
         servicio.alojar_familia(caso=caso, usuario=self.guardia)
         self.assertEqual(len(camas_libres(self.club)), 3)
+
+    def test_con_alguien_de_la_familia_derivada_adentro_se_entra_aunque_haya_un_pariente_de_fuera(self):
+        caso, derivacion = self._aceptado(menores_f=0, menores_m=0, adultos_f=1, adultos_m=1)
+        reservas = list(ReservaPlaza.objects.filter(derivacion=derivacion).select_related("plaza"))
+        for orden, reserva in enumerate(reservas, start=1):
+            self._confirmar(caso, orden, str(45_000_200 + orden), plaza=reserva.plaza)
+        servicio.alojar_familia(caso=caso, usuario=self.guardia)
+        pieza_id = reservas[0].plaza.pieza_id
+        sobrante = Plaza.objects.filter(pieza_id=pieza_id).exclude(pk__in=[r.plaza_id for r in reservas]).first()
+        ajeno = Ciudadano.objects.create(dni="45000299", nombre="Hugo", apellido="Sosa")
+        Estadia.objects.create(
+            ciudadano=ajeno,
+            dispositivo=self.club,
+            plaza=sobrante,
+            fecha_ingreso=timezone.now(),
+            clave_alojamiento=Estadia.clave_para(ajeno),
+        )
+        # Quien se mueve dentro de la pieza: adentro quedan alguien de su familia y la persona de fuera.
+        exigir_pieza_para(reservas[1].plaza, momento=timezone.now(), derivacion_id=derivacion.pk)

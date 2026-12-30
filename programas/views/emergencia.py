@@ -30,6 +30,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from core.http_cache import sin_cache
 from core.paginacion import POR_PAGINA
 from core.rbac import puede
 from programas.api.throttles import rechazo_para_mostrar
@@ -54,6 +55,7 @@ from programas.respuestas_personas import responder_consulta_de_identidad, respo
 from programas.selectors import emergencia as selectores
 from programas.selectors import emergencia_ficha as ficha
 from programas.selectors import emergencia_mesa as mesa
+from programas.selectors.convivientes_emergencia import convivientes_del_responsable
 from programas.selectors.emergencia_derivar import clave_de_grupo, pedidas_pendientes
 from programas.services import emergencia as servicio
 from programas.services.configuracion_emergencia import sla_vigente
@@ -173,6 +175,7 @@ class NuevoCasoView(MesaPermissionMixin, View):
             "caso_abierto": abierto,
             "url_caso_abierto": _url_ficha(abierto) if abierto else "",
             "url_consultar_persona": reverse("emergencia:persona_consultar"),
+            "url_convivientes": (reverse("emergencia:convivientes") if puede(request.user, CAP_VER_CIUDADANO) else ""),
         }
         return render(request, TEMPLATE_NUEVO, contexto, status=status)
 
@@ -212,6 +215,17 @@ class PersonasSugeridasMesaView(MesaPermissionMixin, View):
 
     def get(self, request):
         return responder_personas_sugeridas(request)
+
+
+class ConvivientesMesaView(MesaPermissionMixin, View):
+    """Los que viven con el responsable (``?dni=``). Como las sugerencias, además pide ``ciudadano.ver``."""
+
+    http_method_names = ["get"]
+
+    def get(self, request):
+        if not puede(request.user, CAP_VER_CIUDADANO):
+            return JsonResponse({"ok": False, "message": "No tenés permiso para realizar esta acción."}, status=403)
+        return sin_cache(JsonResponse({"personas": convivientes_del_responsable(request.GET.get("dni", ""))}))
 
 
 class ConsultarPersonaMesaView(MesaPermissionMixin, View):

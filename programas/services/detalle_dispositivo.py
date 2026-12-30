@@ -111,6 +111,10 @@ def indicadores_de_plazas(conteo, *, tipo=None):
     """Cifras y semáforo de la franja, derivados del mismo ``Conteo`` que el mapa."""
 
     tension = tension_de_ocupacion(conteo, tipo=tipo)
+    # Sin esto, ocupadas + reservadas + disponibles no suman las operativas.
+    bloqueadas = ""
+    if conteo.bloqueadas:
+        bloqueadas = f" · {conteo.bloqueadas} bloqueada{'s' if conteo.bloqueadas != 1 else ''} por pieza"
 
     return [
         {
@@ -138,7 +142,7 @@ def indicadores_de_plazas(conteo, *, tipo=None):
             "etiqueta": "Disponibles",
             "valor": conteo.disponibles,
             "icono": "fa-door-open",
-            "nota": "operativas sin ocupar ni reservar",
+            "nota": f"operativas sin ocupar ni reservar{bloqueadas}",
         },
     ]
 

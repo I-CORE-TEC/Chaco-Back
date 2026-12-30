@@ -382,6 +382,7 @@ def confirmar_ingreso(
             plaza=plaza,
             fecha_ingreso=fecha_ingreso,
             reserva=propia,
+            misma_familia=misma_familia,
         )
 
 
