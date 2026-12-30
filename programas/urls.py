@@ -189,6 +189,11 @@ urlpatterns = [
         name="formulario_item_editar",
     ),
     path(
+        "convocatorias/<int:pk>/formulario/<str:clave>/catalogo/",
+        dis.formulario_catalogo_editar,
+        name="formulario_catalogo_editar",
+    ),
+    path(
         "convocatorias/<int:pk>/formulario/<str:clave>/condicion/",
         dis.formulario_condicion,
         name="formulario_condicion",

@@ -467,3 +467,118 @@ class PermisosTests(_Base):
         resp = self._json("formulario_mover", {"clave": "g-segmento", "padre": None, "posicion": 0})
         self.assertEqual(resp.status_code, 403)
         self.assertEqual(resp.json()["ok"], False)
+
+
+class EditarRequisitoDelCatalogoTests(_Base):
+    """El lápiz de un requisito del catálogo lo edita desde el constructor (Cambio 712)."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.get(self._url("convocatoria_formulario"))
+        self.clave = clave_requisito(self.nivel)
+
+    def _datos(self, **extra):
+        datos = {
+            "etiqueta": "",
+            "texto": "Nivel de estudios",
+            "tipo": TipoCampo.SELECTOR,
+            "opciones_texto": "Primario\nSecundario\nTerciario",
+            "presentacion": "LISTA",
+            "obligatorio": "False",
+            "canal": "app",
+        }
+        datos.update(extra)
+        return datos
+
+    def test_cambia_el_requisito_para_todos_los_formularios(self):
+        self.nivel.destino_siis = PreguntaGlobal.DestinoSiis.BARRIO
+        self.nivel.save()
+        version = self._diseno().version
+        resp = self._form("formulario_catalogo_editar", self._datos(etiqueta="¿Qué estudiaste?"), self.clave)
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.nivel.refresh_from_db()
+        self.assertEqual(
+            (self.nivel.texto, self.nivel.obligatorio, self.nivel.canal, self.nivel.destino_siis),
+            ("Nivel de estudios", False, "app", PreguntaGlobal.DestinoSiis.BARRIO),
+        )
+        self.assertEqual(self.nivel.opciones, ["Primario", "Secundario", "Terciario"])
+        self.assertEqual(self._item(self.clave).etiqueta, "¿Qué estudiaste?")
+        self.assertGreater(self._diseno().version, version)
+        dato = next(i for i in resp.json()["datos"]["items"] if i["clave"] == self.clave)
+        self.assertEqual(dato["catalogo_edicion"]["obligatorio"], False)
+
+    def test_cambiar_solo_la_etiqueta_no_pisa_lo_que_otro_cambio_en_el_catalogo(self):
+        vistos = {
+            "texto": "Nivel educativo",
+            "tipo": TipoCampo.SELECTOR,
+            "opciones_texto": "Primario\r\nSecundario",
+            "presentacion": "LISTA",
+            "obligatorio": "True",
+            "canal": "ambos",
+        }
+        RequisitoNativo.objects.filter(pk=self.nivel.pk).update(
+            obligatorio=False, opciones=["Primario", "Secundario", "Terciario"]
+        )
+        datos = {"etiqueta": "Estudios", **vistos, "opciones_texto": "Primario\nSecundario"}
+        datos.update({f"antes_{campo}": valor for campo, valor in vistos.items()})
+        resp = self._form("formulario_catalogo_editar", datos, self.clave)
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.nivel.refresh_from_db()
+        self.assertEqual((self.nivel.obligatorio, len(self.nivel.opciones)), (False, 3))
+        self.assertEqual(self._item(self.clave).etiqueta, "Estudios")
+
+    def test_no_deja_quitar_una_opcion_que_usa_una_condicion(self):
+        condicion = {"modo": "todas", "reglas": [{"fuente": self.clave, "op": "es", "valor": "Secundario"}]}
+        self._json("formulario_condicion", {"condicion": condicion}, clave_requisito(self.certificado))
+        resp = self._form(
+            "formulario_catalogo_editar", self._datos(opciones_texto="Primario\nMedio", canal="ambos"), self.clave
+        )
+        self.assertEqual(resp.status_code, 400, resp.content)
+        self.assertIn("Secundario", resp.json()["message"])
+        self.nivel.refresh_from_db()
+        self.assertEqual(self.nivel.opciones, ["Primario", "Secundario"])
+
+    def test_la_pantalla_ofrece_la_edicion_a_quien_puede(self):
+        resp = self.client.get(self._url("convocatoria_formulario"))
+        dato = next(i for i in resp.context["datos"]["items"] if i["clave"] == self.clave)
+        self.assertEqual(dato["catalogo_edicion"]["texto"], "Nivel educativo")
+        self.assertContains(resp, "data-url-catalogo")
+
+    def test_un_requisito_general_protegido_conserva_tipo_y_obligatorio_de_identidad(self):
+        pregunta = next(p for p in PreguntaGlobal.objects.all() if p.es_identidad)
+        clave = clave_pregunta(pregunta)
+        antes = (pregunta.tipo, pregunta.obligatorio)
+        resp = self._form(
+            "formulario_catalogo_editar",
+            {"etiqueta": "", "texto": "Otro texto", "tipo": "INT", "obligatorio": "False", "canal": "ambos"},
+            clave,
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        pregunta.refresh_from_db()
+        self.assertEqual((pregunta.tipo, pregunta.obligatorio, pregunta.texto), (*antes, "Otro texto"))
+
+    def test_los_errores_del_requisito_no_guardan_nada(self):
+        resp = self._form("formulario_catalogo_editar", self._datos(opciones_texto=""), self.clave)
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("opciones_texto", resp.json()["errors"])
+        self.nivel.refresh_from_db()
+        self.assertEqual(self.nivel.texto, "Nivel educativo")
+
+    def test_no_deja_romper_una_condicion_del_formulario(self):
+        condicion = {"modo": "todas", "reglas": [{"fuente": self.clave, "op": "es", "valor": "Secundario"}]}
+        self._json("formulario_condicion", {"condicion": condicion}, clave_requisito(self.certificado))
+        resp = self._form("formulario_catalogo_editar", self._datos(tipo=TipoCampo.DATE, canal="ambos"), self.clave)
+        self.assertEqual(resp.status_code, 400, resp.content)
+        self.nivel.refresh_from_db()
+        self.assertEqual(self.nivel.tipo, TipoCampo.SELECTOR)
+
+    def test_sin_la_capacidad_del_catalogo_solo_cambia_la_etiqueta(self):
+        Group.objects.get(name=ROL_ADMIN).permissions.remove(
+            *Group.objects.get(name=ROL_ADMIN).permissions.filter(codename__icontains="requisito_editar")
+        )
+        resp = self.client.get(self._url("convocatoria_formulario"))
+        dato = next(i for i in resp.context["datos"]["items"] if i["clave"] == self.clave)
+        self.assertNotIn("catalogo_edicion", dato)
+        self.assertEqual(self._form("formulario_catalogo_editar", self._datos(), self.clave).status_code, 403)
+        self.nivel.refresh_from_db()
+        self.assertEqual(self.nivel.texto, "Nivel educativo")

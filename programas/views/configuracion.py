@@ -63,6 +63,7 @@ from programas.services.autorizacion import (
     requisitos_visibles,
     segmentos_visibles,
     subsegmentos_visibles,
+    tiene_alcance_sobre_requisito,
 )
 from programas.services.cupo import get_cupo_stats, resumen_subsegmentos
 from programas.views.ajax_utils import ajax_errors, ajax_ok, ajax_redirect, is_ajax
@@ -788,12 +789,13 @@ def _assert_scope_requisito(request, req):
     Coordinador Regional con ``becas.requisito.editar`` tildado le alcanzaba para
     borrar el requisito del subsegmento de un par.
     """
+    if tiene_alcance_sobre_requisito(request.user, req):
+        return
     if req.subsegmento_id:
-        _assert_scope_subsegmento(request, req.subsegmento)
-    elif req.segmento_id:
-        _assert_scope_segmento(request, req.segmento)
-    elif not es_admin_becas(request.user):
-        raise PermissionDenied("Solo el Administrador del programa puede configurar sus requisitos.")
+        raise PermissionDenied("No tiene acceso a este subsegmento.")
+    if req.segmento_id:
+        raise PermissionDenied("No tiene acceso a este segmento.")
+    raise PermissionDenied("Solo el Administrador del programa puede configurar sus requisitos.")
 
 
 @login_required
