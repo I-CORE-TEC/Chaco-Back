@@ -181,7 +181,7 @@ solapa, las capacidades resueltas con `puede()` y las relaciones con `select_rel
 - **Vivienda en el legajo del ciudadano** (Cambio 708): en la franja de datos, la celda «Domicilio» suma un
   `btn-nodo btn-secondary btn-sm` («Cargar vivienda» / «Cambiar de casa», solo con `ciudadano.editar`) que abre
   `legajos/templates/legajos/_modal_vivienda.html` (arquetipo Modal). La solapa «Grupo familiar»
-  (`solapas/_familia.html`) pone primero la surface «Vivienda»: ocupación con `components/_barra_umbral.html` y los
+  (`legajos/templates/legajos/solapas/_familia.html`) pone primero la surface «Vivienda»: ocupación con `components/_barra_umbral.html` y los
   habitantes como enlaces que envuelven (un nombre largo no entra en un badge).
 - **Solapa Stock de la página del edificio** (clon de Kits, Cambio 603): el botón y el panel van bajo el mismo
   `{% if puede_stock %}`; el panel es `p-5` y se arma solo con `?tab=stock` (variante «solapa que navega»). El botón lleva
