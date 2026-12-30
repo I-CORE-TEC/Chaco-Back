@@ -46,3 +46,15 @@ class SuCasaTest(_BaseRevisionTest):
     def test_sin_vivienda_no_sale(self):
         Ciudadano.objects.filter(pk=self.titular.pk).update(vivienda=None)
         self.assertNotIn("Su casa", self.ver(self.admin))
+
+    def test_el_aviso_no_nombra_casos_fuera_del_alcance(self):
+        self.coord_a.groups.add(_rol("Ve legajos acotado", ["ciudadano.ver"]))
+        Formulario.objects.filter(pk=self.form_b.pk).update(ciudadano=self.rosa)
+        self.assertNotIn("Otro caso en la casa", self.ver(self.coord_a))
+
+    def test_casos_ajenos_mas_nuevos_no_tapan_el_visible(self):
+        self.coord_a.groups.add(_rol("Ve legajos acotado", ["ciudadano.ver"]))
+        Formulario.objects.create(relevamiento=self.rel_a, ciudadano=self.rosa, celular="3624000000")
+        for _ in range(5):
+            Formulario.objects.create(relevamiento=self.rel_b, ciudadano=self.rosa, celular="3624000000")
+        self.assertIn("Otro caso en la casa", self.ver(self.coord_a))
