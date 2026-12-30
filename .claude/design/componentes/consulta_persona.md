@@ -59,4 +59,5 @@ buscar_en_legajos=True)`: la vista web no duplica reglas.
 
 `[data-convivientes]` en el bloque 2 de `_formulario1_bloques.html` + `static/custom/js/nodo-convivientes.js`, solo si la
 pantalla pasa `url_convivientes` (hoy «Nuevo caso», con `ciudadano.ver`). Al dejar el DNI del responsable lista a quienes
-viven en su casa, tildados, y cada tilde suma en su campo de cantidad. No viaja en el POST.
+viven en su casa, tildados, y cada tilde suma en su campo de cantidad. Los tildes no viajan; un campo oculto
+(`convivientes_sumados`) conserva qué se sumó si el servidor rechaza el formulario.

@@ -52,3 +52,8 @@ class ConvivientesDelResponsableTests(BaseMesa):
     def test_nuevo_caso_ofrece_el_bloque_a_quien_ve_ciudadanos(self):
         self.client.force_login(self.con_legajo)
         self.assertIn(f'data-convivientes-url="{self.url}"', self.client.get(URL_NUEVO).content.decode())
+
+    def test_un_rechazo_devuelve_lo_que_ya_se_sumo(self):
+        self.client.force_login(self.con_legajo)
+        respuesta = self.client.post(URL_NUEVO, self._formulario1(direccion="", convivientes_sumados="30111222|011"))
+        self.assertContains(respuesta, 'value="30111222|011"', status_code=400)
