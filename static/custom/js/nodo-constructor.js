@@ -618,7 +618,7 @@
       url: '',
       grupos: [],
       repetibles: configRepetibles(),
-      f: { etiqueta: '', subtitulo: '', canal: 'ambos', texto: '', tipo: 'STRING', opciones: '', presentacion: 'LISTA', obligatorio: 'si', padre: '', texto_catalogo: '', repetible: false, etiqueta_fila: '', texto_boton: '', puede_ser_repetible: true, con_legajo: false, legajo: {}, preguntas: [] },
+      f: { etiqueta: '', subtitulo: '', canal: 'ambos', texto: '', tipo: 'STRING', opciones: '', presentacion: 'LISTA', obligatorio: 'si', padre: '', texto_catalogo: '', repetible: false, etiqueta_fila: '', texto_boton: '', puede_ser_repetible: true, con_legajo: false, legajo: {}, preguntas: [], catalogo: false, tipo_fijo: false, obligatorio_fijo: false, antes: {} },
       datosLegajo: [
         { clave: 'nombre', titulo: 'Nombre' }, { clave: 'apellido', titulo: 'Apellido' },
         { clave: 'genero', titulo: 'Sexo' }, { clave: 'documento', titulo: 'Documento' },
@@ -669,7 +669,24 @@
         } else if (detail.modal === 'etiqueta' && dato) {
           f.etiqueta = dato.etiqueta || '';
           f.texto_catalogo = dato.texto_catalogo || '';
-          this.url = urlDe('editar', dato.clave);
+          var cat = dato.catalogo_edicion || null;
+          f.catalogo = !!cat;
+          if (cat) {
+            f.texto = cat.texto;
+            f.tipo = cat.tipo;
+            f.opciones = cat.opciones.join('\n');
+            f.presentacion = cat.presentacion;
+            f.obligatorio = cat.obligatorio ? 'si' : '';
+            f.canal = cat.canal;
+            f.tipo_fijo = cat.tipo_fijo;
+            f.obligatorio_fijo = cat.obligatorio_fijo;
+            // Lo que se vio al abrir: el servidor guarda solo lo que cambió.
+            f.antes = {
+              texto: cat.texto, tipo: cat.tipo, opciones_texto: f.opciones, presentacion: cat.presentacion,
+              obligatorio: cat.obligatorio ? 'True' : 'False', canal: cat.canal
+            };
+          }
+          this.url = urlDe(cat ? 'catalogo' : 'editar', dato.clave);
         } else if (detail.modal === 'condicion' && dato) {
           var c = dato.condicion || { modo: 'todas', reglas: [] };
           this.cond = {
@@ -775,7 +792,7 @@
   function init() {
     raiz = document.getElementById('constructor');
     if (!raiz) { return; }
-    ['mover', 'editar', 'condicion', 'eliminar', 'restablecer', 'grupo', 'texto', 'propio'].forEach(function (n) {
+    ['mover', 'editar', 'catalogo', 'condicion', 'eliminar', 'restablecer', 'grupo', 'texto', 'propio'].forEach(function (n) {
       urls[n] = raiz.getAttribute('data-url-' + n) || '';
     });
     leerDatos();

@@ -133,6 +133,38 @@ def datos(diseno, items):
     }
 
 
+def edicion_de_catalogo(objeto):
+    """Lo que el modal necesita para editar un requisito del catálogo en el lugar.
+    Los bloqueos son los de ``PreguntaGlobalForm``: acá solo se dibujan."""
+    protegido = bool(getattr(objeto, "protegido", False))
+    return {
+        "texto": objeto.texto,
+        "tipo": objeto.tipo,
+        "opciones": objeto.opciones or [],
+        "presentacion": objeto.presentacion or PresentacionCampo.LISTA,
+        "obligatorio": bool(objeto.obligatorio),
+        "canal": objeto.canal,
+        "tipo_fijo": protegido or bool(getattr(objeto, "fuente_opciones", None)),
+        "obligatorio_fijo": bool(getattr(objeto, "es_identidad", False)),
+    }
+
+
+def exigir_opciones_en_uso(item, quitadas):
+    """:class:`DisenoInvalido` si una condición de este diseño espera una opción que se está quitando
+    de ``item``: la regla seguiría guardada y lo que condiciona no se mostraría nunca más."""
+    errores = {}
+    for otro in item.diseno.items.exclude(condicion=None):
+        for regla in (otro.condicion or {}).get("reglas") or []:
+            valor = regla.get("valor")
+            usadas = quitadas.intersection(valor if isinstance(valor, list) else [valor])
+            if regla.get("fuente") == item.clave and usadas:
+                errores.setdefault(otro.clave, []).append(
+                    f"su condición usa la opción «{', '.join(sorted(usadas))}», que se está quitando."
+                )
+    if errores:
+        raise DisenoInvalido(errores)
+
+
 def arbol(items):
     """``[(grupo, [hijos])]`` para el parcial; los sueltos (no debería haber)
     van bajo ``None``."""

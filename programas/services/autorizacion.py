@@ -235,6 +235,19 @@ def puede_gestionar_segmento(user, segmento, programa=None):
     return False
 
 
+def tiene_alcance_sobre_requisito(user, requisito, segmento=None, subsegmento=None):
+    """El alcance según el ancla del requisito: subsegmento → **ese** subsegmento;
+    segmento → configuración del segmento; programa → solo el Administrador (SEC-30).
+
+    ``segmento`` / ``subsegmento``: el ancla ya cargada, para no volver a leerla.
+    """
+    if requisito.subsegmento_id:
+        return puede_operar_subsegmento(user, subsegmento or requisito.subsegmento)
+    if requisito.segmento_id:
+        return puede_configurar_segmento(user, segmento or requisito.segmento)
+    return es_admin_becas(user)
+
+
 def puede_operar_subsegmento(user, subsegmento, programa=None):
     """¿``user`` puede operar **este** subsegmento?
 

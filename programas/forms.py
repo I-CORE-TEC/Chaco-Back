@@ -1711,6 +1711,38 @@ class RequisitoNativoForm(_PresentacionMixin, _OpcionesMixin):
         )
 
 
+_CAMPOS_REQUISITO_CONSTRUCTOR = ("texto", "tipo", "opciones_texto", "presentacion", "obligatorio", "canal")
+
+
+def cambios_de_requisito_del_constructor(post):
+    """Solo lo que la persona cambió en el modal: el resto no se vuelve a escribir, para no pisar
+    lo que otro haya cambiado en el catálogo desde que se abrió la pantalla (``antes_<campo>``)."""
+
+    def normal(valor):
+        return (valor or "").replace("\r\n", "\n")
+
+    return {
+        campo: post[campo]
+        for campo in _CAMPOS_REQUISITO_CONSTRUCTOR
+        if campo in post and (f"antes_{campo}" not in post or normal(post[campo]) != normal(post[f"antes_{campo}"]))
+    }
+
+
+def form_requisito_del_constructor(objeto, cambios):
+    """El form de la pantalla del catálogo, alimentado desde el lápiz del constructor (Cambio 712).
+
+    ``cambios``: ver ``cambios_de_requisito_del_constructor``. Todo lo que no está ahí
+    (destino SIIS, orden, grupo, activo, fuente y lo que no se tocó) sale de ``objeto``.
+    """
+    clase = PreguntaGlobalForm if isinstance(objeto, PreguntaGlobal) else RequisitoNativoForm
+    datos = forms.model_to_dict(objeto, fields=clase._meta.fields)
+    datos["opciones_texto"] = "\n".join(objeto.opciones or [])
+    datos.update(cambios)
+    if clase is PreguntaGlobalForm:
+        return PreguntaGlobalForm(datos, instance=objeto)
+    return RequisitoNativoForm(datos, instance=objeto, segmento=objeto.segmento, subsegmento=objeto.subsegmento)
+
+
 class AsignacionCoordinadorForm(forms.ModelForm):
     """Asigna un coordinador (usuario con rol Coordinador) a un segmento."""
 
