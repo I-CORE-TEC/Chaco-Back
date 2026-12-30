@@ -65,7 +65,7 @@ class LaCapacidadDeCampoAbrePlazasTests(BaseCapacidadDeCampo):
         self.assertEqual(self._ids_de_edificios(usuario), [self.edificio_a.pk, self.edificio_b.pk])
         mapa = self._mapa(usuario)
         self.assertEqual(mapa.status_code, 200)
-        sin_nada = {"admitir": False, "editar": False, "egresar": False, "ver_personas": False}
+        sin_nada = {"admitir": False, "editar": False, "egresar": False, "ver_personas": False, "vincular": False}
         self.assertEqual(mapa.json()["puede"], sin_nada)
         self.assertEqual(self._get(usuario, "edificio-estadias", self.sede.pk, self.edificio_a.pk).status_code, 200)
 
