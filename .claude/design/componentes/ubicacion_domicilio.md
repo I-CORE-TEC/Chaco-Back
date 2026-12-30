@@ -3,6 +3,7 @@
 **Clasificación:** Canónico reutilizable. Pieza única (Cambio 493, fase 2).
 **Evidencia:** `templates/components/_ubicacion_domicilio.html`, `static/custom/js/nodo-ubicacion.js`,
 `static/custom/css/nodo-ubicacion.css`, `core/tests/test_nodo_ui_piezas.py` (`UbicacionDomicilioTest`).
+**También a pedido:** la casa nueva del modal «¿Dónde vive?» de la ficha del ciudadano (`legajos/templates/legajos/_modal_vivienda.html`, Cambio 713).
 **Consumidor de referencia:** alta y edición del legajo de Dispositivos
 (`programas/templates/programas/dispositivos/legajo/form.html`). **A pedido:** alta manual, confirmación con
 RENAPER y edición del ciudadano (`legajos/templates/legajos/ciudadano_manual_form.html`,

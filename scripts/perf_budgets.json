@@ -6,6 +6,7 @@
     "duplicate_query_margin": "La guarda toma la ejecución determinista de seed_perf como baseline. Todo incremento requiere justificación visible.",
     "maintenance": "Subir un max_queries requiere editar este archivo en el mismo PR que introduce la necesidad, con justificacion visible para review. Desde RED-62 (Ola 4 PR 9) eso lo verifica el CI: `scripts/check_perf_budgets.py` compara contra el archivo de la base del PR y falla si un techo sube sin una entrada de `adjustments` --nueva o ampliada-- que NOMBRE ese presupuesto. Bajar un techo y estrenar una ruta nunca piden nada.",
     "adjustments": {
+      "vivienda_localidad_713": "legajo_detalle 16 -> 17 (Cambio 713): con ciudadano.editar, el modal «¿Dónde vive?» suma el selector de localidad, una consulta fija que no crece con casos ni con personas.",
       "legajo_solapas_por_programa": "legajo_detalle y legajos_lista duplicadas 0 -> 1: la ficha y la columna «Programas» preguntan el permiso de Dispositivos y el de Emergencia, y cada uno lee su Programa (codigo=DISPOSITIVOS y codigo=EMERGENCIA) con la cache fria. No es una lectura repetida: es el mismo caso de becas_consulta_duplicada, sql_fingerprint reemplaza el codigo por ?. En caliente salen de la cache. A la vez legajo_detalle baja de 21 a 16 consultas (medido 15): se fueron las lecturas de alertas, derivaciones e inscripciones.",
       "historial_claves_y_filas_688": "dispositivos_auditoria 8 -> 12, dispositivos_edificio_operativo_historial 35 -> 40 y dispositivos_detalle_con_edificios 48 -> 49 (Cambio 688): el historial lee por fuente primero las claves (fecha e id) y despues trae enteras solo las filas de la pagina. Es a lo sumo UNA consulta fija mas por fuente con eventos en la pagina (cuatro; cinco con los kits del edificio) y no crece con el historial. Conviene porque la lectura unica ordenaba todas las filas con sus joins antes de cortar: con 100.000 movimientos en mariadb:10.11, 1,8 s en la primera pagina y 16 s en la ultima, contra el read_timeout de 10 s de ECOM. Una paginacion de la base en una sola consulta (UNION ALL con LIMIT en cada rama) no existe en SQLite, y el LIMIT dentro de un IN no existe en MySQL.",
       "dispositivos_edificio_ficha_pagina_operativa": "dispositivos_edificio_ficha 18 -> 19 (Cambio 678): la ficha propia del edificio enlaza cada institucion del predio a la pagina operativa de ese edificio, que es donde se trabaja, y para no ofrecer un enlace que da 404 suma UNA consulta fija: en cuales de las instituciones del alcance el usuario ve este edificio con dispositivo.ver (_con_pagina_operativa en programas/selectors/edificios.py). Es una sola lectura del vinculo edificio-dispositivo con dispositivo_id__in y q_edificios_en_alcance: no crece con instituciones, sectores ni relevamientos (test_la_ficha_cuesta_lo_mismo_con_uno_que_con_muchos). La forma natural, preguntar por institucion con edificio_de_la_institucion, seria un N+1 proporcional al predio.",
@@ -89,7 +90,7 @@
     },
     "legajo_detalle": {
       "route": "legajos:ciudadano_detalle",
-      "max_queries": 16,
+      "max_queries": 17,
       "max_duplicate_queries": 1
     },
     "portal_home": {
