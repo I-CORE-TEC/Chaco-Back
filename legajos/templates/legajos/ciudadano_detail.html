@@ -5,7 +5,7 @@
 {% block title %}{{ ciudadano.apellido }}, {{ ciudadano.nombre }}{% endblock %}
 
 {% block main-content %}
-<div class="space-y-5" x-data="{ tab: '{{ tab }}' }">
+<div class="space-y-5" x-data="{ tab: '{{ tab }}', modalCasa: false }">
     {% url 'legajos:ciudadanos' as url_volver %}
     {% page_header titulo=ciudadano.apellido_nombre eyebrow="Ciudadano" volver_url=url_volver volver_label="Ciudadanos" %}
         {% bajada %}{{ ciudadano.documento|rotulo_documento }}{% if ciudadano.edad is not None %} · {{ ciudadano.edad }} años{% endif %}{% endbajada %}
@@ -40,6 +40,7 @@
                 <div>
                     <dt class="text-xs font-semibold uppercase text-body-subtle">Domicilio</dt>
                     <dd class="mt-2 text-sm text-body">{% if ciudadano.domicilio %}{{ ciudadano.domicilio }}{% else %}<span class="text-body-subtle">Sin dato</span>{% endif %}</dd>
+                    {% if form_vivienda %}<dd class="mt-2"><button type="button" class="btn-nodo btn-secondary btn-sm" @click="modalCasa=true"><i class="fas fa-house" aria-hidden="true"></i> {% if ciudadano.vivienda_id %}Cambiar de casa{% else %}Cargar vivienda{% endif %}</button></dd>{% endif %}
                 </div>
             </dl>
         </div>
@@ -66,12 +67,16 @@
     </div>
     {# El panel de las que navegan va vacío: su `aria-controls` tiene que existir. #}
     {% for solapa in solapas %}{% if solapa.id != tab %}<div id="panel-{{ solapa.id }}" role="tabpanel" aria-labelledby="tab-{{ solapa.id }}" hidden></div>{% endif %}{% endfor %}
+
+    {% if form_vivienda %}{% include "legajos/_modal_vivienda.html" with form=form_vivienda %}{% endif %}
 </div>
 {% endblock %}
 
 {% block customJS %}
 {% if tab == "archivos" %}
 <script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
+{% endif %}
+{% if tab == "archivos" or form_vivienda %}
 <script src="{% static 'custom/js/becas-modal.js' %}"></script>
 {% endif %}
 {% endblock %}

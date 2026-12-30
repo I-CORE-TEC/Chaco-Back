@@ -2,7 +2,9 @@
 
 from django.utils.functional import cached_property
 
+from legajos.models import Vivienda
 from legajos.models.contactos import TipoVinculo
+from legajos.services.viviendas import ocupacion
 from programas.services.emergencia_confirmacion import VINCULO_DECLARADO_AL_ALOJAR
 from programas.services.emergencia_programa import puede_operar_la_mesa
 
@@ -85,7 +87,21 @@ class AporteFamilia(AporteAlLegajo):
                 yield formulario.apoderado_ciudadano, "Apoderado/a"
 
     def hay_registros(self):
-        return bool(self.familiares)
+        return bool(self.familiares) or self.ciudadano.vivienda_id is not None
+
+    @cached_property
+    def casas(self):
+        """Las viviendas de la persona y de su familia: a las que se puede mudar."""
+        ids = {fila["persona"].vivienda_id for fila in self.familiares} | {self.ciudadano.vivienda_id}
+        ids.discard(None)
+        return list(Vivienda.objects.filter(pk__in=ids).order_by("domicilio", "pk")) if ids else []
+
+    def _vivienda(self):
+        casa = self.ciudadano.vivienda
+        if casa is None:
+            return None
+        habitantes = list(casa.habitantes.order_by("apellido", "nombre"))
+        return {"casa": casa, "habitantes": habitantes, "ocupacion": ocupacion(len(habitantes), casa.cuartos)}
 
     @property
     def cantidad(self):
@@ -95,4 +111,4 @@ class AporteFamilia(AporteAlLegajo):
         programas = programas_por_ciudadano([fila["persona"].pk for fila in self.familiares], self.user)
         for fila in self.familiares:
             fila["programas"] = programas[fila["persona"].pk]
-        return {"familiares": self.familiares}
+        return {"familiares": self.familiares, "vivienda": self._vivienda()}

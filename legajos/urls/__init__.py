@@ -8,6 +8,7 @@ from ..views import dashboard_simple as views_simple
 from ..views import derivacion as views_derivacion
 from ..views import derivacion_programa as views_derivacion_programa
 from ..views import dispositivos as views_dispositivos
+from ..views import viviendas as views_viviendas
 
 app_name = "legajos"
 
@@ -26,6 +27,11 @@ urlpatterns = [
         name="ciudadano_sin_documento",
     ),
     path("ciudadanos/<int:pk>/", views_ciudadanos.CiudadanoDetailView.as_view(), name="ciudadano_detalle"),
+    path(
+        "ciudadanos/<int:ciudadano_id>/vivienda/",
+        views_viviendas.vivienda_ciudadano,
+        name="ciudadano_vivienda",
+    ),
     path("ciudadanos/<int:pk>/editar/", views_ciudadanos.CiudadanoUpdateView.as_view(), name="ciudadano_editar"),
     path(
         "ciudadanos/<int:ciudadano_id>/dispositivos/",
