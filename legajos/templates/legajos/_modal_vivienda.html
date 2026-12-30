@@ -7,14 +7,15 @@
         {% include "programas/becas/_modal_header.html" with titulo=titulo titulo_id="modal-casa-titulo" icono="fa-house" cerrar="modalCasa=false" %}
         {% endwith %}
         <form method="post" action="{% url 'legajos:ciudadano_vivienda' ciudadano.pk %}" class="flex flex-col flex-1 min-h-0"
-              x-data="{ destino: '{{ form.destino.value }}' }" novalidate>
+              x-data="nodoMudanza('{{ form.destino.value }}')" x-init="calcular($el)" @change="calcular($el)" @input="calcular($el)"
+              data-persona="{{ ciudadano.pk }}" data-actual="{{ ciudadano.vivienda_id|default_if_none:'' }}" data-critico="{{ umbrales.0 }}" data-ajustado="{{ umbrales.1 }}" novalidate>
             {% csrf_token %}
             <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
                 <fieldset class="space-y-2">
                     <legend class="mb-2 text-sm font-semibold text-heading">Casa</legend>
                     {% for valor, casa in form.casas.items %}
                     <label class="flex items-start gap-3 rounded-xl border border-base p-3 cursor-pointer">
-                        <input type="radio" name="destino" value="{{ valor }}" x-model="destino" class="mt-1" data-cuartos="{{ casa.cuartos|default_if_none:'' }}"
+                        <input type="radio" name="destino" value="{{ valor }}" x-model="destino" class="mt-1" data-cuartos="{{ casa.cuartos|default_if_none:'' }}" data-habitantes="{% for habitante in casa.habitantes.all %}{{ habitante.pk }} {% endfor %}"
                                @change="$el.form.elements.cuartos.value = $el.dataset.cuartos"{% if valor == form.destino.value %} checked{% endif %}>
                         <span class="text-sm text-body min-w-0 break-words">{{ casa.domicilio }}</span>
                     </label>
@@ -45,8 +46,19 @@
                     {% endfor %}
                 </fieldset>
                 {% endif %}
+                <div class="rounded-xl bg-secondary p-4 space-y-2" aria-live="polite">
+                    <p class="text-sm font-semibold text-heading">Si guardás, en esa casa <span x-text="quedan === 1 ? 'queda 1 persona' : 'quedan ' + quedan + ' personas'"></span></p>
+                    <div class="flex items-center gap-3" x-show="porCuarto" x-cloak>
+                        <span class="block flex-1 min-w-0 h-2 rounded-full overflow-hidden bg-tertiary" aria-hidden="true"><span class="nodo-ficha-medidor block h-full max-w-full rounded-full" :class="{ 'bg-success': tono === 'success', 'bg-warning': tono === 'warning', 'bg-danger': tono === 'danger' }" :style="'--avance:' + avance + '%'"></span></span>
+                        <span class="text-sm font-semibold text-heading tabular-nums whitespace-nowrap" x-text="porCuarto + ' por cuarto'"></span>
+                        <span class="badge badge-success whitespace-nowrap" x-show="tono === 'success'"><i class="fas fa-circle-check" aria-hidden="true"></i> Con lugar</span>
+                        <span class="badge badge-warning whitespace-nowrap" x-show="tono === 'warning'"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Ajustada</span>
+                        <span class="badge badge-danger whitespace-nowrap" x-show="tono === 'danger'"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> Hacinamiento crítico</span>
+                    </div>
+                </div>
             </div>
-            {% include "programas/becas/_modal_footer.html" with cancelar="modalCasa=false" accion_texto="Guardar" accion_icono="fa-check" %}
+            <div x-show="!seMuda">{% include "programas/becas/_modal_footer.html" with cancelar="modalCasa=false" accion_texto="Guardar" accion_icono="fa-check" %}</div>
+            <div x-show="seMuda" x-cloak>{% include "programas/becas/_modal_footer.html" with cancelar="modalCasa=false" accion_texto="Mudar a "|add:ciudadano.nombre accion_icono="fa-check" %}</div>
         </form>
     </div>
 </div>

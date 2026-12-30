@@ -9,7 +9,7 @@
     {% url 'legajos:ciudadanos' as url_volver %}
     {% page_header titulo=ciudadano.apellido_nombre eyebrow="Ciudadano" volver_url=url_volver volver_label="Ciudadanos" %}
         {% bajada %}{{ ciudadano.documento|rotulo_documento }}{% if ciudadano.edad is not None %} · {{ ciudadano.edad }} años{% endif %}{% endbajada %}
-        {% if form_familiar %}
+        {% if form_familiar and tab != "familia" %}
         <button type="button" class="btn-nodo btn-secondary btn-sm" @click="modalFamiliar=true">
             <i class="fas fa-user-plus" aria-hidden="true"></i> Agregar familiar
         </button>
@@ -88,6 +88,7 @@
 <script src="{% static 'custom/js/becas-modal.js' %}"></script>
 {% endif %}
 {% if form_vivienda %}
+<script src="{% static 'custom/js/nodo-mudanza.js' %}"></script>
 {% include "components/_google_maps.html" %}
 <script src="{% static 'custom/js/nodo-ubicacion.js' %}"></script>
 {% endif %}
