@@ -24,12 +24,11 @@ def aportes_del_legajo(ciudadano, user):
     return [aporte for aporte in todos.values() if aporte.permitido(user) and aporte.hay_registros()]
 
 
-def opciones_de_vivienda(ciudadano, user, aportes=None):
+def opciones_de_vivienda(ciudadano, user):
     """``(casas, familiares)`` entre los que se elige dónde y con quién vive ``ciudadano``."""
 
-    if aportes is None:
-        aportes = {}
-        for clase in (AporteBecas, AporteFamilia):
-            aportes[clase.id] = clase(ciudadano, user, aportes)
+    aportes = {}
+    for clase in (AporteBecas, AporteFamilia):
+        aportes[clase.id] = clase(ciudadano, user, aportes)
     familia = aportes[AporteFamilia.id]
     return familia.casas, familia.familiares

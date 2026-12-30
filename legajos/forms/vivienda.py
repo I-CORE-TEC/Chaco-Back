@@ -24,9 +24,8 @@ class ViviendaForm(forms.ModelForm):
             "tenencia_vivienda": forms.Select(attrs={"class": "nodo-field"}),
         }
 
-    def __init__(self, *args, persona, casas, familiares, **kwargs):
+    def __init__(self, *args, casas, familiares, **kwargs):
         super().__init__(*args, **kwargs)
-        self.persona = persona
         self.casas = {str(casa.pk): casa for casa in casas}
         self.familiares = {familiar.pk: familiar for familiar in familiares}
         self.fields["destino"].choices = [*((pk, casa.domicilio) for pk, casa in self.casas.items()), (NUEVA, NUEVA)]

@@ -127,7 +127,6 @@ def _form_vivienda(ciudadano, aportes):
     else:
         marcados = [f["persona"].pk for f in familiares if f["convive"] and f["persona"].vivienda_id is None]
     return ViviendaForm(
-        persona=ciudadano,
         casas=casas,
         familiares=[f["persona"] for f in familiares],
         initial={

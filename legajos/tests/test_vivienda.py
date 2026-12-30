@@ -116,3 +116,44 @@ class CargarViviendaTest(TestCase):
         self.client.force_login(self.lector)
         respuesta = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.matias.pk]))
         self.assertNotContains(respuesta, "Cargar vivienda")
+
+    def test_cada_casa_ofrece_sus_propios_cuartos(self):
+        self.cargar(persona=self.walter, domicilio="San Martín 1234", cuartos="5")
+        self.cargar(cuartos="2")
+        respuesta = self.client.get(reverse("legajos:ciudadano_detalle", args=[self.matias.pk]))
+        self.assertContains(respuesta, 'data-cuartos="5"')
+        self.assertContains(respuesta, 'data-cuartos="2"')
+
+    def test_guardar_los_cuartos_no_revierte_un_domicilio_corregido(self):
+        self.cargar(convivientes=[self.rosa.pk])
+        casa = self.vivienda_de(self.matias)
+        Ciudadano.objects.filter(pk=self.rosa.pk).update(domicilio="Corregido 1")
+        self.cargar(destino=str(casa.pk), domicilio="", cuartos="3", convivientes=[self.rosa.pk])
+        self.rosa.refresh_from_db()
+        self.assertEqual(self.rosa.domicilio, "Corregido 1")
+
+    def test_desmarcar_a_quien_vive_en_la_casa_actual_lo_saca(self):
+        self.cargar(convivientes=[self.rosa.pk])
+        casa = self.vivienda_de(self.matias)
+        self.cargar(destino=str(casa.pk), domicilio="", cuartos="2")
+        self.assertIsNone(self.vivienda_de(self.rosa))
+        self.assertEqual(self.vivienda_de(self.matias), casa)
+
+    def test_mudarse_no_saca_a_quien_ya_vivia_en_la_casa_de_destino(self):
+        self.cargar(persona=self.walter, domicilio="San Martín 1234")
+        de_walter = self.vivienda_de(self.walter)
+        self.cargar(destino=str(de_walter.pk), domicilio="", cuartos="")
+        self.assertEqual(self.vivienda_de(self.walter), de_walter)
+
+    def test_una_direccion_nueva_no_conserva_el_punto_de_la_anterior(self):
+        Ciudadano.objects.filter(pk=self.matias.pk).update(latitud="-27.450000", longitud="-58.980000")
+        self.cargar(domicilio="Otra 999")
+        self.matias.refresh_from_db()
+        self.assertEqual((self.matias.latitud, self.matias.longitud), (None, None))
+
+    def test_la_tenencia_es_de_cada_persona(self):
+        Ciudadano.objects.filter(pk=self.rosa.pk).update(tenencia_vivienda="CONYUGE")
+        self.cargar(convivientes=[self.rosa.pk], tenencia_vivienda="TITULAR")
+        self.rosa.refresh_from_db()
+        self.matias.refresh_from_db()
+        self.assertEqual((self.matias.tenencia_vivienda, self.rosa.tenencia_vivienda), ("TITULAR", "CONYUGE"))

@@ -12,12 +12,18 @@
             <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
                 <fieldset class="space-y-2">
                     <legend class="mb-2 text-sm font-semibold text-heading">Casa</legend>
-                    {% for valor, texto in form.destino.field.choices %}
+                    {% for valor, casa in form.casas.items %}
                     <label class="flex items-start gap-3 rounded-xl border border-base p-3 cursor-pointer">
-                        <input type="radio" name="destino" value="{{ valor }}" x-model="destino" class="mt-1"{% if valor|stringformat:"s" == form.destino.value %} checked{% endif %}>
-                        <span class="text-sm text-body min-w-0 break-words">{% if valor == "nueva" %}Otra casa{% else %}{{ texto }}{% endif %}</span>
+                        <input type="radio" name="destino" value="{{ valor }}" x-model="destino" class="mt-1" data-cuartos="{{ casa.cuartos|default_if_none:'' }}"
+                               @change="$el.form.elements.cuartos.value = $el.dataset.cuartos"{% if valor == form.destino.value %} checked{% endif %}>
+                        <span class="text-sm text-body min-w-0 break-words">{{ casa.domicilio }}</span>
                     </label>
                     {% endfor %}
+                    <label class="flex items-start gap-3 rounded-xl border border-base p-3 cursor-pointer">
+                        <input type="radio" name="destino" value="nueva" x-model="destino" class="mt-1" data-cuartos=""
+                               @change="$el.form.elements.cuartos.value = $el.dataset.cuartos"{% if form.destino.value == "nueva" %} checked{% endif %}>
+                        <span class="text-sm text-body min-w-0 break-words">Otra casa</span>
+                    </label>
                 </fieldset>
                 <div x-show="destino === 'nueva'">
                     {% with field=form.domicilio %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
