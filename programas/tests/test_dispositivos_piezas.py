@@ -9,6 +9,7 @@ from programas.forms_dispositivos import CambioPlazaForm
 from programas.models import Edificio, Pieza, Plaza, ReservaPlaza, Sector
 from programas.selectors.emergencia_alojar import camas_libres, plazas_para_caso, resumen_de_llegadas
 from programas.services import emergencia_alojar as servicio
+from programas.services.detalle_dispositivo import indicadores_de_plazas
 from programas.services.estadias import cambiar_plaza, ingresar_persona, reservar_plaza
 from programas.services.ingreso import confirmar_ingreso, plazas_para_ingresar
 from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
@@ -163,6 +164,30 @@ class PiezasDelDispositivoTests(BaseMovimientos):
 
         self.assertNotIn("ingresar", plazas[camas[1].pk]["acciones"])
         self.assertIn("ingresar", plazas[camas[3].pk]["acciones"])
+
+    def test_la_app_cuenta_las_bloqueadas_entre_las_reservadas(self):
+        camas = self._piezas()
+        edificio = Edificio.objects.create(codigo="E-2", nombre="Anexo")
+        edificio.dispositivos.add(self.cis)
+        self.zona.edificio = edificio
+        self.zona.save(update_fields=["edificio"])
+        self._ingresar(self.otra, camas[0])
+
+        mapa = mapa_del_edificio(self.admin, self.cis, edificio)
+
+        for resumen in [mapa["resumen"], *(s["resumen"] for s in mapa["sectores"])]:
+            partes = ("libres", "ocupadas", "reservadas", "prestadas", "fuera_servicio")
+            self.assertEqual(sum(resumen[k] for k in partes), resumen["total"])
+        dibujadas = [p["estado"] for s in mapa["sectores"] for p in s["plazas"]]
+        self.assertEqual(mapa["resumen"]["reservadas"], dibujadas.count("reservada"))
+
+    def test_los_indicadores_dicen_cuantas_estan_bloqueadas(self):
+        camas = self._piezas()
+        self.assertNotIn("bloqueada", indicadores_de_plazas(self._conteo())[-1]["nota"])
+
+        self._ingresar(self.otra, camas[0])
+
+        self.assertIn("2 bloqueadas por pieza", indicadores_de_plazas(self._conteo())[-1]["nota"])
 
     def test_pieza_compartida_no_bloquea(self):
         camas = self._piezas(compartidas=True)
