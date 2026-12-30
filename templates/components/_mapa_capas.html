@@ -9,7 +9,9 @@ Contexto:
                id, capa, lat, lng, etiqueta (texto de la píldora), icono («fa-…»), tono, titulo  obligatorios.
                subtitulo, estado {texto, tono}, datos [[etiqueta, valor]], url + url_texto (ruta interna),
                acciones [{accion, texto, icono, tono}], grupo (subfiltro de la capa), movible (bool),
-               forma («pin», por defecto, o «circulo» centrado en la coordenada) + tamano (1, 2 o 3)  opcionales.
+               forma («pin», por defecto, o «circulo» centrado en la coordenada) + tamano (1, 2 o 3), rotulo (texto bajo el
+             círculo), zoom_min y zoom_max (se dibuja y se lista solo a esa distancia; el buscador lo encuentra
+             igual)  opcionales. La acción «acercar» la resuelve la pieza: centra y acerca el mapa.
              Se serializa exactamente lo que pasa la vista: lo que una persona no puede ver no va en `puntos`.
              tono: brand, success, warning, danger, info, gray o navy. Cualquier otro se dibuja gray.
   etiqueta   nombre accesible del mapa (aria-label).

@@ -140,6 +140,8 @@ class Conteo:
     reservadas: int | None = None
     #: Desglose del agregado; un conteo manual sin desglose lo deja pendiente.
     prestadas: int | None = None
+    #: Camas libres de una pieza que no se comparte y ya tiene gente: no se pueden dar a otra familia.
+    bloqueadas: int = 0
 
     @property
     def reservadas_sin_prestamo(self) -> int | None:
@@ -155,7 +157,7 @@ class Conteo:
     def disponibles(self) -> int | None:
         if self.ocupadas is None or self.reservadas is None:
             return None
-        return self.operativas - self.ocupadas - self.reservadas
+        return self.operativas - self.ocupadas - self.reservadas - self.bloqueadas
 
     @property
     def pendientes(self) -> tuple[str, ...]:
@@ -176,6 +178,7 @@ class Conteo:
             ocupadas=_sumar(self.ocupadas, otro.ocupadas),
             reservadas=_sumar(self.reservadas, otro.reservadas),
             prestadas=_sumar(self.prestadas, otro.prestadas),
+            bloqueadas=self.bloqueadas + otro.bloqueadas,
         )
 
 
@@ -344,6 +347,37 @@ def _reservas_que_cuentan(momento):
     )
 
 
+def bloqueadas_por_pieza(momento):
+    """Las plazas libres de una pieza que no se comparte y tiene alguna otra cama tomada.
+
+    «Tomada» es lo mismo que en el resto del módulo: estadía activa o reserva vigente. La cama
+    ocupada o reservada no entra (ya tiene su estado), ni la fuera de servicio.
+    """
+
+    ocupadas_de_la_pieza = Estadia.objects.activas().filter(plaza__pieza_id=OuterRef("pieza_id"))
+    reservas_de_la_pieza = ReservaPlaza.objects.vigentes(momento).filter(plaza__pieza_id=OuterRef("pieza_id"))
+    return (
+        Plaza.objects.filter(pieza__compartida=False)
+        .exclude(estado=Plaza.Estado.FUERA_SERVICIO)
+        .filter(Exists(ocupadas_de_la_pieza) | Exists(reservas_de_la_pieza))
+        .exclude(Exists(Estadia.objects.activas().filter(plaza_id=OuterRef("pk"))))
+        .exclude(Exists(ReservaPlaza.objects.vigentes(momento).filter(plaza_id=OuterRef("pk"))))
+    )
+
+
+def _bloqueadas_por_sector(sector_ids, momento, tipos=None):
+    """Plazas bloqueadas por pieza, por sector. Una consulta; solo se pide si hay sectores en piezas."""
+
+    return {
+        fila["sector_id"]: fila["cuantas"]
+        for fila in bloqueadas_por_pieza(momento)
+        .filter(_de_los_tipos(tipos, prefijo=""), sector_id__in=sector_ids)
+        .order_by()
+        .values("sector_id")
+        .annotate(cuantas=Count("pk"))
+    }
+
+
 def _normalizar_tipos(tipos):
     """``tipos`` como tupla, una sola vez: ``None`` sigue siendo «todas» y un ``str`` es un tipo.
 
@@ -438,7 +472,7 @@ def ocupacion_de_plazas(dispositivos, momento=None, tipos=None, *, q_sectores=No
         filas = (
             Sector.objects.filter(dispositivo_id__in=ids, activo=True)
             .filter(q_sectores if q_sectores is not None else Q())
-            .values("id", "dispositivo_id", "edificio_id", "nombre", "tipo", "capacidad")
+            .values("id", "dispositivo_id", "edificio_id", "nombre", "tipo", "capacidad", "por_piezas")
             # Un `Count` con `filter` por cada cifra sobre el **mismo** LEFT JOIN: el
             # motor recorre las plazas una vez y agrupa. Contar sector por sector sería
             # una consulta por sector, que es justo lo que los índices
@@ -462,6 +496,8 @@ def ocupacion_de_plazas(dispositivos, momento=None, tipos=None, *, q_sectores=No
         sector_ids = [fila["id"] for fila in filas]
         ocupadas = _ocupadas_por_sector(sector_ids, tipos) if sector_ids else {}
         reservadas = _reservadas_por_sector(sector_ids, momento, tipos) if sector_ids else {}
+        en_piezas = [fila["id"] for fila in filas if fila["por_piezas"]]
+        bloqueadas = _bloqueadas_por_sector(en_piezas, momento, tipos) if en_piezas else {}
         for fila in filas:
             sectores_por_dispositivo[fila["dispositivo_id"]].append(
                 OcupacionSector(
@@ -480,6 +516,7 @@ def ocupacion_de_plazas(dispositivos, momento=None, tipos=None, *, q_sectores=No
                         ocupadas=ocupadas.get(fila["id"], 0),
                         reservadas=reservadas.get(fila["id"], (0, 0))[0],
                         prestadas=reservadas.get(fila["id"], (0, 0))[1],
+                        bloqueadas=bloqueadas.get(fila["id"], 0),
                     ),
                 )
             )
@@ -512,6 +549,7 @@ ESTADO_OCUPADA = "Ocupada"
 ESTADO_RESERVADA = "Reservada"
 ESTADO_PRESTADA = "Prestada"
 ESTADO_FUERA_SERVICIO = "Fuera de serv."
+ESTADO_BLOQUEADA = "Bloqueada"
 
 #: Estados del mapa con su tono (los de `components/_mapa_plazas.html`), en orden de leyenda.
 LEYENDA_PLAZAS = [
@@ -520,6 +558,7 @@ LEYENDA_PLAZAS = [
     {"estado": ESTADO_RESERVADA, "tono": "warning"},
     {"estado": ESTADO_PRESTADA, "tono": "brand"},
     {"estado": ESTADO_FUERA_SERVICIO, "tono": "danger"},
+    {"estado": ESTADO_BLOQUEADA, "tono": "neutral"},
 ]
 _TONO_DE = {item["estado"]: item["tono"] for item in LEYENDA_PLAZAS}
 
@@ -579,6 +618,13 @@ def estado_de_plazas(plazas, momento=None, *, puede_ver_personas=False) -> dict[
         .values_list("plaza_id", "tipo", "ciudadano__apellido", "ciudadano__nombre", "hasta", "derivacion_id")
     }
 
+    # Solo si alguna plaza está en una pieza: sin piezas, las mismas dos consultas de siempre.
+    bloqueadas = (
+        set(bloqueadas_por_pieza(momento).filter(pk__in=ids).values_list("pk", flat=True))
+        if any(plaza.pieza_id for plaza in plazas)
+        else set()
+    )
+
     derivados = {}
     for plaza in plazas:
         detalle = ""
@@ -601,6 +647,9 @@ def estado_de_plazas(plazas, momento=None, *, puede_ver_personas=False) -> dict[
             detalle = f"{persona} · {vencimiento}" if persona else vencimiento
             vencimiento_completo = f"hasta {timezone.localtime(hasta):%d/%m/%Y %H:%M}" if hasta else "sin vencimiento"
             detalle_completo = f"{persona} · {vencimiento_completo}" if persona else vencimiento_completo
+        elif plaza.pk in bloqueadas:
+            estado = ESTADO_BLOQUEADA
+            detalle = "No se comparte"
         else:
             estado = ESTADO_DISPONIBLE
         derivados[plaza.pk] = EstadoPlaza(

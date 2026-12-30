@@ -147,3 +147,5 @@ orden son solapas de un Detalle, no un wizard.
 - [ ] El paso final limpia la sesión, y **revalida lo que pudo cambiar entre pasos**: si reserva algo
   disputable, escribe en `atomic()` con la fila bloqueada y vuelve al paso que la eligió si se ocupó.
 - [ ] Pie con «Anterior» (`btn-tertiary btn-base`, con `data-paso-anterior`) y la acción primaria (`btn-brand btn-base`).
+
+- Paso de plaza, camas bloqueadas (Cambio 711): alerta `info` y botón «Es de la misma familia», que recarga el paso con `familia=1`.
