@@ -4,12 +4,13 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
+from legajos.services.grupos_familiares import NO_SON_FAMILIA
 from programas.forms_dispositivos import CambioPlazaForm
 from programas.models import Edificio, Pieza, Plaza, ReservaPlaza, Sector
 from programas.selectors.emergencia_alojar import camas_libres, plazas_para_caso, resumen_de_llegadas
 from programas.services import emergencia_alojar as servicio
 from programas.services.estadias import cambiar_plaza, ingresar_persona, reservar_plaza
-from programas.services.ingreso import plazas_para_ingresar
+from programas.services.ingreso import confirmar_ingreso, plazas_para_ingresar
 from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
 from programas.services.piezas import elegir_camas
 from programas.services.plazas import agregar_plazas, cambiar_compartida
@@ -115,6 +116,39 @@ class PiezasDelDispositivoTests(BaseMovimientos):
 
         self.assertNotIn(camas[1].pk, sin_vinculo)
         self.assertIn(camas[1].pk, con_vinculo)
+
+    def test_confirmar_como_misma_familia_entra_en_la_cama_bloqueada(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+
+        estadia = confirmar_ingreso(
+            dispositivo=self.cis,
+            usuario=self.operador_cis,
+            ciudadano_id=self.tercera.pk,
+            datos_renaper=None,
+            plaza_id=camas[1].pk,
+            misma_familia=True,
+        )
+
+        self.assertEqual(estadia.plaza_id, camas[1].pk)
+
+    def test_un_vinculo_quitado_o_de_quien_no_es_familia_no_abre_la_pieza(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+        vinculo = VinculoFamiliar.objects.create(
+            ciudadano_principal=self.otra, ciudadano_vinculado=self.tercera, tipo_vinculo=TipoVinculo.HIJO
+        )
+        casos = [(TipoVinculo.HIJO, False), *((tipo, True) for tipo in sorted(NO_SON_FAMILIA))]
+        for tipo, activo in casos:
+            with self.subTest(tipo=tipo, activo=activo):
+                vinculo.tipo_vinculo, vinculo.activo = tipo, activo
+                vinculo.save(update_fields=["tipo_vinculo", "activo"])
+
+                _, elegibles = plazas_para_ingresar(self.cis, usuario=self.admin, ciudadano_id=self.tercera.pk)
+
+                self.assertNotIn(camas[1].pk, elegibles)
+                with self.assertRaises(ValidationError):
+                    self._ingresar(self.tercera, camas[1])
 
     def test_la_app_no_ofrece_ingresar_en_una_cama_bloqueada(self):
         camas = self._piezas()
