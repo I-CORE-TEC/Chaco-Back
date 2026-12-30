@@ -178,6 +178,11 @@ solapa, las capacidades resueltas con `puede()` y las relaciones con `select_rel
   de quien mira; el servidor dibuja solo el panel abierto, debajo de la surface de la barra, y cada otra solapa lleva
   `data-solapa-navega`. Una solapa sin registros no se dibuja, en lugar de abrir vacía. Una `?tab=` que la persona no tiene
   cae en la primera. Cada programa aporta la suya con su clase en `programas/services/legajo/`.
+- **Vivienda en el legajo del ciudadano** (Cambio 708): en la franja de datos, la celda «Domicilio» suma un
+  `btn-nodo btn-secondary btn-sm` («Cargar vivienda» / «Cambiar de casa», solo con `ciudadano.editar`) que abre
+  `legajos/templates/legajos/_modal_vivienda.html` (arquetipo Modal). La solapa «Grupo familiar»
+  (`solapas/_familia.html`) pone primero la surface «Vivienda»: ocupación con `components/_barra_umbral.html` y los
+  habitantes como enlaces que envuelven (un nombre largo no entra en un badge).
 - **Solapa Stock de la página del edificio** (clon de Kits, Cambio 603): el botón y el panel van bajo el mismo
   `{% if puede_stock %}`; el panel es `p-5` y se arma solo con `?tab=stock` (variante «solapa que navega»). El botón lleva
   el badge «N insumos» (`badge-info` activa, `badge-gray` si no). Dentro, `_stock.html`: surface «Saldo de insumos» con tabla
