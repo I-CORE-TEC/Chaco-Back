@@ -9,12 +9,12 @@ from programas.forms_dispositivos import CambioPlazaForm
 from programas.models import Edificio, Pieza, Plaza, ReservaPlaza, Sector
 from programas.selectors.emergencia_alojar import camas_libres, plazas_para_caso, resumen_de_llegadas
 from programas.services import emergencia_alojar as servicio
+from programas.services.detalle_dispositivo import indicadores_de_plazas
 from programas.services.estadias import cambiar_plaza, ingresar_persona, reservar_plaza
 from programas.services.ingreso import confirmar_ingreso, plazas_para_ingresar
 from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
 from programas.services.piezas import elegir_camas
 from programas.services.plazas import agregar_plazas, cambiar_compartida
-from programas.services.detalle_dispositivo import indicadores_de_plazas
 from programas.services.plazas_app import mapa_del_edificio
 from programas.services.sectores_plazas import sectores_con_plazas
 from programas.tests.test_dispositivos_movimientos import BaseMovimientos
