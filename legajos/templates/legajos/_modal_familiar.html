@@ -1,0 +1,20 @@
+{# Sumar un familiar que ya tiene legajo. Contexto: `ciudadano`, `form` (FamiliarForm). #}
+<div x-show="modalFamiliar" x-cloak x-becas-modal="modalFamiliar" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="modalFamiliar=false"></div>
+    <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-[560px] max-h-[90vh] flex flex-col overflow-hidden" @click.stop
+         role="dialog" aria-modal="true" aria-labelledby="modal-familiar-titulo">
+        {% include "programas/becas/_modal_header.html" with titulo="Agregar familiar" titulo_id="modal-familiar-titulo" icono="fa-user-plus" cerrar="modalFamiliar=false" %}
+        <form method="post" action="{% url 'legajos:ciudadano_familiar_agregar' ciudadano.pk %}" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
+                {% with field=form.documento %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                {% with field=form.tipo_vinculo %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                <label class="flex items-center gap-3 text-sm text-body cursor-pointer">
+                    <input type="checkbox" name="convive">
+                    <span>{{ form.convive.label }}</span>
+                </label>
+            </div>
+            {% include "programas/becas/_modal_footer.html" with cancelar="modalFamiliar=false" accion_texto="Agregar" accion_icono="fa-check" %}
+        </form>
+    </div>
+</div>

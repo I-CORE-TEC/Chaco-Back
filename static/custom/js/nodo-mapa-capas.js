@@ -51,7 +51,10 @@
       grupo: texto(p.grupo), movible: p.movible === true,
       busca: sinTildes(texto(p.titulo) + ' ' + texto(p.subtitulo) + ' ' + texto(p.etiqueta || p.titulo)),
       forma: p.forma === 'circulo' ? 'circulo' : 'pin',
-      tamano: [1, 2, 3].indexOf(p.tamano) === -1 ? 2 : p.tamano
+      tamano: [1, 2, 3].indexOf(p.tamano) === -1 ? 2 : p.tamano,
+      rotulo: texto(p.rotulo),
+      zoomMin: typeof p.zoom_min === 'number' ? p.zoom_min : null,
+      zoomMax: typeof p.zoom_max === 'number' ? p.zoom_max : null
     };
   }
 
@@ -163,7 +166,15 @@
     this.porId[p.id] = p;
     return p;
   };
+  // `zoom_min`/`zoom_max`: el punto se dibuja solo a esa distancia. Quien busca lo encuentra igual.
   MapaCapas.prototype.visible = function (p) {
+    if (!this.filtrado(p)) { return false; }
+    if (this.busqueda || !this.mapa || !this.mapa.getZoom) { return true; }
+    // Entero: en un mapa vectorial el zoom puede quedar en 13,4 y no sería de lejos ni de cerca.
+    var zoom = Math.floor(this.mapa.getZoom());
+    return (p.zoomMin === null || zoom >= p.zoomMin) && (p.zoomMax === null || zoom <= p.zoomMax);
+  };
+  MapaCapas.prototype.filtrado = function (p) {
     if (this.capasApagadas[p.capa]) { return false; }
     if (p.grupo && this.gruposApagados[p.grupo]) { return false; }
     if (this.busqueda) { return p.busca.indexOf(this.busqueda) !== -1; }
@@ -236,7 +247,7 @@
       self.libs = { maps: libs[0], marker: libs[1], core: libs[2] };
       self.info = new self.libs.maps.InfoWindow({ maxWidth: 300 });
       self.info.addListener('closeclick', function () { self._soltar(); });
-      self.mapa.addListener('zoom_changed', function () { self._distancia(); });
+      self.mapa.addListener('zoom_changed', function () { self._distancia(); self.sincronizar(); });
       self.mapa.addListener('click', function (e) {
         if (!self.clic || !e.latLng) { return; }
         self._emitir('clic', { lat: coordenada(e.latLng.lat), lng: coordenada(e.latLng.lng) });
@@ -248,6 +259,7 @@
       if (encuadre) { encuadre.hidden = false; }
       self.sincronizar();
       self.encuadrar();
+      self.sincronizar();
       self._distancia();
       self._vigilarTamano();
       self._emitir('listo');
@@ -279,6 +291,7 @@
     if (p.forma === 'circulo') {
       // Círculo centrado en la coordenada: el tamaño (1 a 3) y el tono los decide la vista.
       pil = nodo('div', 'nodo-mapa-circulo nodo-mapa-circulo--' + p.tamano + ' nodo-mapa-tono-' + p.tono);
+      if (p.rotulo) { pil.appendChild(nodo('span', 'nodo-mapa-circulo__rotulo', p.rotulo)); }
     } else {
       pil = nodo('div', 'nodo-mapa-pil nodo-mapa-tono-' + p.tono);
       var circulo = nodo('span', 'nodo-mapa-pil__icono');
@@ -329,7 +342,10 @@
         b.type = 'button';
         if (a.icono) { b.appendChild(icono(a.icono)); b.appendChild(document.createTextNode(' ')); }
         b.appendChild(document.createTextNode(texto(a.texto || a.accion)));
-        b.addEventListener('click', function () { self._emitir('accion', { id: p.id, accion: String(a.accion) }); });
+        b.addEventListener('click', function () {
+          if (a.accion === 'acercar') { self.acercar(p); }
+          self._emitir('accion', { id: p.id, accion: String(a.accion) });
+        });
         pie.appendChild(b);
       });
       if (p.url) {
@@ -355,7 +371,9 @@
     if (this.mapa) {
       if (centrar) {
         this.mapa.panTo({ lat: p.lat, lng: p.lng });
-        if (this.mapa.getZoom && this.mapa.getZoom() < ZOOM_UN_PUNTO) { this.mapa.setZoom(ZOOM_UN_PUNTO); }
+        var cerca = p.zoomMax === null ? ZOOM_UN_PUNTO : p.zoomMax;
+        if (this.mapa.getZoom && this.mapa.getZoom() < cerca) { this.mapa.setZoom(cerca); }
+        if (p.zoomMax !== null && this.mapa.getZoom && this.mapa.getZoom() > p.zoomMax) { this.mapa.setZoom(p.zoomMax); }
         // Centrado en la parte que el panel deja libre, igual que el encuadre.
         var m = this._margen();
         if (this.mapa.panBy) { this.mapa.panBy((m.left - m.right) / -2, (m.top - m.bottom) / -2); }
@@ -363,6 +381,12 @@
       this._abrirInfo(p);
     }
     this._emitir('seleccion', { id: p.id });
+  };
+  MapaCapas.prototype.acercar = function (p) {
+    this.cerrar();
+    if (!this.mapa) { return; }
+    this.mapa.setCenter({ lat: p.lat, lng: p.lng });
+    this.mapa.setZoom(ZOOM_UN_PUNTO);
   };
   MapaCapas.prototype._soltar = function () {
     if (this.activo === null) { return; }
@@ -395,11 +419,11 @@
   MapaCapas.prototype.encuadrar = function () {
     if (!this.mapa) { return; }
     var self = this;
-    var visibles = this.puntos.filter(function (p) { return self.visible(p); });
+    var visibles = this.puntos.filter(function (p) { return self.filtrado(p); });
     if (!visibles.length) { return; }
     if (visibles.length === 1) {
       this.mapa.setCenter({ lat: visibles[0].lat, lng: visibles[0].lng });
-      this.mapa.setZoom(ZOOM_UN_PUNTO);
+      this.mapa.setZoom(visibles[0].zoomMax === null ? ZOOM_UN_PUNTO : visibles[0].zoomMax);
       return;
     }
     var limites = new this.libs.core.LatLngBounds();
