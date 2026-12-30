@@ -5,10 +5,15 @@
 {% block title %}{{ ciudadano.apellido }}, {{ ciudadano.nombre }}{% endblock %}
 
 {% block main-content %}
-<div class="space-y-5" x-data="{ tab: '{{ tab }}', modalCasa: false }">
+<div class="space-y-5" x-data="{ tab: '{{ tab }}', modalCasa: false, modalFamiliar: false }">
     {% url 'legajos:ciudadanos' as url_volver %}
     {% page_header titulo=ciudadano.apellido_nombre eyebrow="Ciudadano" volver_url=url_volver volver_label="Ciudadanos" %}
         {% bajada %}{{ ciudadano.documento|rotulo_documento }}{% if ciudadano.edad is not None %} · {{ ciudadano.edad }} años{% endif %}{% endbajada %}
+        {% if form_familiar %}
+        <button type="button" class="btn-nodo btn-secondary btn-sm" @click="modalFamiliar=true">
+            <i class="fas fa-user-plus" aria-hidden="true"></i> Agregar familiar
+        </button>
+        {% endif %}
         {% if request.user|puede:"ciudadano.editar" %}
         <a href="{% url 'legajos:ciudadano_editar' ciudadano.pk %}" class="btn-nodo btn-secondary btn-sm">
             <i class="fas fa-pen" aria-hidden="true"></i> Editar
@@ -69,6 +74,7 @@
     {% for solapa in solapas %}{% if solapa.id != tab %}<div id="panel-{{ solapa.id }}" role="tabpanel" aria-labelledby="tab-{{ solapa.id }}" hidden></div>{% endif %}{% endfor %}
 
     {% if form_vivienda %}{% include "legajos/_modal_vivienda.html" with form=form_vivienda %}{% endif %}
+    {% if form_familiar %}{% include "legajos/_modal_familiar.html" with form=form_familiar %}{% endif %}
 </div>
 {% endblock %}
 

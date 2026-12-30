@@ -14,7 +14,7 @@ Mapa con capas y su panel flotante (buscador, capas con subfiltro y lista). Los 
 <div x-data="{ modalPunto: false }" @mapa-punto-abrir.window="modalPunto=true" @becas-saved.window="modalPunto=false">
   <div class="space-y-5">
     {% page_header titulo="Mapa" eyebrow="Territorio" %}
-      {% bajada %}Dispositivos, edificios, casos de Emergencia y puntos cargados a mano, en un solo lugar.{% endbajada %}
+      {% bajada %}Dispositivos, edificios, casos de Emergencia, puntos cargados a mano y las familias, en un solo lugar.{% endbajada %}
       {% if editable %}
       <button type="button" class="btn-nodo btn-brand btn-base" data-mapa-agregar aria-pressed="false">
         <i class="fas fa-plus" aria-hidden="true"></i> Agregar punto
@@ -50,9 +50,9 @@ Mapa con capas y su panel flotante (buscador, capas con subfiltro y lista). Los 
                   <span class="nodo-mapa-capa__n" data-mapa-capa-n>{{ capa.total }}</span>
                   <span class="nodo-mapa-capa__sw" aria-hidden="true"></span>
                 </button>
-                {% if capa.id == "punto" %}
-                <div class="nodo-mapa-chips" role="group" aria-label="Categorías de puntos">
-                  {% for valor, texto, icono in categorias %}
+                {% if capa.chips %}
+                <div class="nodo-mapa-chips" role="group" aria-label="Filtros de {{ capa.nombre }}">
+                  {% for valor, texto, icono in capa.chips %}
                   <button type="button" class="nodo-mapa-chip" data-mapa-grupo="{{ valor }}" aria-pressed="true"><i class="fas {{ icono }}" aria-hidden="true"></i> {{ texto }}</button>
                   {% endfor %}
                 </div>
@@ -63,7 +63,7 @@ Mapa con capas y su panel flotante (buscador, capas con subfiltro y lista). Los 
           </div>
           <p class="nodo-mapa-panel__pie text-xs font-semibold text-body-subtle"><span data-mapa-total>{{ puntos|length }}</span> en el mapa</p>
           <div class="nodo-mapa-panel__lista" role="group" aria-label="En el mapa" data-mapa-lista>
-            {% for p in puntos %}{% include "components/_item_lista.html" with nombre=p.titulo meta=p.subtitulo clave=p.id only %}{% endfor %}
+            {% for p in puntos %}{% include "components/_item_lista.html" with nombre=p.titulo meta=p.meta|default:p.subtitulo dato=p.dato tono=p.dato_tono clave=p.id only %}{% endfor %}
           </div>
           <p class="px-4 pb-4 text-sm text-body-subtle" data-mapa-vacio{% if puntos %} hidden{% endif %}>Nada para mostrar con estos filtros.</p>
         </div>

@@ -63,7 +63,6 @@ def mapa(request):
         "mapa/mapa.html",
         {
             **datos,
-            "categorias": services.categorias(),
             "form": PuntoForm() if datos["editable"] else None,
         },
     )
