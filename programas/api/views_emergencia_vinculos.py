@@ -1,7 +1,7 @@
 """API de campo: vínculo familiar entre personas alojadas.
 
-Pide admitir en el edificio (``dispositivo.admitir``) y ver personas (``ciudadano.ver``), no editar el legajo: :func:`~programas.services.plazas_app.puede_vincular`. Estadía
-terminada, inexistente o de un edificio que el usuario no ve: **404**; sin permiso: **403** ``SIN_PERMISO``.
+Pide admitir en el edificio y ver personas, no editar el legajo (``plazas_app.puede_vincular``). Estadía terminada,
+inexistente o de un edificio que el usuario no ve: **404**; sin permiso: **403** ``SIN_PERMISO``.
 """
 
 from drf_spectacular.utils import OpenApiResponse, extend_schema

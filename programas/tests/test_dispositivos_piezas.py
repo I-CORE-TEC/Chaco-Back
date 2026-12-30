@@ -2,17 +2,19 @@
 
 from django.core.exceptions import ValidationError
 from django.urls import reverse
+from django.utils import timezone
 
+from legajos.models import Ciudadano
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
 from legajos.services.grupos_familiares import NO_SON_FAMILIA
 from programas.forms_dispositivos import CambioPlazaForm
-from programas.models import Edificio, Pieza, Plaza, ReservaPlaza, Sector
+from programas.models import Edificio, Estadia, Pieza, Plaza, ReservaPlaza, Sector
 from programas.selectors.emergencia_alojar import camas_libres, plazas_para_caso, resumen_de_llegadas
 from programas.services import emergencia_alojar as servicio
 from programas.services.estadias import cambiar_plaza, ingresar_persona, reservar_plaza
 from programas.services.ingreso import confirmar_ingreso, plazas_para_ingresar
 from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
-from programas.services.piezas import elegir_camas
+from programas.services.piezas import elegir_camas, exigir_pieza_para
 from programas.services.plazas import agregar_plazas, cambiar_compartida
 from programas.services.plazas_app import mapa_del_edificio
 from programas.services.sectores_plazas import sectores_con_plazas
@@ -280,3 +282,22 @@ class PiezasEnEmergenciaTests(BaseAlojar):
             self._confirmar(caso, orden, str(45_000_100 + orden), plaza=reserva.plaza)
         servicio.alojar_familia(caso=caso, usuario=self.guardia)
         self.assertEqual(len(camas_libres(self.club)), 3)
+
+    def test_con_alguien_de_la_familia_derivada_adentro_se_entra_aunque_haya_un_pariente_de_fuera(self):
+        caso, derivacion = self._aceptado(menores_f=0, menores_m=0, adultos_f=1, adultos_m=1)
+        reservas = list(ReservaPlaza.objects.filter(derivacion=derivacion).select_related("plaza"))
+        for orden, reserva in enumerate(reservas, start=1):
+            self._confirmar(caso, orden, str(45_000_200 + orden), plaza=reserva.plaza)
+        servicio.alojar_familia(caso=caso, usuario=self.guardia)
+        pieza_id = reservas[0].plaza.pieza_id
+        sobrante = Plaza.objects.filter(pieza_id=pieza_id).exclude(pk__in=[r.plaza_id for r in reservas]).first()
+        ajeno = Ciudadano.objects.create(dni="45000299", nombre="Hugo", apellido="Sosa")
+        Estadia.objects.create(
+            ciudadano=ajeno,
+            dispositivo=self.club,
+            plaza=sobrante,
+            fecha_ingreso=timezone.now(),
+            clave_alojamiento=Estadia.clave_para(ajeno),
+        )
+        # Quien se mueve dentro de la pieza: adentro quedan alguien de su familia y la persona de fuera.
+        exigir_pieza_para(reservas[1].plaza, momento=timezone.now(), derivacion_id=derivacion.pk)

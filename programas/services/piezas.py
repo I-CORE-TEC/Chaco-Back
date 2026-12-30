@@ -59,7 +59,10 @@ def exigir_pieza_para(
         if derivacion_id is None or derivacion != derivacion_id:
             ocupantes.add(persona_id)
     if derivacion_id is not None and ocupantes:
-        ocupantes -= familia_de_derivacion(derivacion_id)
+        # Con alguien de la familia derivada adentro (o una cama guardada para ella) alcanza, igual que el vínculo.
+        familia = familia_de_derivacion(derivacion_id)
+        if ocupantes & familia or reservas.filter(derivacion_id=derivacion_id).exists():
+            return
     if not _puede_entrar(ciudadano_id, ocupantes, _vinculados(ciudadano_id, ocupantes)):
         raise ValidationError({"plaza": PIEZA_DE_OTRA_FAMILIA.format(numero=pieza.numero)})
 

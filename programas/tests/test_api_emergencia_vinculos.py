@@ -1,6 +1,6 @@
 """Vínculo familiar desde la app de campo.
 
-**Mutaciones vistas en rojo**: ``CAPACIDADES_DE_VINCULO`` vacía; el familiar buscado entre todas
+**Mutaciones vistas en rojo**: ``puede_vincular`` sin ``ciudadano.ver``; el familiar buscado entre todas
 las estadías activas (sin pieza ni edificio); la dirección del vínculo invertida.
 """
 
