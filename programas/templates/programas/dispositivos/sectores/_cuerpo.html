@@ -37,6 +37,7 @@ Contexto (lo arma `SectoresPlazasMixin._preparar_sectores_y_plazas`):
                modalReubicar: {% if plaza_accion and plaza_accion.accion == 'reubicar' %}true{% else %}false{% endif %}, reubicarCargando: false,
                modalSector: {% if form_sector %}true{% else %}false{% endif %},
                modalSectorNuevo: false, modalPlazas: false, sectorPlazas: '',
+               organizacion: 'camas', sectoresEnPiezas: JSON.parse(document.getElementById('sectores-en-piezas')?.textContent || '[]'),
                modalEditarPlaza: {% if form_editar_plaza %}true{% else %}false{% endif %},
                get accion() {
                  const p = this.plazasModal[this.plazaSel];
@@ -131,7 +132,7 @@ Contexto (lo arma `SectoresPlazasMixin._preparar_sectores_y_plazas`):
       <div class="px-5 py-4 border-b border-light flex items-start justify-between gap-3 flex-wrap">
         <div class="min-w-0">
           <h2 id="sector-{{ item.sector.pk }}-titulo" class="text-heading font-bold">{{ item.sector.nombre }}{% if not edificio_fijo %} · {{ item.edificio_nombre }}{% endif %}{% if item.sector.perfil %} · {{ item.sector.perfil }}{% endif %} · {{ item.resumen.total }} plaza{{ item.resumen.total|pluralize }}</h2>
-          <p class="text-xs text-body-subtle mt-1">{% if edificio_fijo %}{{ item.resumen.operativas }} operativa{{ item.resumen.operativas|pluralize }} · {{ item.resumen.fuera_servicio }} fuera de servicio · {{ item.resumen.ocupadas }} ocupada{{ item.resumen.ocupadas|pluralize }}{% if item.difiere_de_lo_declarado %} · capacidad declarada: {{ item.sector.capacidad }}{% endif %}{% else %}{{ item.resumen.operativas }} operativa{{ item.resumen.operativas|pluralize }} · {{ item.resumen.fuera_servicio }} fuera de servicio · {{ item.resumen.ocupadas }} ocupada{{ item.resumen.ocupadas|pluralize }} · {{ item.resumen.reservadas }} reservada{{ item.resumen.reservadas|pluralize }} · {{ item.resumen.prestadas }} prestada{{ item.resumen.prestadas|pluralize }} · {{ item.resumen.disponibles }} disponible{{ item.resumen.disponibles|pluralize }}{% if item.difiere_de_lo_declarado %} · capacidad declarada: {{ item.sector.capacidad }}{% endif %}{% if item.resumen.porcentaje is not None %} · {{ item.resumen.porcentaje }} %{% endif %}{% endif %}</p>
+          <p class="text-xs text-body-subtle mt-1">{% if edificio_fijo %}{{ item.resumen.operativas }} operativa{{ item.resumen.operativas|pluralize }} · {{ item.resumen.fuera_servicio }} fuera de servicio · {{ item.resumen.ocupadas }} ocupada{{ item.resumen.ocupadas|pluralize }}{% if item.difiere_de_lo_declarado %} · capacidad declarada: {{ item.sector.capacidad }}{% endif %}{% else %}{{ item.resumen.operativas }} operativa{{ item.resumen.operativas|pluralize }} · {{ item.resumen.fuera_servicio }} fuera de servicio · {{ item.resumen.ocupadas }} ocupada{{ item.resumen.ocupadas|pluralize }} · {{ item.resumen.reservadas }} reservada{{ item.resumen.reservadas|pluralize }} · {{ item.resumen.prestadas }} prestada{{ item.resumen.prestadas|pluralize }} · {{ item.resumen.disponibles }} disponible{{ item.resumen.disponibles|pluralize }}{% if item.resumen.bloqueadas %} · {{ item.resumen.bloqueadas }} bloqueada{{ item.resumen.bloqueadas|pluralize }}{% endif %}{% if item.difiere_de_lo_declarado %} · capacidad declarada: {{ item.sector.capacidad }}{% endif %}{% if item.resumen.porcentaje is not None %} · {{ item.resumen.porcentaje }} %{% endif %}{% endif %}</p>
         </div>
         {% if puede_configurar_plazas %}
         <a href="?{{ qs_sectores }}{{ param_editar_sector }}={{ item.sector.pk }}" class="btn-nodo btn-secondary btn-sm btn-fit">
@@ -140,7 +141,31 @@ Contexto (lo arma `SectoresPlazasMixin._preparar_sectores_y_plazas`):
         {% endif %}
       </div>
       <div class="p-5">
+        {% if item.piezas %}
+        <div class="space-y-4">
+          {% for grupo in item.piezas %}
+          <div class="rounded-lg border border-light p-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+              <h3 class="text-sm font-semibold text-heading">Pieza {{ grupo.pieza.numero }} · {{ grupo.plazas|length }} cama{{ grupo.plazas|length|pluralize }} · {% if grupo.pieza.compartida %}Se comparte{% else %}No se comparte{% endif %}</h3>
+              {% if puede_configurar_plazas %}
+              <button type="button"
+                      class="btn-nodo btn-tertiary btn-sm btn-fit"
+                      data-confirm-url="{% url 'dispositivos:pieza_compartida' dispositivo.pk grupo.pieza.pk %}?compartida={{ grupo.pieza.compartida|yesno:'0,1' }}{% if edificio_filtrado %}&amp;sectores_edificio={{ edificio_filtrado }}{% elif vuelta_a %}&amp;next={{ vuelta_a|urlencode }}{% endif %}"
+                      data-confirm-title="Pieza {{ grupo.pieza.numero }}"
+                      data-confirm-text="{% if grupo.pieza.compartida %}Si no se comparte, las camas libres de una pieza con gente quedan bloqueadas para otra familia.{% else %}Si se comparte, las camas libres se pueden dar a cualquier persona.{% endif %}"
+                      data-confirm-ok="Sí, cambiar"
+                      data-confirm-danger="false">
+                <i class="fas {% if grupo.pieza.compartida %}fa-lock{% else %}fa-people-group{% endif %}" aria-hidden="true"></i> {% if grupo.pieza.compartida %}No compartir{% else %}Compartir{% endif %}
+              </button>
+              {% endif %}
+            </div>
+            {% include "components/_mapa_plazas.html" with plazas=grupo.plazas total=None %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
         {% include "components/_mapa_plazas.html" with plazas=item.plazas total=item.resumen.total %}
+        {% endif %}
         {% if not item.plazas and puede_ampliar_capacidad %}
         <button type="button" @click="sectorPlazas='{{ item.sector.pk }}'; modalPlazas=true" class="btn-nodo btn-brand btn-sm mt-3">
           <i class="fas fa-plus" aria-hidden="true"></i> Agregar plazas
@@ -484,6 +509,7 @@ Contexto (lo arma `SectoresPlazasMixin._preparar_sectores_y_plazas`):
   {% endif %}
 
   {% if form_plazas %}
+  {{ form_plazas.sectores_en_piezas|json_script:"sectores-en-piezas" }}
   {# Modal: Agregar plazas (lote). Llega cerrado con la página; el sector se elige acá o lo trae el botón del sector vacío #}
   <div x-show="modalPlazas" x-cloak x-becas-modal="modalPlazas" class="fixed inset-0 z-50 flex items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="modalPlazas=false"></div>
@@ -499,12 +525,21 @@ Contexto (lo arma `SectoresPlazasMixin._preparar_sectores_y_plazas`):
             <p class="mb-2 text-xs text-fg-danger hidden" data-error="__all__" role="alert"></p>
             {% include "components/_field.html" with field=form_plazas.sector wrapper_class="" %}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {% include "components/_field.html" with field=form_plazas.cantidad wrapper_class="" %}
-            {% include "components/_field.html" with field=form_plazas.tipo wrapper_class="" %}
+          <div class="space-y-5" x-show="!sectoresEnPiezas.includes(sectorPlazas)">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {% include "components/_field.html" with field=form_plazas.cantidad wrapper_class="" %}
+              {% include "components/_field.html" with field=form_plazas.tipo wrapper_class="" %}
+            </div>
+            {% include "components/_field.html" with field=form_plazas.prefijo wrapper_class="" %}
+            {% include "components/_alerta.html" with tono="info" texto="El número sigue al mayor que ya tiene el sector con ese prefijo: el lote no pisa una plaza cargada ni reusa un número." %}
           </div>
-          {% include "components/_field.html" with field=form_plazas.prefijo wrapper_class="" %}
-          {% include "components/_alerta.html" with tono="info" texto="El número sigue al mayor que ya tiene el sector con ese prefijo: el lote no pisa una plaza cargada ni reusa un número." %}
+          <div class="space-y-5" x-show="sectoresEnPiezas.includes(sectorPlazas)" x-cloak>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {% include "components/_field.html" with field=form_plazas.cantidad_piezas wrapper_class="" %}
+              {% include "components/_field.html" with field=form_plazas.camas_por_pieza wrapper_class="" %}
+            </div>
+            {% include "components/_field.html" with field=form_plazas.compartidas wrapper_class="" %}
+          </div>
         </div>
         {% include "programas/becas/_modal_footer.html" with cancelar="modalPlazas=false" accion_texto="Agregar plazas" %}
       </form>

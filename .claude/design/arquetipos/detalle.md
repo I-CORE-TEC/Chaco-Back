@@ -183,6 +183,13 @@ solapa, las capacidades resueltas con `puede()` y las relaciones con `select_rel
   `legajos/templates/legajos/_modal_vivienda.html` (arquetipo Modal). La solapa «Grupo familiar»
   (`legajos/templates/legajos/solapas/_familia.html`) pone primero la surface «Vivienda»: ocupación con `components/_barra_umbral.html` y los
   habitantes como enlaces que envuelven (un nombre largo no entra en un badge).
+- **Grupos familiares en el legajo** (Cambio 709): la solapa «Grupo familiar»
+  (`legajos/templates/legajos/solapas/_familia.html`) pone primero una surface por grupo en `grid lg:grid-cols-2`, con
+  la casa, su ocupación con `components/_barra_umbral.html` y una fila por integrante (`divide-y divide-light`; la
+  persona del legajo en `bg-brand-soft`). La surface de la casa donde vive lleva `border-brand` y `badge-info`; una
+  relación probable, `badge-warning` «A confirmar». Debajo queda la tabla «Vínculos registrados», con quitar por
+  `data-confirm-url`. «Agregar familiar» va en el encabezado de la ficha y abre
+  `legajos/templates/legajos/_modal_familiar.html` (arquetipo Modal).
 - **Solapa Stock de la página del edificio** (clon de Kits, Cambio 603): el botón y el panel van bajo el mismo
   `{% if puede_stock %}`; el panel es `p-5` y se arma solo con `?tab=stock` (variante «solapa que navega»). El botón lleva
   el badge «N insumos» (`badge-info` activa, `badge-gray` si no). Dentro, `_stock.html`: surface «Saldo de insumos» con tabla
@@ -332,3 +339,5 @@ Ficha del componente: `.claude/design/componentes/paginacion.md`.
 - [ ] `volver_url` apunta a la pantalla de origen y `volver_label` la nombra.
 - [ ] Métricas calculadas en la vista, no en el template.
 - [ ] Cada tabla tiene su estado vacío y su columna de acciones nombrada.
+
+- Sectores en piezas (Cambio 711): el cuerpo de «Sectores y plazas» dibuja un recuadro por pieza con su mapa y el botón «Compartir» / «No compartir».

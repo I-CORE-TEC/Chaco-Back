@@ -127,6 +127,7 @@ from programas.services.dispositivos import (
 )
 from programas.services.movimientos import plaza_ocupada_despues_de, registrar_movimiento, ultimo_momento
 from programas.services.nombre_plaza import nombre_de_plaza, plaza_con_sector
+from programas.services.piezas import exigir_pieza_para
 from programas.services.respuestas_dispositivo import guardar_respuestas_egreso
 
 CAP_ADMITIR = "dispositivo.admitir"
@@ -376,7 +377,7 @@ def _bloquear_reserva_propia(reserva, *, plaza, ciudadano, momento):
     return reserva
 
 
-def _tomar_plaza(plaza, dispositivo, *, momento=None):
+def _tomar_plaza(plaza, dispositivo, *, momento=None, ciudadano_id=None):
     """Bloquea la fila de la plaza y la devuelve si está en condiciones de recibir a alguien.
 
     El `select_for_update()` es la regla 2 de la etapa 2 y no se puede reemplazar por un
@@ -384,7 +385,7 @@ def _tomar_plaza(plaza, dispositivo, *, momento=None):
     """
 
     plaza = _bloquear_plaza(plaza, dispositivo)
-    _exigir_plaza_libre(plaza, momento=momento)
+    _exigir_plaza_libre(plaza, momento=momento, ciudadano_id=ciudadano_id)
     return plaza
 
 
@@ -439,11 +440,14 @@ def _exigir_plaza_libre_desde(plaza, *, desde, ahora, campo):
         raise ValidationError({campo: PLAZA_OCUPADA_EN_EL_MEDIO})
 
 
-def _exigir_plaza_libre(plaza, *, excepto_reserva=None, momento=None):
+def _exigir_plaza_libre(
+    plaza, *, excepto_reserva=None, momento=None, ciudadano_id=None, derivacion_id=None, misma_familia=False
+):
     """Falla si la plaza —**ya bloqueada**— no puede recibir a nadie.
 
     `excepto_reserva` es la que el ingreso consume, y tiene que venir validada y
     bloqueada por `_bloquear_reserva_propia`: es la única que no cuenta como tomada.
+    `ciudadano_id`, `derivacion_id` y `misma_familia` dicen quién entra, para la pieza que no se comparte.
     """
 
     if not plaza.sector.activo:
@@ -453,10 +457,28 @@ def _exigir_plaza_libre(plaza, *, excepto_reserva=None, momento=None):
     tomada = _plaza_tomada_por(plaza, excepto_reserva=excepto_reserva, momento=momento)
     if tomada:
         raise ValidationError({"plaza": f"La plaza ya tiene {tomada}."})
+    exigir_pieza_para(
+        plaza,
+        momento=momento or timezone.now(),
+        ciudadano_id=ciudadano_id,
+        derivacion_id=derivacion_id,
+        excepto_reserva=excepto_reserva,
+        misma_familia=misma_familia,
+    )
 
 
 @transaction.atomic
-def ingresar_persona(*, ciudadano, dispositivo, usuario, plaza=None, fecha_ingreso=None, reserva=None):
+def ingresar_persona(
+    *,
+    ciudadano,
+    dispositivo,
+    usuario,
+    plaza=None,
+    fecha_ingreso=None,
+    reserva=None,
+    derivacion_id=None,
+    misma_familia=False,
+):
     """Aloja a una persona. Devuelve la `Estadia` abierta.
 
     Falla con `AlojamientoEnLaRed` si la persona ya tiene una estadía abierta en
@@ -464,6 +486,8 @@ def ingresar_persona(*, ciudadano, dispositivo, usuario, plaza=None, fecha_ingre
     la plaza no está en condiciones.
     `reserva` es la reserva que este ingreso consume —la de la lista de espera—, y es la
     única que no bloquea su propia plaza.
+    En una pieza que no se comparte entra solo la misma familia: la de `derivacion_id` (Emergencia), la
+    vinculada en el legajo, o la que quien carga confirma con `misma_familia`.
     """
 
     if not puede_operar_plaza(usuario, dispositivo, plaza, CAP_ADMITIR):
@@ -486,7 +510,14 @@ def ingresar_persona(*, ciudadano, dispositivo, usuario, plaza=None, fecha_ingre
             # Primero la plaza y después la reserva: el mismo orden en todos los caminos
             # que bloquean las dos, para que dos transacciones no se esperen en cruz.
             reserva = _bloquear_reserva_propia(reserva, plaza=plaza, ciudadano=ciudadano, momento=ahora)
-        _exigir_plaza_libre(plaza, excepto_reserva=reserva, momento=ahora)
+        _exigir_plaza_libre(
+            plaza,
+            excepto_reserva=reserva,
+            momento=ahora,
+            ciudadano_id=ciudadano.pk,
+            derivacion_id=derivacion_id or (reserva.derivacion_id if reserva is not None else None),
+            misma_familia=misma_familia,
+        )
         _exigir_plaza_libre_desde(plaza, desde=fecha_ingreso, ahora=ahora, campo="fecha_ingreso")
     elif dispositivo.tipo.plaza_obligatoria_al_ingresar:
         raise ValidationError({"plaza": "Este tipo de dispositivo exige asignar una plaza al ingresar."})
@@ -771,7 +802,7 @@ def cambiar_plaza(*, estadia, plaza, usuario, motivo, momento=None):
         raise ValidationError({"plaza": "La persona ya está en esa plaza."})
     if momento < ultimo_momento(estadia):
         raise ValidationError({"momento": "El cambio no puede ser anterior al último movimiento de la estadía."})
-    _exigir_plaza_libre(plaza, momento=ahora)
+    _exigir_plaza_libre(plaza, momento=ahora, ciudadano_id=estadia.ciudadano_id)
     _exigir_plaza_libre_desde(plaza, desde=momento, ahora=ahora, campo="momento")
 
     origen = estadia.plaza
@@ -849,7 +880,7 @@ def asignar_plaza(*, estadia, plaza, usuario, motivo="", momento=None):
         raise ValidationError({"plaza": YA_TIENE_PLAZA})
     if momento < ultimo_momento(estadia):
         raise ValidationError({"momento": "La asignación no puede ser anterior al último movimiento de la estadía."})
-    _exigir_plaza_libre(plaza, momento=ahora)
+    _exigir_plaza_libre(plaza, momento=ahora, ciudadano_id=estadia.ciudadano_id)
     _exigir_plaza_libre_desde(plaza, desde=momento, ahora=ahora, campo="momento")
 
     estadia.plaza = plaza
@@ -907,7 +938,7 @@ def reservar_plaza(*, plaza, ciudadano, usuario, tipo=ReservaPlaza.Tipo.RESERVA,
         raise PermissionDenied(SIN_ALCANCE_PARA_RESERVAR)
     verbo = "prestar" if tipo == ReservaPlaza.Tipo.PRESTAMO else "reservar"
     exigir_institucion_en_estado(dispositivo, estados_que_reservan(), f"{verbo} una plaza")
-    plaza = _tomar_plaza(pk, dispositivo, momento=ahora)
+    plaza = _tomar_plaza(pk, dispositivo, momento=ahora, ciudadano_id=ciudadano.pk)
     _exigir_persona_sin_alojamiento_ni_reserva(ciudadano, dispositivo, usuario, momento=ahora)
 
     return _crear_reserva(
