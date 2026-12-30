@@ -7,7 +7,9 @@
 
 ## :material-progress-clock: Mes en curso
 
-Diciembre 2026 arranca el 01/12 sin traslado: noviembre cerró dentro de su presupuesto.
+**Diciembre 2026** — presupuesto **850 horas**, consumido al 28/12 **794 h 30 min** (93%). Excedente al día: **0 h 00 min**; quedan 55 h 30 min del presupuesto.
+
+[:octicons-arrow-right-16: Ver resumen del mes](mes-2026-12.md)
 
 ---
 
