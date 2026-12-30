@@ -1,5 +1,25 @@
 {# Solapa «Grupo familiar» del legajo. Contexto: `familiares` (`programas.services.legajo.familia`). #}
 {% load nodo_ui %}
+{% if vivienda %}
+<section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="vivienda-titulo">
+    <div class="px-5 py-4 border-b border-light">
+        <h2 id="vivienda-titulo" class="text-heading font-bold">Vivienda</h2>
+        <p class="mt-1 text-sm text-body-subtle break-words">{{ vivienda.casa.domicilio }}{% if vivienda.casa.tenencia_vivienda %} · {{ vivienda.casa.get_tenencia_vivienda_display }}{% endif %}</p>
+    </div>
+    <div class="px-5 py-4 space-y-3">
+        {% with o=vivienda.ocupacion %}
+        <p class="text-sm text-body">{{ o.personas }} persona{{ o.personas|pluralize }}{% if o.cuartos %} en {{ o.cuartos }} cuarto{{ o.cuartos|pluralize }}{% else %} · cuartos sin cargar{% endif %}</p>
+        {% if o.por_cuarto %}{% include "components/_barra_umbral.html" with valor=o.personas maximo=o.maximo tono=o.tono etiqueta=o.nivel texto=o.por_cuarto|add:" por cuarto" nombre="Ocupación de la vivienda" only %}{% endif %}
+        {% endwith %}
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {% for habitante in vivienda.habitantes %}
+            <li class="min-w-0 break-words">{% if habitante.pk == ciudadano.pk %}<span class="font-bold text-heading">{{ habitante.nombre_completo }}</span>{% else %}<a href="{% url 'legajos:ciudadano_detalle' habitante.pk %}" class="text-fg-brand hover:underline">{{ habitante.nombre_completo }}</a>{% endif %}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
+{% if familiares %}
 <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="familia-titulo">
     <div class="px-5 py-4 border-b border-light">
         <h2 id="familia-titulo" class="text-heading font-bold">Grupo familiar</h2>
@@ -40,3 +60,4 @@
         </table>
     </div>
 </section>
+{% endif %}
