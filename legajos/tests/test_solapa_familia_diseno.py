@@ -67,6 +67,13 @@ class SolapaFamiliaDisenoTest(TestCase):
         )
         self.assertIn("Ana (abuelo/a)", self.solapa().context["convivencia"])
 
+    def test_no_nombra_a_vecinos_ni_amigos(self):
+        vecino = self.persona("12111222", "Vito", "Ruiz", self.otra)
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.matias, ciudadano_vinculado=vecino, tipo_vinculo="VECINO"
+        )
+        self.assertNotIn("Vito", self.solapa().context["convivencia"])
+
     def test_cambiar_de_casa_y_agregar_familiar_estan_en_la_solapa(self):
         html = self.solapa().content.decode()
         panel = html[html.index('id="panel-familia"') : html.index("modal-casa-titulo")]

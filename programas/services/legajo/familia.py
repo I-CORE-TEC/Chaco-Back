@@ -5,7 +5,7 @@ from django.utils.functional import cached_property
 
 from legajos.models import Ciudadano, Vivienda
 from legajos.models.contactos import TipoVinculo
-from legajos.services.grupos_familiares import grupos_de
+from legajos.services.grupos_familiares import NO_SON_FAMILIA, grupos_de
 from legajos.services.viviendas import ocupacion
 from programas.services.emergencia_confirmacion import VINCULO_DECLARADO_AL_ALOJAR
 from programas.services.emergencia_programa import puede_operar_la_mesa
@@ -36,7 +36,7 @@ def frase_de_convivencia(ciudadano, grupos, familiares):
     seguros = [g for g in grupos if not any(m["es_este"] and m["confirmar"] for m in g["miembros"])]
     miembros = {m["persona"].pk: m for g in seguros for m in g["miembros"] if not m["es_este"] and m["rotulo"]}
     for fila in familiares:
-        if fila.get("quitable"):
+        if fila.get("es_familia"):
             miembros.setdefault(fila["persona"].pk, {"persona": fila["persona"], "rotulo": fila["vinculo"]})
     juntos = [m for m in miembros.values() if m["persona"].vivienda_id == ciudadano.vivienda_id]
     aparte = [m for m in miembros.values() if m["persona"].vivienda_id not in (None, ciudadano.vivienda_id)]
@@ -75,21 +75,27 @@ class AporteFamilia(AporteAlLegajo):
         ve_emergencia = puede_operar_la_mesa(self.user)
         filas = {}
         for vinculo in self.ciudadano.vinculos_como_principal.filter(activo=True).select_related("ciudadano_vinculado"):
-            self._sumar(
+            fila = self._sumar(
                 filas,
                 vinculo.ciudadano_vinculado,
                 vinculo.get_tipo_vinculo_display(),
                 self._origen(vinculo, ve_emergencia),
                 vinculo.convive,
             )
+            # La frase de convivencia habla de familia: un amigo o un vecino no lo son.
+            if vinculo.tipo_vinculo not in NO_SON_FAMILIA:
+                fila["es_familia"] = True
         for vinculo in self.ciudadano.vinculos_como_vinculado.filter(activo=True).select_related("ciudadano_principal"):
-            self._sumar(
+            fila = self._sumar(
                 filas,
                 vinculo.ciudadano_principal,
                 VINCULO_VISTO_DESDE_EL_OTRO.get(vinculo.tipo_vinculo, vinculo.get_tipo_vinculo_display()),
                 self._origen(vinculo, ve_emergencia),
                 vinculo.convive,
             )
+            # La frase de convivencia habla de familia: un amigo o un vecino no lo son.
+            if vinculo.tipo_vinculo not in NO_SON_FAMILIA:
+                fila["es_familia"] = True
         # Solo lo que es un vínculo se puede quitar desde acá; lo que dice Becas sale de su caso.
         for fila in filas.values():
             fila["quitable"] = True
@@ -116,6 +122,7 @@ class AporteFamilia(AporteAlLegajo):
             fila["origen"] += f", {origen}"
         if fila["convive"] is None or convive:
             fila["convive"] = convive
+        return fila
 
     def _apoderados_de_becas(self):
         for formulario in self.aportes[AporteBecas.id].formularios:
