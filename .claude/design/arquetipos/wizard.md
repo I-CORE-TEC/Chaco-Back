@@ -148,4 +148,4 @@ orden son solapas de un Detalle, no un wizard.
   disputable, escribe en `atomic()` con la fila bloqueada y vuelve al paso que la eligió si se ocupó.
 - [ ] Pie con «Anterior» (`btn-tertiary btn-base`, con `data-paso-anterior`) y la acción primaria (`btn-brand btn-base`).
 
-- Paso de plaza, camas bloqueadas (Cambio 710): alerta `info` y botón «Es de la misma familia», que recarga el paso con `familia=1`.
+- Paso de plaza, camas bloqueadas (Cambio 711): alerta `info` y botón «Es de la misma familia», que recarga el paso con `familia=1`.

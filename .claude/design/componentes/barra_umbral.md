@@ -83,4 +83,4 @@ lleva borde, el relleno pasa a `Highlight` y las marcas a
 - Pasar umbrales distintos de los que decidieron el nivel.
 - Usarla para una cuenta «N de N» (eso es `_contador_avance`).
 
-Desde el Cambio 710 `Conteo.bloqueadas` (camas libres de una pieza que no se comparte, con gente) no cuenta como disponible.
+Desde el Cambio 711 `Conteo.bloqueadas` (camas libres de una pieza que no se comparte, con gente) no cuenta como disponible.

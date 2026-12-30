@@ -237,4 +237,4 @@ equivalente y por eso no se migra:
 `programas/forms.py` arma estos campos como `select` con `INPUT_CLASS`, igual que el resto. La
 Localidad declara `depende_de` y el paso 2 del portal la filtra con `nodo-cascada-geo.js`.
 
-**Zonas en piezas (Cambio 710):** «Nuevo sector» suma «Cómo se organiza» (`Select` con `x-model`); con «Piezas» muestra cantidad, camas por pieza y el switch «Las piezas se comparten». «Agregar plazas» alterna los mismos campos según el sector elegido.
+**Zonas en piezas (Cambio 711):** «Nuevo sector» suma «Cómo se organiza» (`Select` con `x-model`); con «Piezas» muestra cantidad, camas por pieza y el switch «Las piezas se comparten». «Agregar plazas» alterna los mismos campos según el sector elegido.

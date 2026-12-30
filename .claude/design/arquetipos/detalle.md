@@ -333,4 +333,4 @@ Ficha del componente: `.claude/design/componentes/paginacion.md`.
 - [ ] Métricas calculadas en la vista, no en el template.
 - [ ] Cada tabla tiene su estado vacío y su columna de acciones nombrada.
 
-- Sectores en piezas (Cambio 710): el cuerpo de «Sectores y plazas» dibuja un recuadro por pieza con su mapa y el botón «Compartir» / «No compartir».
+- Sectores en piezas (Cambio 711): el cuerpo de «Sectores y plazas» dibuja un recuadro por pieza con su mapa y el botón «Compartir» / «No compartir».
