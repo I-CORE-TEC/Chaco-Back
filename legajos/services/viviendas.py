@@ -48,6 +48,16 @@ def _datos_para(persona, vivienda):
     return cambios
 
 
+def _punto_de_la_casa(persona, domicilio, localidad_id, punto):
+    """El punto elegido; sin uno, el de la persona solo si la casa nueva está en su misma dirección."""
+    if punto != (None, None):
+        return punto
+    # Completar la localidad que faltaba no es cambiar de dirección.
+    if domicilio == persona.domicilio and persona.localidad_id in (None, localidad_id):
+        return persona.latitud, persona.longitud
+    return None, None
+
+
 @transaction.atomic
 def mudar(personas, vivienda):
     """Las ``personas`` que no vivían en ``vivienda`` pasan a vivir ahí y dejan la que tenían.
@@ -68,17 +78,24 @@ def mudar(personas, vivienda):
 def cargar_vivienda(persona, convivientes, datos, vivienda=None, familiares=()):
     """Crea la casa (o toma ``vivienda``) y muda a ``persona`` y a ``convivientes``.
 
-    ``datos`` son los de la casa; en una que ya existe solo se actualizan los cuartos, y si vinieron. Cuando
-    es la casa donde la persona ya vive, los ``familiares`` que vivían con ella y no quedaron marcados salen.
+    ``datos`` son los de la casa. Sin localidad, la nueva toma la de ``persona``; en una que ya existe
+    solo se actualizan los cuartos, y si vinieron. Cuando es la casa donde la persona ya vive, los ``familiares`` que vivían con ella y no quedaron marcados salen.
     La tenencia es de cada persona: solo se le carga a ``persona``.
     """
     datos = dict(datos)
     tenencia = datos.pop("tenencia_vivienda", "")
     if vivienda is None:
-        # El punto del mapa sirve solo si la dirección es la misma que ya estaba ubicada.
-        if datos["domicilio"] == persona.domicilio:
-            datos |= {"latitud": persona.latitud, "longitud": persona.longitud}
-        vivienda = Vivienda.objects.create(localidad_id=persona.localidad_id, tenencia_vivienda=tenencia, **datos)
+        localidad = datos.pop("localidad", None)
+        localidad_id = localidad.pk if localidad else persona.localidad_id
+        punto = (datos.pop("latitud", None), datos.pop("longitud", None))
+        punto = _punto_de_la_casa(persona, datos["domicilio"], localidad_id, punto)
+        vivienda = Vivienda.objects.create(
+            localidad_id=localidad_id,
+            latitud=punto[0],
+            longitud=punto[1],
+            tenencia_vivienda=tenencia,
+            **datos,
+        )
     else:
         if datos.get("cuartos"):
             vivienda.cuartos = datos["cuartos"]

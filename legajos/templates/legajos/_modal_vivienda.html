@@ -25,8 +25,9 @@
                         <span class="text-sm text-body min-w-0 break-words">Otra casa</span>
                     </label>
                 </fieldset>
-                <div x-show="destino === 'nueva'">
-                    {% with field=form.domicilio %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                <div x-show="destino === 'nueva'" class="space-y-5">
+                    {% with field=form.localidad %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                    {% include "components/_ubicacion_domicilio.html" with domicilio=form.domicilio latitud=form.latitud longitud=form.longitud localidad_id=form.localidad.id_for_label a_pedido=True wrapper_class="block" %}
                 </div>
                 {% with field=form.cuartos %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
                 <div x-show="destino === 'nueva'" class="grid gap-4 sm:grid-cols-2">
