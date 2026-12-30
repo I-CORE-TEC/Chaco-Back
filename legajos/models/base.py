@@ -50,6 +50,11 @@ class Ciudadano(TimeStamped):
         max_digits=9, decimal_places=6, null=True, blank=True, validators=VALIDADORES_LONGITUD, verbose_name="Longitud"
     )
 
+    # La casa donde vive (legajos.models.vivienda): una sola, aunque tenga varios grupos familiares.
+    vivienda = models.ForeignKey(
+        "legajos.Vivienda", on_delete=models.SET_NULL, null=True, blank=True, related_name="habitantes"
+    )
+
     # Datos territoriales
     provincia = models.ForeignKey(
         "core.Provincia", on_delete=models.SET_NULL, null=True, blank=True, related_name="ciudadanos"
