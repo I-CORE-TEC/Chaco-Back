@@ -98,3 +98,5 @@ es contrato válido de esta pieza. Una lista vacía muestra el estado vacío can
 - Una acción que muta estado como `url` (GET).
 - Mandar toda la bitácora de un turno sin recorte ni `total`.
 - Usar solo el color para distinguir la categoría.
+
+Cambio 711: ingresar, reservar y cambiar de plaza respetan la pieza que no se comparte (`programas/services/piezas.py`); la traza y la novedad no cambian.

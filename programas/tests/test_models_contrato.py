@@ -85,6 +85,7 @@ TABLAS = {
     "MotivoEgreso": "programas_motivoegreso",
     "MovimientoEstadia": "programas_movimientoestadia",
     "PadronHabilitado": "programas_padronhabilitado",
+    "Pieza": "programas_pieza",
     "Plaza": "programas_plaza",
     "PreguntaGlobal": "programas_preguntaglobal",
     "Programa": "programas_programa",
