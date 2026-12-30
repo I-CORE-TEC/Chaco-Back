@@ -59,7 +59,10 @@ def exigir_pieza_para(
         if derivacion_id is None or derivacion != derivacion_id:
             ocupantes.add(persona_id)
     if derivacion_id is not None and ocupantes:
-        ocupantes -= familia_de_derivacion(derivacion_id)
+        # Con alguien de la familia derivada adentro (o una cama guardada para ella) alcanza, igual que el vínculo.
+        familia = familia_de_derivacion(derivacion_id)
+        if ocupantes & familia or reservas.filter(derivacion_id=derivacion_id).exists():
+            return
     if not _puede_entrar(ciudadano_id, ocupantes, _vinculados(ciudadano_id, ocupantes)):
         raise ValidationError({"plaza": PIEZA_DE_OTRA_FAMILIA.format(numero=pieza.numero)})
 
@@ -83,9 +86,12 @@ def _vinculados(ciudadano_id, personas):
 
 
 def _puede_entrar(ciudadano_id, ocupantes, vinculados):
-    """A una pieza que no se comparte entra quien ya está en ella o quien es familia de todos los que están."""
+    """A una pieza que no se comparte entra quien ya está en ella o quien es familia de **alguno** de los que están.
 
-    return ciudadano_id in ocupantes or not ocupantes - vinculados
+    Con un solo vínculo cargado alcanza (30/12/2026). Vale igual en la web y en la app.
+    """
+
+    return not ocupantes or ciudadano_id in ocupantes or bool(ocupantes & vinculados)
 
 
 def camas_de_su_pieza(plaza_ids, ciudadano_id, momento):
