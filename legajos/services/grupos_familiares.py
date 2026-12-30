@@ -13,6 +13,8 @@ from legajos.models import VinculoFamiliar, Vivienda
 from legajos.models.contactos import TipoVinculo
 from legajos.services.viviendas import ocupacion
 
+#: Cómo se lee «hijo/a» desde la otra punta (``VINCULO_VISTO_DESDE_EL_OTRO``).
+ROTULO_SIN_SEXO = "Padre/Madre"
 #: Se conocen o acompañan a la persona, pero no son de la familia aunque vivan con ella.
 NO_SON_FAMILIA = {TipoVinculo.AMIGO, TipoVinculo.VECINO, TipoVinculo.REFERENTE}
 
@@ -105,13 +107,16 @@ def _nombre(persona):
 def _rotulo_de_padre(persona, propios):
     # El vínculo leído desde el hijo no dice si es padre o madre: eso lo sabe el sexo del legajo.
     cargado = propios.get(persona.pk)
-    if cargado and cargado != "Padre/Madre":
+    if cargado and cargado != ROTULO_SIN_SEXO:
         return cargado
-    return {"M": "Padre", "F": "Madre"}.get(persona.genero, "Padre/Madre")
+    return {"M": "Padre", "F": "Madre"}.get(persona.genero, ROTULO_SIN_SEXO)
 
 
-def _grupo(cabezas, persona, padres, vinculos, propios, dudosos):
-    """Un grupo: quién lo encabeza y quién lo integra, con lo que cada uno es para ``persona``."""
+def _grupo(cabezas, persona, padres, vinculos, propios, hermanos):
+    """Un grupo: quién lo encabeza y quién lo integra, con lo que cada uno es para ``persona``.
+
+    ``hermanos`` son los que se suman sin estar cargados como hijos de una cabeza.
+    """
     miembros = {}
 
     def sumar(pk, rotulo, confirmar=False):
@@ -120,37 +125,39 @@ def _grupo(cabezas, persona, padres, vinculos, propios, dudosos):
 
     cabezas_en_orden = sorted(cabezas, key=lambda pk: (vinculos.personas[pk].apellido, pk))
     mis_padres = [pk for pk in cabezas_en_orden if pk in padres]
+
+    def nombre_de(pk):
+        return vinculos.personas[pk].nombre
+
     for pk in cabezas_en_orden:
-        cabeza = vinculos.personas[pk]
         if pk in padres:
-            sumar(pk, _rotulo_de_padre(cabeza, propios))
+            sumar(pk, _rotulo_de_padre(vinculos.personas[pk], propios))
         elif mis_padres:
-            sumar(pk, f"Pareja de {vinculos.personas[mis_padres[0]].nombre}")
+            su_pareja = next((padre for padre in mis_padres if padre in vinculos.parejas(pk)), mis_padres[0])
+            sumar(pk, f"Pareja de {nombre_de(su_pareja)}")
         else:
             sumar(pk, "Pareja")
     for pk in cabezas_en_orden:
         for hijo in sorted(vinculos.hijos(pk)):
             if mis_padres:
-                de_mis_padres = vinculos.padres(hijo) & set(mis_padres)
-                sumar(hijo, "Hermano/a" if de_mis_padres else f"Hijo/a de {vinculos.personas[pk].nombre}")
+                es_hermano = bool(vinculos.padres(hijo) & set(mis_padres))
+                rotulo = "Hermano/a" if es_hermano else f"Hijo/a de {nombre_de(pk)}"
             else:
-                sumar(hijo, "Hijo/a")
+                rotulo = "Hijo/a" if persona.pk in vinculos.padres(hijo) else f"Hijo/a de {nombre_de(pk)}"
+            # Lo cargado entre las dos personas manda sobre lo deducido (un padre dentro del grupo de un tutor).
+            sumar(hijo, propios.get(hijo) or rotulo)
     for pk in cabezas_en_orden:
         for otra, rotulo in sorted(vinculos.convivientes(pk).items()):
-            sumar(otra, propios.get(otra) or f"{rotulo} de {vinculos.personas[pk].nombre}")
-    for pk in sorted(dudosos):
-        sumar(pk, "Hermano/a")
-        miembros[pk]["confirmar"] = True
+            sumar(otra, propios.get(otra) or f"{rotulo} de {nombre_de(pk)}")
+    for pk in sorted(hermanos):
+        # Con un grupo de padres, ese hermano no está cargado como hijo de ninguno: se marca.
+        sumar(pk, "Hermano/a", confirmar=bool(mis_padres))
+    nombrados = mis_padres or [persona.pk]
     return {
-        "titulo": "Grupo familiar de "
-        + " y ".join(_nombre(vinculos.personas[pk]) for pk in (mis_padres or [_quien_encabeza(cabezas, persona)])),
+        "titulo": "Grupo familiar de " + " y ".join(_nombre(vinculos.personas[pk]) for pk in nombrados),
         "cabezas": cabezas_en_orden,
         "miembros": miembros,
     }
-
-
-def _quien_encabeza(cabezas, persona):
-    return persona.pk if persona.pk in cabezas else min(cabezas)
 
 
 def grupos_de(persona, rotulos=None):
@@ -170,25 +177,23 @@ def grupos_de(persona, rotulos=None):
     # Sin padre ni madre cargados, los de un hermano son probables, no seguros.
     probables = set() if padres else {padre for hermano in hermanos for padre in vinculos.padres(hermano)}
     ascendientes = padres | probables
-    vinculos.cargar({pareja for padre in ascendientes for pareja in vinculos.parejas(padre)} | ascendientes)
+    # Primero los de los padres: recién ahí se sabe quiénes son sus parejas.
+    vinculos.cargar(ascendientes)
+    vinculos.cargar({pareja for padre in ascendientes for pareja in vinculos.parejas(padre)})
     vinculos.personas[persona.pk] = persona
 
     grupos = []
+    sin_padres_cargados = {hermano for hermano in hermanos if not vinculos.padres(hermano)}
+    # Con padres probables, quien está en duda es la persona misma, y sus hermanos con ella.
+    en_duda = sin_padres_cargados if padres else sin_padres_cargados | {persona.pk}
     for cabezas in _unir([{padre} | vinculos.parejas(padre) for padre in sorted(ascendientes)], vinculos):
-        if padres:
-            dudosos = {h for h in hermanos if not vinculos.padres(h)}
-        else:
-            dudosos = {persona.pk}
-        grupos.append(_grupo(cabezas, persona, ascendientes, vinculos, propios, dudosos))
+        grupos.append(_grupo(cabezas, persona, ascendientes, vinculos, propios, en_duda))
 
     pareja_o_hijos = vinculos.parejas(persona.pk) | vinculos.hijos(persona.pk)
     sin_otro_grupo = not grupos and (hermanos or vinculos.convivientes(persona.pk))
     if pareja_o_hijos or sin_otro_grupo:
         cabezas = {persona.pk} | vinculos.parejas(persona.pk)
-        grupo = _grupo(cabezas, persona, set(), vinculos, propios, hermanos if sin_otro_grupo else set())
-        for miembro in grupo["miembros"].values():
-            miembro["confirmar"] = False
-        grupos.append(grupo)
+        grupos.append(_grupo(cabezas, persona, set(), vinculos, propios, hermanos if sin_otro_grupo else set()))
 
     return _con_vivienda(grupos, persona, vinculos)
 
@@ -201,10 +206,10 @@ def _con_vivienda(grupos, persona, vinculos):
         ).prefetch_related("habitantes")
     }
     for grupo in grupos:
-        casa = next(
-            (casas[vinculos.personas[pk].vivienda_id] for pk in grupo["cabezas"] if vinculos.personas[pk].vivienda_id),
-            None,
-        )
+        de_las_cabezas = [vinculos.personas[pk].vivienda_id for pk in grupo["cabezas"]]
+        # Con las cabezas en casas distintas vale la de la persona.
+        casa_id = persona.vivienda_id if persona.vivienda_id in de_las_cabezas else None
+        casa = casas.get(casa_id or next((pk for pk in de_las_cabezas if pk), None))
         miembros = []
         for pk, datos in grupo["miembros"].items():
             miembro = vinculos.personas[pk]

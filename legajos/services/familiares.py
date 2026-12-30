@@ -4,16 +4,15 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 
+from core.dni import es_codigo_sin_documento, validar_documento_buscado
 from legajos.models import Ciudadano, VinculoFamiliar
 
 
 def buscar_por_documento(texto):
-    """El legajo con ese DNI (con o sin puntos) o con ese código de persona sin documento."""
-    texto = (texto or "").strip()
-    if not texto:
-        return None
-    dni = texto.replace(".", "").replace(" ", "")
-    return Ciudadano.objects.filter(Q(dni=dni) | Q(codigo_sin_documento__iexact=texto)).first()
+    """El legajo con ese DNI o ese código de persona sin documento, escrito como en el resto del sistema."""
+    documento = validar_documento_buscado(texto)
+    campo = "codigo_sin_documento" if es_codigo_sin_documento(documento) else "dni"
+    return Ciudadano.objects.filter(**{campo: documento}).first()
 
 
 def _entre(persona, otra):

@@ -107,6 +107,54 @@ class GruposTest(TestCase):
             {"Walter": False, "Matías": False, "Julián": True},
         )
 
+    def test_el_hijo_solo_de_la_pareja_no_se_toma_como_propio(self):
+        _vinculo(self.walter, self.laura, "PAREJA")
+        _vinculo(self.laura, self.julian, "HIJO")
+        self.assertEqual(self.grupos(self.walter)["Grupo familiar de Walter Fariña"]["Julián"], "Hijo/a de Laura")
+
+    def test_la_pareja_se_nombra_con_el_padre_que_la_tiene(self):
+        casa = Vivienda.objects.create(domicilio="Alberdi 850")
+        Ciudadano.objects.filter(pk__in=[self.walter.pk, self.rosa.pk]).update(vivienda=casa)
+        _vinculo(self.walter, self.matias, "HIJO")
+        _vinculo(self.rosa, self.matias, "HIJO")
+        _vinculo(self.rosa, self.laura, "PAREJA")
+        [grupo] = grupos_de(self.matias)
+        rotulos = {m["persona"].nombre: m["rotulo"] for m in grupo["miembros"]}
+        self.assertEqual(rotulos["Laura"], "Pareja de Rosa")
+
+    def test_en_el_grupo_de_un_tutor_cada_uno_conserva_su_vinculo(self):
+        _vinculo(self.matias, self.rosa, "TUTOR", convive=True)
+        _vinculo(self.rosa, self.walter, "HIJO")
+        rotulos = {
+            m["persona"].nombre: m["rotulo"] for m in grupos_de(self.matias, {self.walter.pk: "Padre"})[0]["miembros"]
+        }
+        self.assertEqual(rotulos["Walter"], "Padre")
+
+    def test_el_hermano_a_confirmar_ve_el_mismo_grupo_completo(self):
+        _vinculo(self.walter, self.matias, "HIJO")
+        _vinculo(self.walter, self.laura, "PAREJA")
+        _vinculo(self.laura, self.rosa, "HIJO")
+        _vinculo(self.matias, self.julian, "HERMANO")
+        sofia = _persona("46111222", "Sofía")
+        _vinculo(self.julian, sofia, "HERMANO")
+        [grupo] = grupos_de(self.julian)
+        self.assertEqual(
+            {m["persona"].nombre for m in grupo["miembros"]},
+            {"Walter", "Laura", "Matías", "Rosa", "Julián", "Sofía"},
+        )
+
+    def test_con_padres_en_casas_distintas_va_la_casa_de_la_persona(self):
+        de_walter = Vivienda.objects.create(domicilio="San Martín 1234")
+        de_rosa = Vivienda.objects.create(domicilio="Alberdi 850")
+        Ciudadano.objects.filter(pk__in=[self.rosa.pk, self.matias.pk]).update(vivienda=de_rosa)
+        Ciudadano.objects.filter(pk=self.walter.pk).update(vivienda=de_walter)
+        self.matias.refresh_from_db()
+        _vinculo(self.walter, self.matias, "HIJO")
+        _vinculo(self.rosa, self.matias, "HIJO")
+        _vinculo(self.walter, self.rosa, "PAREJA")
+        [grupo] = grupos_de(self.matias)
+        self.assertEqual((grupo["casa"], grupo["vive_aca"]), (de_rosa, True))
+
     def test_la_casa_del_grupo_y_quien_vive_en_otra(self):
         self.familia_separada()
         de_rosa = Vivienda.objects.create(domicilio="Alberdi 850", cuartos=2)
@@ -167,6 +215,10 @@ class PantallaTest(TestCase):
         bebe = Ciudadano.objects.create(nombre="Ana", apellido="Fariña", codigo_sin_documento="AF20CH-1")
         self.agregar(documento="af20ch-1", tipo_vinculo="HIJO")
         self.assertEqual(VinculoFamiliar.objects.get().ciudadano_vinculado, bebe)
+
+    def test_el_documento_se_acepta_como_en_el_resto_del_sistema(self):
+        self.agregar(documento="18-111-222")
+        self.assertEqual(VinculoFamiliar.objects.get().ciudadano_vinculado, self.walter)
 
     def test_no_se_agrega_a_si_mismo_ni_a_quien_no_existe_ni_dos_veces(self):
         self.agregar(documento="30111222")
