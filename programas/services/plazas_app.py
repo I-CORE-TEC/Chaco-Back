@@ -274,6 +274,19 @@ def _piezas_de(plazas):
     return por_sector
 
 
+#: Lo que pide la app para cargar un vínculo, además de admitir en el edificio. A propósito **no** pide
+#: `ciudadano.editar` (la web sí): los carga quien tiene a cargo el edificio, sin abrirle la edición del legajo.
+CAPACIDADES_DE_VINCULO = ("ciudadano.ver",)
+
+
+def puede_vincular(user, dispositivo, edificio_id):
+    """Si ``user`` puede cargar vínculos familiares de quienes están alojados en ese edificio."""
+
+    return all(puede(user, capacidad) for capacidad in CAPACIDADES_DE_VINCULO) and puede_operar_edificio(
+        user, dispositivo, edificio_id, CAP_ADMITIR
+    )
+
+
 def mapa_del_edificio(user, dispositivo, edificio):
     """El mapa de camas de ``edificio`` en ``dispositivo`` para ``user``: la respuesta de ``.../mapa/``.
 
@@ -290,6 +303,7 @@ def mapa_del_edificio(user, dispositivo, edificio):
         user, dispositivo, puede_editar=puede_operar_edificio(user, dispositivo, edificio.pk, CAP_EDITAR)
     )
     ver_personas = puede(user, CAP_VER_CIUDADANO)
+    vincula = puede_vincular(user, dispositivo, edificio.pk)
 
     ocupacion = ocupacion_de_plazas(dispositivo, momento, q_sectores=Q(edificio_id=edificio.pk)).de(dispositivo)
     por_sector = plazas_por_sector([sector.sector_id for sector in ocupacion.sectores])
@@ -345,6 +359,7 @@ def mapa_del_edificio(user, dispositivo, edificio):
                     "ingreso_familiar": bloqueada and ACCION_INGRESAR in posibles,
                     "persona": persona,
                     "estadia_id": estado.estadia_id,
+                    "puede_vincular": vincula and estado.estadia_id is not None,
                     "reserva_id": reserva[0] if reserva is not None else None,
                     "desde": desde,
                     "hasta": hasta,
@@ -373,6 +388,7 @@ def mapa_del_edificio(user, dispositivo, edificio):
             "admitir": puede_admitir,
             "editar": puede_editar,
             "ver_personas": ver_personas,
+            "vincular": vincula,
         },
         "sectores": sectores,
     }

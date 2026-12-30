@@ -38,7 +38,7 @@ VER_CIUDADANO = "ciudadano.ver"
 CLAVES_ITEM_EDIFICIO = ["dispositivo", "edificio", "resumen"]
 CLAVES_RESUMEN = ["bloqueadas", "fuera_servicio", "libres", "ocupadas", "prestadas", "reservadas", "total"]
 CLAVES_MAPA = ["dispositivo", "edificio", "puede", "resumen", "sectores"]
-CLAVES_PUEDE = ["admitir", "editar", "egresar", "ver_personas"]
+CLAVES_PUEDE = ["admitir", "editar", "egresar", "ver_personas", "vincular"]
 CLAVES_SECTOR = ["id", "nombre", "piezas", "plazas", "resumen", "tipo"]
 CLAVES_PLAZA = [
     "acciones",
@@ -53,6 +53,7 @@ CLAVES_PLAZA = [
     "ingreso_familiar",
     "persona",
     "pieza_id",
+    "puede_vincular",
     "reserva_id",
     "tipo",
 ]
@@ -258,7 +259,9 @@ class MapaDelEdificioTests(BasePlazasApp):
         self.assertEqual(cuerpo["dispositivo"], {"id": self.sede.pk, "nombre": "Sede Central", "estado": "ACTIVO"})
         self.assertEqual(cuerpo["edificio"], {"id": self.edificio_a.pk, "nombre": "Edificio Alfa"})
         self.assertEqual(sorted(cuerpo["resumen"]), CLAVES_RESUMEN)
-        self.assertEqual(cuerpo["puede"], {"egresar": True, "admitir": True, "editar": True, "ver_personas": True})
+        self.assertEqual(
+            cuerpo["puede"], {"egresar": True, "admitir": True, "editar": True, "ver_personas": True, "vincular": True}
+        )
         self.assertEqual(sorted(cuerpo["puede"]), CLAVES_PUEDE)
         self.assertEqual([sector["nombre"] for sector in cuerpo["sectores"]], ["Pabellón 1", "Pabellón 2"])
         sector = cuerpo["sectores"][0]
@@ -352,7 +355,10 @@ class MapaDelEdificioTests(BasePlazasApp):
 
         cuerpo = self._mapa(admite).json()
 
-        self.assertEqual(cuerpo["puede"], {"egresar": False, "admitir": True, "editar": False, "ver_personas": True})
+        self.assertEqual(
+            cuerpo["puede"],
+            {"egresar": False, "admitir": True, "editar": False, "ver_personas": True, "vincular": True},
+        )
         plazas = self._plazas_del_mapa(cuerpo)
         self.assertEqual(plazas[self._plaza(self.sector_a1, 0).codigo]["acciones"], ["reubicar"])
         self.assertEqual(plazas[self._plaza(self.sector_a2, 0).codigo]["acciones"], ["ingresar", "reservar", "prestar"])

@@ -10,6 +10,7 @@ from rest_framework import serializers
 
 from core.dni import validar_documento_buscado
 from legajos.models import Ciudadano
+from programas.api.serializers_emergencia_vinculos import VinculoEnvioSerializer
 from programas.services.emergencia_sin_documento import DNI_Y_SIN_DOCUMENTO
 
 
@@ -73,6 +74,12 @@ class IngresarEnvioSerializer(serializers.Serializer):
     formulario = FormularioEnvioSerializer(required=False, allow_null=True, default=None)
     misma_familia = serializers.BooleanField(
         required=False, default=False, help_text="Confirma que es de la familia que ya está en la pieza."
+    )
+    vinculo = VinculoEnvioSerializer(
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="Opcional: quien ingresa es `tipo_vinculo` de alguien de su pieza. Va en la transacción del ingreso.",
     )
 
     def validate(self, datos):

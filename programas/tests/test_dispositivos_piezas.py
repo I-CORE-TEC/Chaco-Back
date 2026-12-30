@@ -88,6 +88,20 @@ class PiezasDelDispositivoTests(BaseMovimientos):
 
         self._ingresar(self.tercera, camas[1])
 
+    def test_con_vinculo_con_uno_de_los_ocupantes_alcanza(self):
+        camas = self._piezas()
+        self._ingresar(self.otra, camas[0])
+        cuarta = self.persona.__class__.objects.create(dni="40000003", nombre="Eva", apellido="Sosa")
+        self._ingresar(cuarta, camas[1], misma_familia=True)
+        VinculoFamiliar.objects.create(
+            ciudadano_principal=self.otra, ciudadano_vinculado=self.tercera, tipo_vinculo=TipoVinculo.HIJO
+        )
+
+        _, elegibles = plazas_para_ingresar(self.cis, usuario=self.admin, ciudadano_id=self.tercera.pk)
+
+        self.assertIn(camas[2].pk, elegibles)
+        self._ingresar(self.tercera, camas[2])
+
     def test_quien_tiene_la_cama_reservada_ingresa_aunque_haya_otra_familia(self):
         camas = self._piezas()
         reserva = reservar_plaza(plaza=camas[0], ciudadano=self.otra, usuario=self.operador_cis)

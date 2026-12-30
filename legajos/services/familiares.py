@@ -30,6 +30,14 @@ def agregar_familiar(persona, documento, tipo_vinculo, convive):
         raise ValidationError("No hay un legajo con ese documento o código. Creá primero el legajo.")
     if otra.pk == persona.pk:
         raise ValidationError("Es el documento de la misma persona.")
+    return vincular(persona, otra, tipo_vinculo, convive)
+
+
+@transaction.atomic
+def vincular(persona, otra, tipo_vinculo, convive):
+    """Lo de :func:`agregar_familiar` con la otra persona ya identificada (la app la elige por su cama)."""
+    if otra.pk == persona.pk:
+        raise ValidationError("Es la misma persona.")
     # Con las dos personas tomadas en orden, dos altas a la vez no dejan dos vínculos.
     list(Ciudadano.objects.select_for_update().filter(pk__in=[persona.pk, otra.pk]).order_by("pk"))
     if _entre(persona, otra).filter(activo=True).exists():
@@ -41,6 +49,10 @@ def agregar_familiar(persona, documento, tipo_vinculo, convive):
         defaults={"activo": True, "convive": convive},
     )
     return otra
+
+
+def ya_son_familiares(persona, otra):
+    return _entre(persona, otra).filter(activo=True).exists()
 
 
 def quitar_familiar(persona, otra):

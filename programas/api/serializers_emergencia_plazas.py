@@ -83,6 +83,7 @@ class PlazaDelEdificioSerializer(serializers.Serializer):
     )
     persona = PersonaEnPlazaSerializer(allow_null=True, help_text="Solo con `ciudadano.ver`; si no, `null`.")
     estadia_id = serializers.IntegerField(allow_null=True)
+    puede_vincular = serializers.BooleanField()
     reserva_id = serializers.IntegerField(
         allow_null=True, help_text="La reserva o el préstamo sin liberar, aunque haya vencido."
     )
@@ -111,6 +112,7 @@ class PuedeEnElMapaSerializer(serializers.Serializer):
     admitir = serializers.BooleanField()
     editar = serializers.BooleanField()
     ver_personas = serializers.BooleanField()
+    vincular = serializers.BooleanField()
 
 
 class MapaDelEdificioSerializer(serializers.Serializer):

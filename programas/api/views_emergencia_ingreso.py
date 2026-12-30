@@ -20,6 +20,7 @@ el backoffice (409 ``INGRESO_CON_ARCHIVO``); los opcionales se omiten.
 """
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
@@ -42,6 +43,7 @@ from programas.api.views_emergencia import (
     _VistaDeCampo,
 )
 from programas.api.views_emergencia_estadias import _mapa_actualizado
+from programas.api.views_emergencia_vinculos import sin_permiso_de_vinculo
 from programas.models import Dispositivo, MomentoFormulario, Plaza
 from programas.services.dispositivos import (
     puede_en_programa_dispositivos,
@@ -57,7 +59,8 @@ from programas.services.ingreso import (
     plaza_reservada_de,
     plazas_para_ingresar,
 )
-from programas.services.plazas_app import dispositivos_de_plazas
+from programas.services.plazas_app import dispositivos_de_plazas, puede_vincular
+from programas.services.vinculos_de_estadia import vincular_al_ingresar
 
 CAP_CREAR_CIUDADANO = "ciudadano.crear"
 
@@ -217,7 +220,7 @@ class IngresarView(_VistaDeIngreso):
         },
         description=(
             "Paso 3: ingresa a la persona en la cama. Sin legajo, da de alta a `persona_nueva` (alta manual); todo "
-            "—alta, estadía y respuestas del formulario— en una transacción: si algo falla no queda nada."
+            "—alta, estadía, respuestas del formulario y `vinculo`— en una transacción: si algo falla no queda nada."
         ),
     )
     def post(self, request, dispositivo_id):
@@ -235,6 +238,9 @@ class IngresarView(_VistaDeIngreso):
         plaza, rechazo = self._plaza(request, dispositivo, datos, persona)
         if rechazo is not None:
             return rechazo
+        if datos["vinculo"] is not None and plaza is not None:
+            if not puede_vincular(request.user, dispositivo, plaza.sector.edificio_id):
+                return sin_permiso_de_vinculo()
         formulario, rechazo = self._formulario(dispositivo, datos["formulario"])
         if rechazo is not None:
             return rechazo
@@ -321,17 +327,22 @@ class IngresarView(_VistaDeIngreso):
     def _ingresar(self, request, dispositivo, datos, persona, plaza, formulario):
         """La estadía y sus respuestas en una transacción (el servicio de siempre revalida y toma la cama)."""
         ciudadano = persona.get("ciudadano")
+        vinculo = datos["vinculo"]
         try:
-            return ingresar_con_formulario(
-                dispositivo=dispositivo,
-                usuario=request.user,
-                ciudadano_id=ciudadano.pk if ciudadano else None,
-                datos_renaper=None,
-                datos_manual=persona.get("manual"),
-                plaza_id=plaza.pk if plaza is not None else None,
-                formulario=formulario,
-                misma_familia=datos["misma_familia"],
-            )
+            with transaction.atomic():
+                estadia = ingresar_con_formulario(
+                    dispositivo=dispositivo,
+                    usuario=request.user,
+                    ciudadano_id=ciudadano.pk if ciudadano else None,
+                    datos_renaper=None,
+                    datos_manual=persona.get("manual"),
+                    plaza_id=plaza.pk if plaza is not None else None,
+                    formulario=formulario,
+                    misma_familia=datos["misma_familia"],
+                )
+                if vinculo is not None:
+                    vincular_al_ingresar(estadia, vinculo["familiar_estadia_id"], vinculo["tipo_vinculo"])
+                return estadia
         except Ciudadano.DoesNotExist:
             raise ValidationError({"ciudadano_id": "No encontramos a esa persona en el padrón."}) from None
         except Plaza.DoesNotExist:
@@ -342,7 +353,7 @@ class IngresarView(_VistaDeIngreso):
         """Los errores del alta (``persona_nueva.<campo>``) suben al nivel del cuerpo: la app los pinta por campo."""
         planos = {}
         for campo, mensajes in errores.items():
-            if campo in ("persona_nueva", "formulario") and isinstance(mensajes, dict):
+            if campo in ("persona_nueva", "formulario", "vinculo") and isinstance(mensajes, dict):
                 for subcampo, submensajes in mensajes.items():
                     planos[subcampo] = submensajes
             else:

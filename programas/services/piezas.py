@@ -83,9 +83,12 @@ def _vinculados(ciudadano_id, personas):
 
 
 def _puede_entrar(ciudadano_id, ocupantes, vinculados):
-    """A una pieza que no se comparte entra quien ya está en ella o quien es familia de todos los que están."""
+    """A una pieza que no se comparte entra quien ya está en ella o quien es familia de **alguno** de los que están.
 
-    return ciudadano_id in ocupantes or not ocupantes - vinculados
+    Con un solo vínculo cargado alcanza (30/12/2026). Vale igual en la web y en la app.
+    """
+
+    return not ocupantes or ciudadano_id in ocupantes or bool(ocupantes & vinculados)
 
 
 def camas_de_su_pieza(plaza_ids, ciudadano_id, momento):

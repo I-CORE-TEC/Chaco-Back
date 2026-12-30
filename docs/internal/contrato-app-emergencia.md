@@ -1582,3 +1582,39 @@ mismo apellido y fecha, 400 en `otra_persona`: se reenvía con `otra_persona: tr
 "nacimiento": {"provincia", "localidad"?, "pais"?}}`, sin `dni`. El caso responde `ciudadano_codigo`: vacío
 mientras no tenga legajo. Si hay un legajo parecido, el caso queda sin legajo y lo resuelve «Validar manualmente».
 
+
+## 20. Piezas y vínculo familiar (Cambio 712)
+
+### 20.1 Piezas en el mapa
+- Cada sector trae `piezas: [{id, numero, compartida}]` (vacío si la zona es de camas sueltas).
+- Cada cama trae `pieza_id`, `bloqueada` (llega con `estado: "reservada"`) e `ingreso_familiar`: en una bloqueada,
+  se puede ingresar a un familiar mandando `misma_familia: true`.
+- `resumen.bloqueadas`: ya está contado dentro de `reservadas`.
+
+### 20.2 Parentescos
+`GET /api/emergencia/parentescos/` → `[{"valor": "HIJO", "titulo": "Hijo/a"}]`, solo los que cuentan como familia.
+
+### 20.3 Vínculo en el ingreso
+Campo opcional en `POST /api/emergencia/dispositivos/{d}/ingresar/`:
+`"vinculo": {"familiar_estadia_id": 900, "tipo_vinculo": "HIJO"}`. **Quien ingresa es `HIJO` de la persona de la
+estadía 900**, que tiene que estar en la misma pieza. Va en la transacción del ingreso. Si ya eran familia, no es error.
+
+### 20.4 Vínculo de alguien ya alojado
+`POST /api/emergencia/estadias/{id}/vinculos/` con el mismo cuerpo: la persona de `{id}` es `HIJO` de la de la estadía
+900, de la misma institución y edificio. `201 {"ok": true, "mapa": {…}}`.
+
+### 20.5 Permiso y campos del mapa
+`dispositivo.admitir` sobre el edificio más `ciudadano.ver`. El mapa trae `puede.vincular` y, en cada cama ocupada por
+una estadía, `puede_vincular`.
+
+### 20.6 Errores
+| Caso | Respuesta |
+|---|---|
+| Parentesco que no está en la lista | 400 `VALIDACION`, `tipo_vinculo` |
+| La estadía elegida terminó o es de otra pieza o edificio, o es la misma persona | 400 `VALIDACION`, `familiar_estadia_id` |
+| Ya tienen un vínculo activo (solo 20.4) | 400 `VALIDACION`, `familiar_estadia_id` |
+| Sin permiso | 403 `SIN_PERMISO` |
+| Estadía `{id}` terminada, ajena o inexistente | 404 |
+
+### 20.7 Regla de la pieza
+En una pieza que no se comparte entra quien tiene un vínculo familiar vigente con **alguno** de sus ocupantes.
