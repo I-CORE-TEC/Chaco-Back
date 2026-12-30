@@ -33,6 +33,7 @@ urlpatterns = [
     path("situacion/", situacion.SituacionView.as_view(), name="situacion"),
     path("casos/", mesa.BandejaCasosView.as_view(), name="bandeja"),
     path("casos/nuevo/", mesa.NuevoCasoView.as_view(), name="caso_nuevo"),
+    path("casos/convivientes/", mesa.ConvivientesMesaView.as_view(), name="convivientes"),
     path("casos/personas-sugeridas/", mesa.PersonasSugeridasMesaView.as_view(), name="personas_sugeridas"),
     path("casos/consultar-persona/", mesa.ConsultarPersonaMesaView.as_view(), name="persona_consultar"),
     path("casos/<int:pk>/", mesa.CasoDetalleView.as_view(), name="caso_detalle"),

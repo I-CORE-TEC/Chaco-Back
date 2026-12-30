@@ -77,6 +77,10 @@ from programas.api.views_emergencia_stock_escritura import (
     IngresoManualView,
     TraspasoView,
 )
+from programas.api.views_emergencia_vinculos import (
+    ParentescosView,
+    VinculosDeEstadiaView,
+)
 
 app_name = "emergencia_api"
 
@@ -151,6 +155,9 @@ urlpatterns = [
     path("estadias/<int:pk>/egreso/formulario/", EgresoFormularioView.as_view(), name="estadia-egreso-formulario"),
     path("estadias/<int:pk>/plazas-para-cambio/", PlazasParaCambioView.as_view(), name="estadia-plazas-para-cambio"),
     path("estadias/<int:pk>/cambiar-plaza/", CambiarPlazaEstadiaView.as_view(), name="estadia-cambiar-plaza"),
+    # Vínculo familiar entre personas alojadas.
+    path("parentescos/", ParentescosView.as_view(), name="parentescos"),
+    path("estadias/<int:pk>/vinculos/", VinculosDeEstadiaView.as_view(), name="estadia-vinculos"),
     # Acciones de cama (Cambio 598): reservar, prestar, liberar, sacar de servicio y volver a servicio.
     path("plazas/<int:pk>/reservar/", ReservarPlazaView.as_view(), name="plaza-reservar"),
     path("plazas/<int:pk>/prestar/", PrestarPlazaView.as_view(), name="plaza-prestar"),

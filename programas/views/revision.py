@@ -50,6 +50,7 @@ from programas.selectors.revision import (
     contexto_respuestas,
     contexto_siis,
 )
+from programas.selectors.su_casa import su_casa
 from programas.services import estados_relevamiento
 from programas.services.acreditacion import acreditar_caso_sin_legajo
 from programas.services.autorizacion import (
@@ -657,6 +658,7 @@ def formulario_detalle(request, pk):
             # queda en la vista es lo que depende del request —el origen, el
             # `next`, el POST— y lo que no entra en ninguno de los tres.
             **contexto_identidad(formulario, request.user),
+            "su_casa": su_casa(request.user, formulario),
             # Cambio 58 (#347): con foto, un solo listado en el orden del formulario
             # que respondio; sin foto, las tres listas historicas por alcance.
             **contexto_respuestas(formulario, bloques_completos),
