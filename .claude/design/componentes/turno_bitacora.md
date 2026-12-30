@@ -99,4 +99,4 @@ es contrato válido de esta pieza. Una lista vacía muestra el estado vacío can
 - Mandar toda la bitácora de un turno sin recorte ni `total`.
 - Usar solo el color para distinguir la categoría.
 
-Cambio 711: ingresar, reservar y cambiar de plaza respetan la pieza que no se comparte (`programas/services/piezas.py`); la traza y la novedad no cambian. Cambio 712: para entrar alcanza con ser familiar de uno de sus ocupantes.
+Cambio 711: ingresar, reservar y cambiar de plaza respetan la pieza que no se comparte (`programas/services/piezas.py`); la traza y la novedad no cambian. Cambio 715: para entrar alcanza con ser familiar de uno de sus ocupantes.

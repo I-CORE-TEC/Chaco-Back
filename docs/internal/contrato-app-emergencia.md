@@ -1583,7 +1583,7 @@ mismo apellido y fecha, 400 en `otra_persona`: se reenvía con `otra_persona: tr
 mientras no tenga legajo. Si hay un legajo parecido, el caso queda sin legajo y lo resuelve «Validar manualmente».
 
 
-## 20. Piezas y vínculo familiar (Cambio 712)
+## 20. Piezas y vínculo familiar (Cambio 715)
 
 ### 20.1 Piezas en el mapa
 - Cada sector trae `piezas: [{id, numero, compartida}]` (vacío si la zona es de camas sueltas).
