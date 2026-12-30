@@ -14,6 +14,7 @@ from programas.services.ingreso import confirmar_ingreso, plazas_para_ingresar
 from programas.services.ocupacion import ESTADO_BLOQUEADA, estado_de_plazas, ocupacion_de_plazas
 from programas.services.piezas import elegir_camas
 from programas.services.plazas import agregar_plazas, cambiar_compartida
+from programas.services.detalle_dispositivo import indicadores_de_plazas
 from programas.services.plazas_app import mapa_del_edificio
 from programas.services.sectores_plazas import sectores_con_plazas
 from programas.tests.test_dispositivos_movimientos import BaseMovimientos
@@ -179,6 +180,14 @@ class PiezasDelDispositivoTests(BaseMovimientos):
             self.assertEqual(sum(resumen[k] for k in partes), resumen["total"])
         dibujadas = [p["estado"] for s in mapa["sectores"] for p in s["plazas"]]
         self.assertEqual(mapa["resumen"]["reservadas"], dibujadas.count("reservada"))
+
+    def test_los_indicadores_dicen_cuantas_estan_bloqueadas(self):
+        camas = self._piezas()
+        self.assertNotIn("bloqueada", indicadores_de_plazas(self._conteo())[-1]["nota"])
+
+        self._ingresar(self.otra, camas[0])
+
+        self.assertIn("2 bloqueadas por pieza", indicadores_de_plazas(self._conteo())[-1]["nota"])
 
     def test_pieza_compartida_no_bloquea(self):
         camas = self._piezas(compartidas=True)
