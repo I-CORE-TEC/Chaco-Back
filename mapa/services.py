@@ -184,6 +184,8 @@ def capas_del_mapa(user):
             capas.append(capa)
             puntos += pines
         fuera = [f"{resumen['sin_localidad']} sin localidad"] if resumen["sin_localidad"] else []
+        if resumen["zonas_sin_ubicar"]:
+            fuera.append(f"{resumen['zonas_sin_ubicar']} sin ubicar")
         nota = f"Personas cargadas por zona: {resumen['personas']}"
         capas.append(_capa(CAPA_DENSIDAD, "Densidad poblacional", "fa-users", "danger", nota, zonas, fuera))
         puntos += zonas

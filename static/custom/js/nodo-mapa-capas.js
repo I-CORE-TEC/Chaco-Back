@@ -170,7 +170,8 @@
   MapaCapas.prototype.visible = function (p) {
     if (!this.filtrado(p)) { return false; }
     if (this.busqueda || !this.mapa || !this.mapa.getZoom) { return true; }
-    var zoom = this.mapa.getZoom();
+    // Entero: en un mapa vectorial el zoom puede quedar en 13,4 y no sería de lejos ni de cerca.
+    var zoom = Math.floor(this.mapa.getZoom());
     return (p.zoomMin === null || zoom >= p.zoomMin) && (p.zoomMax === null || zoom <= p.zoomMax);
   };
   MapaCapas.prototype.filtrado = function (p) {
@@ -422,7 +423,7 @@
     if (!visibles.length) { return; }
     if (visibles.length === 1) {
       this.mapa.setCenter({ lat: visibles[0].lat, lng: visibles[0].lng });
-      this.mapa.setZoom(ZOOM_UN_PUNTO);
+      this.mapa.setZoom(visibles[0].zoomMax === null ? ZOOM_UN_PUNTO : visibles[0].zoomMax);
       return;
     }
     var limites = new this.libs.core.LatLngBounds();

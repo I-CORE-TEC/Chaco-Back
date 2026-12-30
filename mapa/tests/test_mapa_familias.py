@@ -82,6 +82,12 @@ class CapasDeFamiliasTest(TestCase):
         self.assertEqual(capas["familia"]["fuera"], "1 sin ubicar")
         self.assertEqual(capas["densidad"]["fuera"], "1 sin localidad")
 
+    def test_una_localidad_sin_nada_ubicado_se_avisa(self):
+        Vivienda.objects.update(latitud=None, longitud=None)
+        capas, puntos = self.datos(self.solo_mapa)
+        self.assertEqual(puntos["densidad"], [])
+        self.assertEqual(capas["densidad"]["fuera"], "1 sin ubicar")
+
     def test_quien_dejo_de_estar_activo_no_se_cuenta(self):
         Ciudadano.objects.filter(apellido="Ojeda").update(activo=False)
         _, puntos = self.datos(self.ve_todo)
@@ -99,11 +105,11 @@ class CapasDeFamiliasTest(TestCase):
         self.assertNotIn("densidad", capas)
 
     def test_las_consultas_no_crecen_con_las_viviendas(self):
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(1):
             services.familias_y_densidad(ve_familias=True)
         for numero in range(6):
             self.vivienda(f"Calle {numero}", personas=["López"])
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(1):
             services.familias_y_densidad(ve_familias=True)
 
     @override_settings(GOOGLE_MAPS_API_KEY="AIza-prueba")

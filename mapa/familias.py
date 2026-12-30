@@ -9,10 +9,12 @@ Cuentan las personas activas con vivienda cargada: no es la población de la zon
 """
 
 from collections import Counter
+from itertools import groupby
+from operator import itemgetter
 
 from django.urls import reverse
 
-from legajos.models import Ciudadano, Vivienda
+from legajos.models import Ciudadano
 from legajos.services.viviendas import ocupacion
 from programas.services.situacion_emergencia import tamano_de_circulo
 
@@ -35,14 +37,17 @@ def _plural(numero, palabra):
 
 
 def _viviendas():
-    """Las viviendas con alguien viviendo, con sus habitantes. Dos consultas, sean cuantas sean."""
-    habitantes = {}
-    filas = Ciudadano.objects.filter(activo=True, vivienda__isnull=False).values_list("vivienda_id", "apellido", "pk")
-    for vivienda_id, apellido, pk in filas.order_by("apellido", "pk"):
-        habitantes.setdefault(vivienda_id, []).append((apellido, pk))
-    casas = Vivienda.objects.filter(habitantes__activo=True).distinct().order_by("domicilio", "pk")
-    for casa in casas.values("pk", "domicilio", "latitud", "longitud", "cuartos", "localidad_id", "localidad__nombre"):
-        yield casa, habitantes.get(casa["pk"], [])
+    """Las viviendas con alguien viviendo, con sus habitantes. Una sola consulta, sean cuantas sean."""
+    campos = ("domicilio", "latitud", "longitud", "cuartos", "localidad_id", "localidad__nombre")
+    filas = (
+        Ciudadano.objects.filter(activo=True, vivienda__isnull=False)
+        .order_by("vivienda__domicilio", "vivienda_id", "apellido", "pk")
+        .values_list("vivienda_id", "apellido", "pk", *(f"vivienda__{campo}" for campo in campos))
+    )
+    for vivienda_id, grupo in groupby(filas, key=itemgetter(0)):
+        grupo = list(grupo)
+        casa = {"pk": vivienda_id, **dict(zip(campos, grupo[0][3:]))}
+        yield casa, [(apellido, pk) for _, apellido, pk, *_ in grupo]
 
 
 def _pin(casa, habitantes):
@@ -132,6 +137,8 @@ def familias_y_densidad(*, ve_familias):
         if ubicada:
             zona["puntos"].append((float(casa["latitud"]), float(casa["longitud"])))
     dibujables = {pk: zona for pk, zona in zonas.items() if zona["puntos"]}
+    # Una localidad sin ninguna vivienda ubicada no tiene dónde dibujarse: se dice cuántas quedan afuera.
+    resumen["zonas_sin_ubicar"] = sum(zona["viviendas"] for zona in zonas.values() if not zona["puntos"])
     resumen["personas"] = sum(zona["personas"] for zona in dibujables.values())
     maximo = max((zona["personas"] for zona in dibujables.values()), default=0)
     circulos = [_zona(pk, zona, maximo, ve_familias=ve_familias) for pk, zona in dibujables.items()]
