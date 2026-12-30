@@ -1,5 +1,8 @@
 from django import forms
 
+from core.coordenadas import exigir_par
+from core.forms.campos import LocalidadConMunicipioField
+from core.selectors.geografia import localidades_operativas
 from legajos.models import Vivienda
 
 NUEVA = "nueva"
@@ -13,12 +16,22 @@ class ViviendaForm(forms.ModelForm):
 
     destino = forms.ChoiceField(label="Casa")
     convivientes = forms.TypedMultipleChoiceField(label="Quiénes viven en esta casa", coerce=int, required=False)
+    localidad = LocalidadConMunicipioField(
+        label="Localidad",
+        queryset=localidades_operativas(),
+        required=False,
+        empty_label="La de la persona",
+        widget=forms.Select(attrs={"class": "nodo-field"}),
+    )
 
     class Meta:
         model = Vivienda
-        fields = ["domicilio", "cuartos", "tipo_vivienda", "tenencia_vivienda"]
+        fields = ["domicilio", "localidad", "latitud", "longitud", "cuartos", "tipo_vivienda", "tenencia_vivienda"]
         widgets = {
             "domicilio": forms.TextInput(attrs={"class": "nodo-field"}),
+            # Los completa el mapa de `components/_ubicacion_domicilio.html`.
+            "latitud": forms.NumberInput(attrs={"class": "nodo-field", "step": "0.000001"}),
+            "longitud": forms.NumberInput(attrs={"class": "nodo-field", "step": "0.000001"}),
             "cuartos": forms.NumberInput(attrs={"class": "nodo-field", "min": 1, "max": 30}),
             "tipo_vivienda": forms.Select(attrs={"class": "nodo-field"}),
             "tenencia_vivienda": forms.Select(attrs={"class": "nodo-field"}),
@@ -36,6 +49,8 @@ class ViviendaForm(forms.ModelForm):
         datos = super().clean()
         if datos.get("destino") == NUEVA and not datos.get("domicilio"):
             self.add_error("domicilio", "Escribí el domicilio de la casa.")
+        if datos.get("destino") == NUEVA:
+            exigir_par(self)
         return datos
 
     @property

@@ -10,6 +10,7 @@
      x-data="constructorPagina({{ diseno.version }})"
      data-url-mover="{% url 'becas:formulario_mover' convocatoria.pk %}"
      data-url-editar="{% url 'becas:formulario_item_editar' convocatoria.pk '__clave__' %}"
+     data-url-catalogo="{% url 'becas:formulario_catalogo_editar' convocatoria.pk '__clave__' %}"
      data-url-condicion="{% url 'becas:formulario_condicion' convocatoria.pk '__clave__' %}"
      data-url-eliminar="{% url 'becas:formulario_item_eliminar' convocatoria.pk '__clave__' %}"
      data-url-restablecer="{% url 'becas:formulario_restablecer' convocatoria.pk %}"

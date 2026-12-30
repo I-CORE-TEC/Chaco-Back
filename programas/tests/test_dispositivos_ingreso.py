@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from legajos.models import Ciudadano
-from programas.models import Estadia, MiembroEquipoDispositivo, Plaza, ReservaPlaza
+from programas.models import Estadia, MiembroEquipoDispositivo, Pieza, Plaza, ReservaPlaza
 from programas.services.bitacora import crear_turno
 from programas.services.estadias import ingresar_persona, reservar_plaza
 from programas.tests.test_dispositivos_estadias import CAPACIDADES_OPERATIVAS, BaseEstadias, _permiso
@@ -226,6 +226,37 @@ class FlujoDeIngresoTests(BaseIngreso):
     def test_confirmar_sin_reservas_ajenas_no_muestra_el_aviso(self):
         self._hasta_la_plaza(self.persona, self.plaza)
         self.assertNotContains(self.client.get(self.url_confirmar), "Tiene una reserva vigente")
+
+
+class MismaFamiliaEnPiezasTests(BaseIngreso):
+    def setUp(self):
+        super().setUp()
+        pieza = Pieza.objects.create(sector=self.plaza.sector, numero=1)
+        Plaza.objects.filter(pk__in=[self.plaza.pk, self.otra_plaza.pk]).update(pieza=pieza)
+
+    def _ocupar(self):
+        ingresar_persona(ciudadano=self.otra_persona, dispositivo=self.cis, usuario=self.operador_cis, plaza=self.plaza)
+
+    def _elegir_con_la_marca(self):
+        self.client.post(self.url_persona, {"dni": self.persona.dni})
+        pagina = self.client.get(f"{self.url_plaza}?familia=1&elegir={self.otra_plaza.pk}")
+        self.client.post(self.url_plaza, self._campos_ocultos(pagina))
+
+    def test_confirmada_la_familia_entra_en_la_cama_bloqueada(self):
+        self._ocupar()
+        self._elegir_con_la_marca()
+
+        self._confirmar()
+
+        self.assertEqual(Estadia.objects.get(ciudadano=self.persona).plaza, self.otra_plaza)
+
+    def test_la_marca_no_vale_para_una_cama_que_estaba_libre(self):
+        self._elegir_con_la_marca()
+        self._ocupar()
+
+        self._confirmar()
+
+        self.assertFalse(Estadia.objects.filter(ciudadano=self.persona).exists())
 
 
 class PlazaSugeridaDesdeElMapaTests(BaseIngreso):

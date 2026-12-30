@@ -704,10 +704,16 @@ class IngresoPlazaView(IngresoBaseView):
         pedida = request.POST.get("plaza") or ""
         if not pedida:
             return self.render_paso(request, estado, persona, error="Elegí una plaza disponible en el mapa.")
-        _sectores, elegibles = self.mapa()
+        sectores, elegibles = self.mapa()
         if not (pedida.isdigit() and int(pedida) in elegibles):
             return self.render_paso(request, estado, persona, error="Esa plaza ya no está disponible. Elegí otra.")
-        estado.update({"plaza_id": int(pedida), "plaza_decidida": True, "misma_familia": self.misma_familia()})
+        # La confirmación vale para una cama bloqueada: en una libre la regla de la pieza se revisa al confirmar.
+        bloqueada = any(
+            p["pk"] == int(pedida) and p["estado"] == ESTADO_BLOQUEADA for item in sectores for p in item["plazas"]
+        )
+        estado.update(
+            {"plaza_id": int(pedida), "plaza_decidida": True, "misma_familia": bloqueada and self.misma_familia()}
+        )
         self.guardar(estado)
         return redirect(self.urls()["confirmar"])
 
