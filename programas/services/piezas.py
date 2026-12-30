@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 
 from legajos.models import VinculoFamiliar
+from legajos.services.grupos_familiares import NO_SON_FAMILIA
 from programas.models import Derivacion, Estadia, IntegranteGrupo, Pieza, Plaza, ReservaPlaza
 
 PIEZA_DE_OTRA_FAMILIA = (
@@ -64,14 +65,20 @@ def exigir_pieza_para(
 
 
 def _vinculados(ciudadano_id, personas):
-    """De ``personas``, las que tienen vínculo familiar cargado con ``ciudadano_id``."""
+    """De ``personas``, las que son familia de ``ciudadano_id``: un vínculo vigente que no sea de amistad,
+    vecindad ni referencia."""
 
     if ciudadano_id is None or not personas:
         return set()
-    vinculos = VinculoFamiliar.objects.filter(
-        Q(ciudadano_principal_id=ciudadano_id, ciudadano_vinculado_id__in=personas)
-        | Q(ciudadano_vinculado_id=ciudadano_id, ciudadano_principal_id__in=personas)
-    ).values_list("ciudadano_principal_id", "ciudadano_vinculado_id")
+    vinculos = (
+        VinculoFamiliar.objects.filter(
+            Q(ciudadano_principal_id=ciudadano_id, ciudadano_vinculado_id__in=personas)
+            | Q(ciudadano_vinculado_id=ciudadano_id, ciudadano_principal_id__in=personas),
+            activo=True,
+        )
+        .exclude(tipo_vinculo__in=NO_SON_FAMILIA)
+        .values_list("ciudadano_principal_id", "ciudadano_vinculado_id")
+    )
     return {persona for par in vinculos for persona in par}
 
 
