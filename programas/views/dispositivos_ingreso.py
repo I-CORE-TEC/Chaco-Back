@@ -70,6 +70,7 @@ from programas.services.ingreso import (
     reservas_en_otros_dispositivos,
 )
 from programas.services.ocupacion import (
+    ESTADO_BLOQUEADA,
     LEYENDA_PLAZAS,
     NIVEL_CRITICA,
     ocupacion_de_plazas,
@@ -569,8 +570,18 @@ class IngresoPlazaView(IngresoBaseView):
                 puede_ver_personas=puede(self.request.user, CAP_VER_CIUDADANO),
                 plaza_propia_id=self.plaza_propia(),
                 usuario=self.request.user,
+                misma_familia=self.misma_familia(),
+                ciudadano_id=self.estado().get("ciudadano_id"),
             )
         return self._mapa
+
+    def misma_familia(self):
+        """Si quien carga confirmó que la persona es de la familia que ya está en la pieza (`familia=1`)."""
+
+        pedido = self.request.POST.get("familia") or self.request.GET.get("familia")
+        if pedido is None:
+            return bool(self.estado().get("misma_familia"))
+        return pedido == "1"
 
     def plaza_propia(self):
         """La plaza que la persona tiene reservada o prestada aquí: para ella es elegible y se sugiere."""
@@ -603,7 +614,11 @@ class IngresoPlazaView(IngresoBaseView):
     def render_paso(self, request, estado, persona, elegida=None, error="", aviso=""):
         sectores, elegibles = self.mapa()
         tension = self.tension()
+        misma_familia = self.misma_familia()
         url_plaza = self.urls()["plaza"]
+        # Solo cuando hay algo que recordar: sin camas bloqueadas habilitadas, la dirección de siempre.
+        if misma_familia or estado.get("misma_familia"):
+            url_plaza = con_parametro(url_plaza, "familia", "1" if misma_familia else "0")
         for item in sectores:
             for plaza in item["plazas"]:
                 plaza["seleccionada"] = plaza["pk"] == elegida
@@ -614,6 +629,9 @@ class IngresoPlazaView(IngresoBaseView):
             {
                 "sectores": sectores,
                 "leyenda": LEYENDA_PLAZAS,
+                "misma_familia": misma_familia,
+                "hay_bloqueadas": any(p["estado"] == ESTADO_BLOQUEADA for item in sectores for p in item["plazas"]),
+                "url_familia": con_parametro(self.urls()["plaza"], "familia", "0" if misma_familia else "1"),
                 "hay_disponibles": bool(elegibles),
                 "plaza_obligatoria": self.dispositivo.tipo.plaza_obligatoria_al_ingresar,
                 # Solo cuando hay que avisar: qué es «crítica» lo decide el servicio con los
@@ -689,7 +707,7 @@ class IngresoPlazaView(IngresoBaseView):
         _sectores, elegibles = self.mapa()
         if not (pedida.isdigit() and int(pedida) in elegibles):
             return self.render_paso(request, estado, persona, error="Esa plaza ya no está disponible. Elegí otra.")
-        estado.update({"plaza_id": int(pedida), "plaza_decidida": True})
+        estado.update({"plaza_id": int(pedida), "plaza_decidida": True, "misma_familia": self.misma_familia()})
         self.guardar(estado)
         return redirect(self.urls()["confirmar"])
 
@@ -869,6 +887,7 @@ class IngresoConfirmarView(IngresoBaseView):
             datos_renaper=estado.get("renaper"),
             datos_manual=estado.get("manual"),
             plaza_id=estado.get("plaza_id"),
+            misma_familia=bool(estado.get("misma_familia")),
             fecha_ingreso=form.cleaned_data["fecha_ingreso"],
             formulario=(
                 FormularioDeLaApp(formulario.diseno, formulario.foto, formulario.respuestas(), formulario.archivos())

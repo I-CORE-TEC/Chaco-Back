@@ -33,6 +33,16 @@ con `?sector=<id>`—, así que cada uno trae su variable de Alpine y su id de t
           {% include "components/_field.html" with field=form.perfil wrapper_class="" %}
           {% include "components/_field.html" with field=form.capacidad wrapper_class="" %}
         </div>
+        {% if form.organizacion %}
+        {% include "components/_field.html" with field=form.organizacion wrapper_class="" %}
+        <div class="space-y-5" x-show="organizacion === 'piezas'" x-cloak>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {% include "components/_field.html" with field=form.cantidad_piezas wrapper_class="" %}
+            {% include "components/_field.html" with field=form.camas_por_pieza wrapper_class="" %}
+          </div>
+          {% include "components/_field.html" with field=form.compartidas wrapper_class="" %}
+        </div>
+        {% endif %}
         {% include "components/_field.html" with field=form.condiciones_uso wrapper_class="" %}
         {% if form.activo %}
         {% if sector and not sector.activo %}
@@ -41,7 +51,7 @@ con `?sector=<id>`—, así que cada uno trae su variable de Alpine y su id de t
         {% include "components/_field.html" with field=form.activo wrapper_class="" %}
         {% include "components/_alerta.html" with tono="warning" texto="No se da de baja un sector con plazas tomadas: primero se reubica a esas personas o se liberan sus reservas. Las plazas no se borran, siguen colgando de la historia que ya tienen." %}
         {% else %}
-        {% include "components/_alerta.html" with tono="info" texto="El sector nace vacío: las plazas se agregan después, con «Agregar plazas». La capacidad operativa se cuenta desde ellas, no desde la cifra declarada." %}
+        {% include "components/_alerta.html" with tono="info" texto="Organizado en camas, el sector nace vacío y las plazas se agregan con «Agregar plazas». En piezas, nace con las piezas y camas que cargues. La capacidad operativa se cuenta desde ellas." %}
         {% endif %}
       </div>
       {% include "programas/becas/_modal_footer.html" with cancelar=cerrar accion_texto="Guardar sector" %}

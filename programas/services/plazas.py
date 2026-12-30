@@ -35,8 +35,9 @@ import re
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Max
 
-from programas.models import Dispositivo, Edificio, Plaza, Sector, TrazaDispositivo
+from programas.models import Dispositivo, Edificio, Pieza, Plaza, Sector, TrazaDispositivo
 from programas.selectors.capacidad_dispositivo import (
     codigos_del_sector,
     compromisos_del_sector,
@@ -265,9 +266,89 @@ def _exigir_capacidad_declarada(capacidad):
         raise ValidationError({"capacidad": f"La capacidad declarada va de 0 a {CAPACIDAD_DECLARADA_MAXIMA}."})
 
 
+def _exigir_medidas_de_piezas(cantidad_piezas, camas_por_pieza):
+    cantidad_piezas, camas_por_pieza = int(cantidad_piezas or 0), int(camas_por_pieza or 0)
+    if cantidad_piezas < 1:
+        raise ValidationError({"cantidad_piezas": "Indicá cuántas piezas."})
+    if camas_por_pieza < 1:
+        raise ValidationError({"camas_por_pieza": "Indicá cuántas camas tiene cada pieza."})
+    if cantidad_piezas * camas_por_pieza > TOPE_POR_LOTE:
+        raise ValidationError({"camas_por_pieza": f"Se agregan hasta {TOPE_POR_LOTE} camas por vez."})
+    return cantidad_piezas, camas_por_pieza
+
+
+def _crear_piezas(sector, usuario, cantidad_piezas, camas_por_pieza, compartidas):
+    """Las piezas nuevas del sector con sus camas. Los códigos son `<pieza>-<cama>` (`3-02`).
+
+    Con el dispositivo y el sector bloqueados (o el sector recién creado), la numeración no se cruza.
+    """
+
+    _exigir_tipo_de_plaza_admitido(sector.dispositivo, Plaza.Tipo.CAMA)
+    ultimo = Pieza.objects.filter(sector=sector).aggregate(n=Max("numero"))["n"] or 0
+    numeros = range(ultimo + 1, ultimo + cantidad_piezas + 1)
+    Pieza.objects.bulk_create([Pieza(sector=sector, numero=n, compartida=bool(compartidas)) for n in numeros])
+    # MySQL no devuelve los ids del `bulk_create`: se releen.
+    piezas = list(Pieza.objects.filter(sector=sector, numero__in=numeros).order_by("numero"))
+    tomados = {codigo.casefold() for codigo in codigos_del_sector(sector)}
+    plazas = [
+        Plaza(sector=sector, pieza=pieza, codigo=f"{pieza.numero}-{cama:02d}", tipo=Plaza.Tipo.CAMA)
+        for pieza in piezas
+        for cama in range(1, camas_por_pieza + 1)
+    ]
+    if any(plaza.codigo.casefold() in tomados for plaza in plazas):
+        raise ValidationError({"cantidad_piezas": "Ya hay camas con esos códigos en el sector. Renombralas primero."})
+    Plaza.objects.bulk_create(plazas)
+    _trazar(
+        sector.dispositivo,
+        usuario,
+        "PLAZAS_AGREGADAS",
+        detalle=(
+            f"Sector {sector.nombre} · {plural(cantidad_piezas, 'pieza', 'piezas')} de "
+            f"{plural(camas_por_pieza, 'cama', 'camas')} · {'se comparten' if compartidas else 'no se comparten'}"
+        ),
+        edificio_id=sector.edificio_id,
+    )
+    return plazas
+
+
 @transaction.atomic
-def crear_sector(*, dispositivo, usuario, nombre, tipo, edificio=None, perfil="", capacidad=0, condiciones_uso=""):
+def cambiar_compartida(*, pieza, usuario, compartida):
+    """Marca si la pieza se comparte. Con gente adentro también: cambia qué camas quedan bloqueadas."""
+
+    sector = pieza.sector
+    _exigir_alcance(sector.dispositivo, usuario, sector.edificio_id)
+    pieza = Pieza.objects.select_for_update().get(pk=pieza.pk)
+    pieza.compartida = bool(compartida)
+    pieza.save(update_fields=["compartida", "modificado"])
+    _trazar(
+        sector.dispositivo,
+        usuario,
+        "SECTOR_EDITADO",
+        detalle=f"Sector {sector.nombre} · pieza {pieza.numero} · {'se comparte' if compartida else 'no se comparte'}",
+        edificio_id=sector.edificio_id,
+    )
+    return pieza
+
+
+@transaction.atomic
+def crear_sector(
+    *,
+    dispositivo,
+    usuario,
+    nombre,
+    tipo,
+    edificio=None,
+    perfil="",
+    capacidad=0,
+    condiciones_uso="",
+    por_piezas=False,
+    cantidad_piezas=None,
+    camas_por_pieza=None,
+    compartidas=False,
+):
     """Da de alta un sector del dispositivo. Nace activo y sin plazas: las agrega el lote.
+
+    Con `por_piezas` nace con sus piezas y camas ya cargadas.
 
     El edificio es obligatorio y tiene que ser uno de los vinculados al dispositivo (Cambio 429).
     """
@@ -281,6 +362,8 @@ def crear_sector(*, dispositivo, usuario, nombre, tipo, edificio=None, perfil=""
     _bloquear_dispositivo(dispositivo)
     _exigir_edificio_del_dispositivo(dispositivo, edificio)
     _exigir_nombre_libre(dispositivo, nombre)
+    if por_piezas:
+        cantidad_piezas, camas_por_pieza = _exigir_medidas_de_piezas(cantidad_piezas, camas_por_pieza)
 
     sector = Sector.objects.create(
         dispositivo=dispositivo,
@@ -290,6 +373,7 @@ def crear_sector(*, dispositivo, usuario, nombre, tipo, edificio=None, perfil=""
         perfil=_normalizar(perfil),
         capacidad=capacidad or 0,
         condiciones_uso=(condiciones_uso or "").strip(),
+        por_piezas=bool(por_piezas),
     )
     _trazar(
         dispositivo,
@@ -298,6 +382,8 @@ def crear_sector(*, dispositivo, usuario, nombre, tipo, edificio=None, perfil=""
         detalle=_detalle_sector(sector),
         edificio_id=sector.edificio_id,
     )
+    if por_piezas:
+        _crear_piezas(sector, usuario, cantidad_piezas, camas_por_pieza, compartidas)
     return sector
 
 
@@ -476,7 +562,17 @@ def codigos_en_lote(*, cantidad, prefijo, tomados):
 
 
 @transaction.atomic
-def agregar_plazas(*, sector, usuario, cantidad, tipo=Plaza.Tipo.CAMA, prefijo=""):
+def agregar_plazas(
+    *,
+    sector,
+    usuario,
+    cantidad=None,
+    tipo=Plaza.Tipo.CAMA,
+    prefijo="",
+    cantidad_piezas=None,
+    camas_por_pieza=None,
+    compartidas=False,
+):
     """Agrega un lote de plazas al sector, con el código autogenerado o con prefijo.
 
     Las plazas nacen operativas: una plaza que todavía no se puede usar se saca de servicio
@@ -494,6 +590,9 @@ def agregar_plazas(*, sector, usuario, cantidad, tipo=Plaza.Tipo.CAMA, prefijo="
     _exigir_que_se_pueda_ampliar(dispositivo)
     if not sector.activo:
         raise ValidationError({"sector": "El sector está dado de baja: reactivalo antes de agregarle plazas."})
+    if sector.por_piezas:
+        medidas = _exigir_medidas_de_piezas(cantidad_piezas, camas_por_pieza)
+        return _crear_piezas(sector, usuario, *medidas, compartidas)
 
     cantidad = int(cantidad or 0)
     if cantidad < 1:

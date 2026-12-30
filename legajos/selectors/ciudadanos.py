@@ -6,6 +6,7 @@ from core.edad import edad_en_anios
 from core.rbac import puede
 from programas.services.legajo import aportes_del_legajo
 
+from ..forms.familiar import FamiliarForm
 from ..forms.vivienda import NUEVA, ViviendaForm
 from ..models import Ciudadano
 from .contactos import adjuntos_del_ciudadano
@@ -163,6 +164,7 @@ def build_ciudadano_detail_context(ciudadano, user=None, parametros=None):
     context = {"solapas": solapas, "tab": tab, "template_solapa": abierta["template"]}
     if puede(user, "ciudadano.editar"):
         context["form_vivienda"] = _form_vivienda(ciudadano, aportes)
+        context["form_familiar"] = FamiliarForm()
     if tab == SOLAPA_RESUMEN["id"]:
         context.update(_resumen(aportes))
         context["puede_ver_sensible"] = puede(user, "ciudadano.sensible")

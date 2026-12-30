@@ -8,6 +8,7 @@ no pudiera ver por otro lado.
   dibujar el edificio revelaría el refugio. Se cuentan, igual que en Dispositivos.
 - Casos de Emergencia: solo quien opera o supervisa la mesa, y solo los abiertos. Viaja el número, la prioridad,
   el estado y cuándo se relevó: nada de la persona (nombre, documento, dirección).
+- Familias y densidad: las arma `mapa.familias` a partir de las viviendas; los pines piden `ciudadano.ver`.
 - Puntos: todos, para quien tiene `mapa.ver`. Se mueven y se borran con `mapa.editar`.
 
 Las coordenadas viajan como float; un registro sin las dos no se dibuja y se cuenta aparte.
@@ -19,6 +20,12 @@ from django.utils import timezone
 from django.utils.timesince import timesince
 
 from core import rbac
+from mapa.familias import (
+    CAPA_DENSIDAD,
+    CAPA_FAMILIAS,
+    CHIPS_FAMILIAS,
+    familias_y_densidad,
+)
 from mapa.models import Punto
 from programas.models import CasoEmergencia
 from programas.selectors.edificios import edificios_visibles
@@ -165,6 +172,24 @@ def capas_del_mapa(user):
     # La API valida `mapa.editar` por su cuenta; acá se decide solo qué ofrece la pantalla.
     editable = puede_editar(user) and mapa_disponible()
 
+    ve_familias = rbac.puede(user, "ciudadano.ver")
+    pines, zonas, resumen = familias_y_densidad(ve_familias=ve_familias)
+    if resumen["viviendas"]:
+        if ve_familias:
+            fuera = [f"{resumen['sin_ubicar']} sin ubicar"] if resumen["sin_ubicar"] else []
+            capa = _capa(
+                CAPA_FAMILIAS, "Familias", "fa-people-roof", "brand", "Acercá el mapa para verlas", pines, fuera
+            )
+            capa["chips"] = CHIPS_FAMILIAS
+            capas.append(capa)
+            puntos += pines
+        fuera = [f"{resumen['sin_localidad']} sin localidad"] if resumen["sin_localidad"] else []
+        if resumen["zonas_sin_ubicar"]:
+            fuera.append(f"{resumen['zonas_sin_ubicar']} sin ubicar")
+        nota = f"Personas cargadas por zona: {resumen['personas']}"
+        capas.append(_capa(CAPA_DENSIDAD, "Densidad poblacional", "fa-users", "danger", nota, zonas, fuera))
+        puntos += zonas
+
     dispositivos = dispositivos_visibles(user)
     if dispositivos.exists():
         publicables = dispositivos.filter(q_sin_ubicacion_reservada())
@@ -220,7 +245,9 @@ def capas_del_mapa(user):
 
     sueltos = list(puntos_sueltos())
     puntos += [punto_de_punto(p, editable=editable) for p in sueltos]
-    capas.append(_capa(CAPA_PUNTOS, "Puntos", "fa-map-pin", "navy", "Cargados en el mapa", sueltos, []))
+    capa = _capa(CAPA_PUNTOS, "Puntos", "fa-map-pin", "navy", "Cargados en el mapa", sueltos, [])
+    capa["chips"] = categorias()
+    capas.append(capa)
 
     return {"capas": capas, "puntos": puntos, "editable": editable}
 

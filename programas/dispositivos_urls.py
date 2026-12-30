@@ -72,6 +72,11 @@ urlpatterns = [
         capacidad.SectorReactivarView.as_view(),
         name="sector_reactivar",
     ),
+    path(
+        "<int:pk>/piezas/<int:pieza_pk>/compartida/",
+        capacidad.PiezaCompartidaView.as_view(),
+        name="pieza_compartida",
+    ),
     path("<int:pk>/plazas/agregar/", capacidad.PlazasAgregarView.as_view(), name="plazas_agregar"),
     path("<int:pk>/plazas/<int:plaza_pk>/editar/", capacidad.PlazaEditarView.as_view(), name="plaza_editar"),
     path("<int:pk>/plazas/<int:plaza_pk>/baja/", capacidad.PlazaBajaView.as_view(), name="plaza_baja"),

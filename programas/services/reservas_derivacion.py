@@ -183,7 +183,7 @@ def reservar_plazas_de_derivacion(*, derivacion, plazas, usuario, momento=None):
     for plaza in bloqueadas:
         plaza.sector = sectores[plaza.sector_id]
         try:
-            _exigir_plaza_libre(plaza, momento=ahora)
+            _exigir_plaza_libre(plaza, momento=ahora, derivacion_id=derivacion.pk)
         except ValidationError as error:
             raise ValidationError(
                 {"plaza": [f"{plaza_con_sector(plaza)}: {mensaje}" for mensaje in error.messages]}
