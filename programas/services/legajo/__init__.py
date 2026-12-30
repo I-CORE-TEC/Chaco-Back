@@ -5,11 +5,12 @@ Un programa nuevo se suma escribiendo su :class:`~programas.services.legajo.base
 tocan. El orden es el de la barra de solapas, el del Resumen y el de los badges del listado.
 """
 
+from .becas import AporteBecas
 from .familia import AporteFamilia
 from .insumos import AporteInsumos
 from .programas import PROGRAMAS, programas_por_ciudadano
 
-__all__ = ["APORTES", "aportes_del_legajo", "programas_por_ciudadano"]
+__all__ = ["APORTES", "aportes_del_legajo", "opciones_de_vivienda", "programas_por_ciudadano"]
 
 APORTES = (*PROGRAMAS, AporteInsumos, AporteFamilia)
 
@@ -21,3 +22,13 @@ def aportes_del_legajo(ciudadano, user):
     for clase in APORTES:
         todos[clase.id] = clase(ciudadano, user, todos)
     return [aporte for aporte in todos.values() if aporte.permitido(user) and aporte.hay_registros()]
+
+
+def opciones_de_vivienda(ciudadano, user):
+    """``(casas, familiares)`` entre los que se elige dónde y con quién vive ``ciudadano``."""
+
+    aportes = {}
+    for clase in (AporteBecas, AporteFamilia):
+        aportes[clase.id] = clase(ciudadano, user, aportes)
+    familia = aportes[AporteFamilia.id]
+    return familia.casas, familia.familiares

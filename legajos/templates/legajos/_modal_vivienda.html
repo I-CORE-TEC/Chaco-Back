@@ -1,0 +1,51 @@
+{# Dónde vive la persona y quién vive con ella. Contexto: `ciudadano`, `form` (ViviendaForm). #}
+<div x-show="modalCasa" x-cloak x-becas-modal="modalCasa" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="modalCasa=false"></div>
+    <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-[560px] max-h-[90vh] flex flex-col overflow-hidden" @click.stop
+         role="dialog" aria-modal="true" aria-labelledby="modal-casa-titulo">
+        {% with titulo="¿Dónde vive "|add:ciudadano.nombre|add:"?" %}
+        {% include "programas/becas/_modal_header.html" with titulo=titulo titulo_id="modal-casa-titulo" icono="fa-house" cerrar="modalCasa=false" %}
+        {% endwith %}
+        <form method="post" action="{% url 'legajos:ciudadano_vivienda' ciudadano.pk %}" class="flex flex-col flex-1 min-h-0"
+              x-data="{ destino: '{{ form.destino.value }}' }" novalidate>
+            {% csrf_token %}
+            <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
+                <fieldset class="space-y-2">
+                    <legend class="mb-2 text-sm font-semibold text-heading">Casa</legend>
+                    {% for valor, casa in form.casas.items %}
+                    <label class="flex items-start gap-3 rounded-xl border border-base p-3 cursor-pointer">
+                        <input type="radio" name="destino" value="{{ valor }}" x-model="destino" class="mt-1" data-cuartos="{{ casa.cuartos|default_if_none:'' }}"
+                               @change="$el.form.elements.cuartos.value = $el.dataset.cuartos"{% if valor == form.destino.value %} checked{% endif %}>
+                        <span class="text-sm text-body min-w-0 break-words">{{ casa.domicilio }}</span>
+                    </label>
+                    {% endfor %}
+                    <label class="flex items-start gap-3 rounded-xl border border-base p-3 cursor-pointer">
+                        <input type="radio" name="destino" value="nueva" x-model="destino" class="mt-1" data-cuartos=""
+                               @change="$el.form.elements.cuartos.value = $el.dataset.cuartos"{% if form.destino.value == "nueva" %} checked{% endif %}>
+                        <span class="text-sm text-body min-w-0 break-words">Otra casa</span>
+                    </label>
+                </fieldset>
+                <div x-show="destino === 'nueva'">
+                    {% with field=form.domicilio %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                </div>
+                {% with field=form.cuartos %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                <div x-show="destino === 'nueva'" class="grid gap-4 sm:grid-cols-2">
+                    {% with field=form.tipo_vivienda %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                    {% with field=form.tenencia_vivienda %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
+                </div>
+                {% if form.familiares %}
+                <fieldset class="space-y-2">
+                    <legend class="mb-2 text-sm font-semibold text-heading">{{ form.convivientes.label }}</legend>
+                    {% for pk, familiar in form.familiares.items %}
+                    <label class="flex items-center gap-3 text-sm text-body cursor-pointer">
+                        <input type="checkbox" name="convivientes" value="{{ pk }}"{% if pk in form.convivientes.value %} checked{% endif %}>
+                        <span class="min-w-0 break-words">{{ familiar.nombre_completo }}</span>
+                    </label>
+                    {% endfor %}
+                </fieldset>
+                {% endif %}
+            </div>
+            {% include "programas/becas/_modal_footer.html" with cancelar="modalCasa=false" accion_texto="Guardar" accion_icono="fa-check" %}
+        </form>
+    </div>
+</div>

@@ -410,7 +410,7 @@ de ítems sobre `bg-tertiary`), derecha la vista previa `xl:sticky` con toggle d
   solo fuentes que se piden en todos los canales del ítem (una ya guardada fuera de canal queda
   marcada «(no se pide en este canal)») y los operadores ofrecidos (`por_tipo`); uno solo
   aceptado (`aceptados`) aparece únicamente en la regla que ya lo usa.
-- **Modal de un campo del catálogo (Cambio 708):** sin permiso sobre el catálogo edita solo la
+- **Modal de un campo del catálogo (Cambio 712):** sin permiso sobre el catálogo edita solo la
   etiqueta. Con él (`catalogo_edicion` en los datos del ítem) el título pasa a «Editar requisito» y,
   bajo un aviso `bg-warning-soft` de que rige para todos los formularios, ofrece texto, tipo,
   obligatorio, opciones, presentación y canal; guarda en `data-url-catalogo`. Lo que el catálogo no

@@ -470,7 +470,7 @@ class PermisosTests(_Base):
 
 
 class EditarRequisitoDelCatalogoTests(_Base):
-    """El lápiz de un requisito del catálogo lo edita desde el constructor (Cambio 708)."""
+    """El lápiz de un requisito del catálogo lo edita desde el constructor (Cambio 712)."""
 
     def setUp(self):
         super().setUp()

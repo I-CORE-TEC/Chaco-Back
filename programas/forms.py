@@ -1729,7 +1729,7 @@ def cambios_de_requisito_del_constructor(post):
 
 
 def form_requisito_del_constructor(objeto, cambios):
-    """El form de la pantalla del catálogo, alimentado desde el lápiz del constructor (Cambio 708).
+    """El form de la pantalla del catálogo, alimentado desde el lápiz del constructor (Cambio 712).
 
     ``cambios``: ver ``cambios_de_requisito_del_constructor``. Todo lo que no está ahí
     (destino SIIS, orden, grupo, activo, fuente y lo que no se tocó) sale de ``objeto``.
