@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
+from core.models import Localidad
 from legajos.models import Ciudadano, VinculoFamiliar, Vivienda
 from legajos.services.viviendas import ocupacion
 from programas.tests.test_solapa_dispositivos import _rol, _usuario
@@ -157,3 +158,17 @@ class CargarViviendaTest(TestCase):
         self.rosa.refresh_from_db()
         self.matias.refresh_from_db()
         self.assertEqual((self.matias.tenencia_vivienda, self.rosa.tenencia_vivienda), ("TITULAR", "CONYUGE"))
+
+    def test_una_localidad_sin_municipio_no_rompe_la_carga(self):
+        localidad = Localidad.objects.create(nombre="Paraje suelto")
+        Ciudadano.objects.filter(pk=self.matias.pk).update(localidad=localidad)
+        self.cargar(convivientes=[self.rosa.pk])
+        self.rosa.refresh_from_db()
+        self.assertEqual(self.rosa.localidad, localidad)
+
+    def test_el_punto_de_la_casa_llega_a_quien_ya_tenia_la_misma_direccion(self):
+        Ciudadano.objects.filter(pk=self.matias.pk).update(latitud="-27.450000", longitud="-58.980000")
+        Ciudadano.objects.filter(pk=self.rosa.pk).update(domicilio="Alberdi 850")
+        self.cargar(convivientes=[self.rosa.pk])
+        self.rosa.refresh_from_db()
+        self.assertEqual(str(self.rosa.latitud), "-27.450000")

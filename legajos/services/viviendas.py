@@ -34,12 +34,15 @@ def ocupacion(personas, cuartos):
 def _datos_para(persona, vivienda):
     """Lo que la casa le pasa al legajo de quien se muda."""
     cambios = {"vivienda": vivienda, "domicilio": vivienda.domicilio, "modificado": timezone.now()}
-    # El punto es del domicilio: si cambia la dirección, el anterior ya no sirve, aunque la casa no tenga uno.
-    if persona.domicilio != vivienda.domicilio:
+    # El punto es del domicilio: si la casa lo tiene se copia; si no, el anterior sirve solo en la misma dirección.
+    misma_direccion = (persona.domicilio, persona.localidad_id) == (vivienda.domicilio, vivienda.localidad_id)
+    if vivienda.latitud is not None or not misma_direccion:
         cambios |= {"latitud": vivienda.latitud, "longitud": vivienda.longitud}
     if vivienda.localidad:
+        cambios["localidad"] = vivienda.localidad
         municipio = vivienda.localidad.municipio
-        cambios |= {"localidad": vivienda.localidad, "municipio": municipio, "provincia": municipio.provincia}
+        if municipio:
+            cambios |= {"municipio": municipio, "provincia": municipio.provincia}
     if vivienda.tipo_vivienda:
         cambios["tipo_vivienda"] = vivienda.tipo_vivienda
     return cambios
