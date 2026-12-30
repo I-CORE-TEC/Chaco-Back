@@ -133,6 +133,9 @@ def _form_vivienda(ciudadano, aportes):
         initial={
             "destino": str(actual.pk) if actual else NUEVA,
             "domicilio": ciudadano.domicilio,
+            "localidad": ciudadano.localidad_id,
+            "latitud": ciudadano.latitud,
+            "longitud": ciudadano.longitud,
             "cuartos": actual.cuartos if actual else None,
             "tipo_vivienda": ciudadano.tipo_vivienda,
             "tenencia_vivienda": ciudadano.tenencia_vivienda,

@@ -68,17 +68,30 @@ def mudar(personas, vivienda):
 def cargar_vivienda(persona, convivientes, datos, vivienda=None, familiares=()):
     """Crea la casa (o toma ``vivienda``) y muda a ``persona`` y a ``convivientes``.
 
-    ``datos`` son los de la casa; en una que ya existe solo se actualizan los cuartos, y si vinieron. Cuando
+    ``datos`` son los de la casa; sin localidad, la nueva toma la de ``persona``. en una que ya existe solo se actualizan los cuartos, y si vinieron. Cuando
     es la casa donde la persona ya vive, los ``familiares`` que vivían con ella y no quedaron marcados salen.
     La tenencia es de cada persona: solo se le carga a ``persona``.
     """
     datos = dict(datos)
     tenencia = datos.pop("tenencia_vivienda", "")
     if vivienda is None:
-        # El punto del mapa sirve solo si la dirección es la misma que ya estaba ubicada.
-        if datos["domicilio"] == persona.domicilio:
-            datos |= {"latitud": persona.latitud, "longitud": persona.longitud}
-        vivienda = Vivienda.objects.create(localidad_id=persona.localidad_id, tenencia_vivienda=tenencia, **datos)
+        localidad = datos.pop("localidad", None)
+        localidad_id = localidad.pk if localidad else persona.localidad_id
+        misma_direccion = (datos["domicilio"], localidad_id) == (persona.domicilio, persona.localidad_id)
+        punto = (datos.pop("latitud", None), datos.pop("longitud", None))
+        anterior = (persona.latitud, persona.longitud)
+        # El formulario llega con el punto de la dirección anterior: en otra dirección no sirve.
+        if not misma_direccion and punto == anterior:
+            punto = (None, None)
+        elif misma_direccion and punto == (None, None):
+            punto = anterior
+        vivienda = Vivienda.objects.create(
+            localidad_id=localidad_id,
+            latitud=punto[0],
+            longitud=punto[1],
+            tenencia_vivienda=tenencia,
+            **datos,
+        )
     else:
         if datos.get("cuartos"):
             vivienda.cuartos = datos["cuartos"]

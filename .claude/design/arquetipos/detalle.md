@@ -180,7 +180,7 @@ solapa, las capacidades resueltas con `puede()` y las relaciones con `select_rel
   cae en la primera. Cada programa aporta la suya con su clase en `programas/services/legajo/`.
 - **Vivienda en el legajo del ciudadano** (Cambio 708): en la franja de datos, la celda «Domicilio» suma un
   `btn-nodo btn-secondary btn-sm` («Cargar vivienda» / «Cambiar de casa», solo con `ciudadano.editar`) que abre
-  `legajos/templates/legajos/_modal_vivienda.html` (arquetipo Modal). La solapa «Grupo familiar»
+  `legajos/templates/legajos/_modal_vivienda.html` (arquetipo Modal); en «Otra casa» pide localidad y el domicilio con mapa (`components/_ubicacion_domicilio.html`, a pedido, Cambio 713). La solapa «Grupo familiar»
   (`legajos/templates/legajos/solapas/_familia.html`) pone primero la surface «Vivienda»: ocupación con `components/_barra_umbral.html` y los
   habitantes como enlaces que envuelven (un nombre largo no entra en un badge).
 - **Grupos familiares en el legajo** (Cambio 709): la solapa «Grupo familiar»
