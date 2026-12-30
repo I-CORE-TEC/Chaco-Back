@@ -107,7 +107,8 @@ def _resumen(conteo):
         "total": conteo.totales,
         "libres": conteo.disponibles,
         "ocupadas": conteo.ocupadas,
-        "reservadas": conteo.reservadas_sin_prestamo,
+        # La app publicada no conoce «bloqueada»: la cama llega como «reservada» y se cuenta ahí.
+        "reservadas": conteo.reservadas_sin_prestamo + conteo.bloqueadas,
         "prestadas": conteo.prestadas,
         "fuera_servicio": conteo.fuera_de_servicio,
     }
