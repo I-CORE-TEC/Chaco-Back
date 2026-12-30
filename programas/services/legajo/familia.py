@@ -115,7 +115,9 @@ class AporteFamilia(AporteAlLegajo):
         programas = programas_por_ciudadano([fila["persona"].pk for fila in self.familiares], self.user)
         for fila in self.familiares:
             fila["programas"] = programas[fila["persona"].pk]
-        grupos = grupos_de(self.ciudadano, {fila["persona"].pk: fila["vinculo"] for fila in self.familiares})
+        # Solo lo cargado como vínculo: «Apoderado/a» de Becas no dice qué parentesco hay.
+        rotulos = {fila["persona"].pk: fila["vinculo"] for fila in self.familiares if fila.get("quitable")}
+        grupos = grupos_de(self.ciudadano, rotulos)
         return {"familiares": self.familiares, "grupos": grupos, "vivienda": self._vivienda_aparte(grupos)}
 
     def _vivienda_aparte(self, grupos):

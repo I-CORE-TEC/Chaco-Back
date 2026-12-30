@@ -119,9 +119,9 @@ def _grupo(cabezas, persona, padres, vinculos, propios, hermanos):
     """
     miembros = {}
 
-    def sumar(pk, rotulo, confirmar=False):
+    def sumar(pk, rotulo):
         if pk not in miembros:
-            miembros[pk] = {"rotulo": "" if pk == persona.pk else rotulo, "confirmar": confirmar}
+            miembros[pk] = {"rotulo": "" if pk == persona.pk else rotulo, "confirmar": False}
 
     cabezas_en_orden = sorted(cabezas, key=lambda pk: (vinculos.personas[pk].apellido, pk))
     mis_padres = [pk for pk in cabezas_en_orden if pk in padres]
@@ -151,7 +151,8 @@ def _grupo(cabezas, persona, padres, vinculos, propios, hermanos):
             sumar(otra, propios.get(otra) or f"{rotulo} de {nombre_de(pk)}")
     for pk in sorted(hermanos):
         # Con un grupo de padres, ese hermano no está cargado como hijo de ninguno: se marca.
-        sumar(pk, "Hermano/a", confirmar=bool(mis_padres))
+        sumar(pk, "Hermano/a")
+        miembros[pk]["confirmar"] = bool(mis_padres)
     nombrados = mis_padres or [persona.pk]
     return {
         "titulo": "Grupo familiar de " + " y ".join(_nombre(vinculos.personas[pk]) for pk in nombrados),

@@ -155,6 +155,13 @@ class GruposTest(TestCase):
         [grupo] = grupos_de(self.matias)
         self.assertEqual((grupo["casa"], grupo["vive_aca"]), (de_rosa, True))
 
+    def test_un_hermano_conviviente_con_otro_vinculo_sigue_a_confirmar(self):
+        _vinculo(self.walter, self.matias, "HIJO")
+        _vinculo(self.matias, self.julian, "HERMANO")
+        _vinculo(self.walter, self.julian, "OTRO", convive=True)
+        [grupo] = grupos_de(self.matias)
+        self.assertTrue({m["persona"].nombre: m["confirmar"] for m in grupo["miembros"]}["Julián"])
+
     def test_la_casa_del_grupo_y_quien_vive_en_otra(self):
         self.familia_separada()
         de_rosa = Vivienda.objects.create(domicilio="Alberdi 850", cuartos=2)
